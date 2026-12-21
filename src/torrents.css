@@ -1,0 +1,213 @@
+.torrents-stats {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(230px, 1.7fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.torrents-stats .card {
+  min-width: 0;
+  padding: 11px 14px;
+}
+
+.torrents-stats dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.torrents-stats dd {
+  margin: 0;
+}
+
+.torrents-stats dt + dd {
+  font-family: var(--display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.torrents-space {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.torrents-space .torrents-space-bar,
+.torrents-space .hint {
+  grid-column: 1 / -1;
+}
+
+.torrents-space-bar progress {
+  display: block;
+  margin: 3px 0 4px;
+}
+
+.torrents-form {
+  display: grid;
+  gap: 18px;
+}
+
+.torrents-form h2 {
+  margin: 0;
+}
+
+.torrents-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.torrents-form legend {
+  padding: 0 0 6px;
+}
+
+.torrents-form .checkbox + .hint {
+  padding-left: 25px;
+}
+
+.torrents-size {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.torrents-size input {
+  width: 96px;
+}
+
+.torrents-size .btn {
+  margin-left: auto;
+}
+
+#torrents-size-effect {
+  margin-top: 5px;
+  color: var(--text);
+}
+
+.torrents-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.torrents-fields label {
+  display: grid;
+  gap: 5px;
+}
+
+.torrents-form .dialog-actions,
+.torrents-form .error {
+  margin-top: 0;
+}
+
+.torrents-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.torrents-connect {
+  display: flex;
+  margin: 0 auto;
+}
+
+.torrents-table {
+  table-layout: fixed;
+}
+
+.torrents-table td {
+  height: 56px;
+  padding: 7px 12px;
+}
+
+.torrents-table th {
+  padding: 9px 12px;
+}
+
+.torrents-table .number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.torrents-table .col-name { width: auto; }
+.torrents-table .col-size { width: 88px; }
+.torrents-table .col-state { width: 152px; }
+.torrents-table .col-speed { width: 100px; }
+.torrents-table .col-ratio { width: 68px; }
+.torrents-table .col-time { width: 92px; }
+.torrents-table .col-actions { width: 186px; }
+
+.torrent-name span {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.torrent-name progress {
+  display: block;
+  margin-top: 6px;
+}
+
+.torrents-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.torrent-failed {
+  color: var(--danger);
+}
+
+.torrents-notice {
+  overflow-wrap: anywhere;
+}
+
+.torrents-main.dropping .torrents-list {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+.torrents-totals {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 4px 11px;
+  font-size: 13px;
+}
+
+.torrents-totals dt {
+  color: var(--muted);
+}
+
+.torrents-totals dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keskeny ablakban a kevésbé fontos oszlopok elmaradnak. */
+@media (max-width: 1180px) {
+  .torrents-table :is(th, td):nth-child(6) {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .torrents-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .torrents-space {
+    grid-column: 1 / -1;
+  }
+
+  .torrents-table :is(th, td):nth-child(2) {
+    display: none;
+  }
+}

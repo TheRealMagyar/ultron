@@ -1,0 +1,220 @@
+const { Pool } = require('pg');
+const net = require('net');
+const tls = require('tls');
+
+const TIMEOUT_MS = 8000;
+
+const CERTIFICATE_ERRORS = new Set([
+  'CERT_CHAIN_TOO_LONG',
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'CERT_REJECTED',
+  'CERT_SIGNATURE_FAILURE',
+  'CERT_UNTRUSTED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+  'INVALID_CA',
+  'INVALID_PURPOSE',
+  'PINNED_CERTIFICATE_MISMATCH',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+]);
+
+let pool = null;
+
+function getPool() {
+  return pool;
+}
+
+// Az elfogadott tanúsítvány az egyetlen megbízható, és ujjlenyomatra is egyeznie kell.
+// Enélkül a szokásos ellenőrzés fut: hitelesítő, lejárat és kiszolgálónév.
+function sslOptions(trusted) {
+  if (!trusted) return { rejectUnauthorized: true };
+  return {
+    rejectUnauthorized: true,
+    ca: trusted.pem,
+    allowPartialTrustChain: true,
+    checkServerIdentity: (_host, certificate) => {
+      if (certificate.fingerprint256 === trusted.fingerprint) return undefined;
+      const error = new Error('A szerver tanúsítványa nem egyezik az elfogadottal.');
+      error.code = 'PINNED_CERTIFICATE_MISMATCH';
+      return error;
+    },
+  };
+}
+
+// Csak a tanúsítványt kéri le; felhasználónevet és jelszót nem küld.
+function fetchServerCertificate(host, port) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect({ host, port });
+    const fail = (error) => {
+      socket.destroy();
+      reject(error);
+    };
+
+    socket.setTimeout(TIMEOUT_MS, () => fail(new Error('A szerver nem válaszolt időben.')));
+    socket.once('error', fail);
+    socket.once('connect', () => {
+      // A PostgreSQL SSLRequest üzenete: hossz (8), majd a kérés kódja (80877103).
+      const request = Buffer.alloc(8);
+      request.writeInt32BE(8, 0);
+      request.writeInt32BE(80877103, 4);
+      socket.write(request);
+    });
+    socket.once('data', (reply) => {
+      if (reply.toString('latin1', 0, 1) !== 'S') {
+        fail(new Error('A szerver nem támogatja az SSL-t.'));
+        return;
+      }
+      const secure = tls.connect({
+        socket,
+        servername: net.isIP(host) ? undefined : host,
+        rejectUnauthorized: false,
+      });
+      secure.once('error', fail);
+      secure.once('secureConnect', () => {
+        const certificate = secure.getPeerX509Certificate();
+        secure.destroy();
+        if (!certificate) {
+          reject(new Error('A szerver nem küldött tanúsítványt.'));
+          return;
+        }
+        resolve({
+          fingerprint: certificate.fingerprint256,
+          pem: certificate.toString(),
+          subject: certificate.subject || '',
+          validFrom: new Date(certificate.validFrom).toISOString(),
+          validTo: new Date(certificate.validTo).toISOString(),
+        });
+      });
+    });
+  });
+}
+
+async function explainConnectError(error, { host, port, trusted }) {
+  if (error.message === 'The server does not support SSL connections') {
+    return new Error('A szerver nem támogatja az SSL-t, ezért nem jött létre kapcsolat. Kapcsold be az SSL-t a szerveren, vagy ha megbízol a hálózatban, vedd ki a pipát az SSL mellől.');
+  }
+  if (!CERTIFICATE_ERRORS.has(error.code)) return error;
+
+  const certificate = await fetchServerCertificate(host, port);
+  const changed = Boolean(trusted) && trusted.fingerprint !== certificate.fingerprint;
+  const now = Date.now();
+  if (!changed && (now > Date.parse(certificate.validTo) || now < Date.parse(certificate.validFrom))) {
+    return new Error('A szerver tanúsítványa lejárt vagy még nem érvényes. Ellenőrizd a gépek óráját, vagy készíts új tanúsítványt a szerveren.');
+  }
+
+  const result = new Error(changed
+    ? 'A szerver tanúsítványa megváltozott, ezért nem jött létre kapcsolat.'
+    : 'A szerver tanúsítványa még nincs elfogadva, ezért nem jött létre kapcsolat.');
+  result.certificate = {
+    ...certificate,
+    host,
+    port,
+    changed,
+    previousFingerprint: changed ? trusted.fingerprint : null,
+  };
+  return result;
+}
+
+async function connect(config, trusted = null) {
+  await disconnect();
+
+  const host = config.host || 'localhost';
+  const port = Number(config.port) || 5432;
+
+  const nextPool = new Pool({
+    host,
+    port,
+    database: config.database,
+    user: config.user,
+    password: config.password,
+    ssl: config.ssl ? sslOptions(trusted) : false,
+    connectionTimeoutMillis: TIMEOUT_MS,
+    max: 5,
+  });
+
+  // Megszakadt tétlen kapcsolat: a pool magától újat nyit, az alkalmazás ne álljon le.
+  nextPool.on('error', () => {});
+
+  let client;
+  try {
+    client = await nextPool.connect();
+  } catch (error) {
+    await nextPool.end().catch(() => {});
+    throw config.ssl ? await explainConnectError(error, { host, port, trusted }) : error;
+  }
+
+  try {
+    const result = await client.query('SELECT current_database() AS database, current_user AS user, version() AS version');
+    pool = nextPool;
+    return {
+      ok: true,
+      database: result.rows[0].database,
+      user: result.rows[0].user,
+      version: result.rows[0].version,
+    };
+  } catch (error) {
+    await nextPool.end().catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function disconnect() {
+  if (!pool) return { ok: true, disconnected: false };
+  const current = pool;
+  pool = null;
+  await current.end();
+  return { ok: true, disconnected: true };
+}
+
+async function query(sql, params = []) {
+  if (!pool) {
+    throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  }
+
+  const started = Date.now();
+  const result = await pool.query(sql, params);
+  return {
+    ok: true,
+    command: result.command,
+    rowCount: result.rowCount,
+    fields: (result.fields || []).map((field) => ({
+      name: field.name,
+      dataTypeID: field.dataTypeID,
+    })),
+    rows: result.rows,
+    durationMs: Date.now() - started,
+  };
+}
+
+async function listTables() {
+  if (!pool) {
+    throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  }
+
+  const result = await pool.query(`
+    SELECT table_schema, table_name
+    FROM information_schema.tables
+    WHERE table_type = 'BASE TABLE'
+      AND table_schema NOT IN ('pg_catalog', 'information_schema')
+    ORDER BY table_schema, table_name
+  `);
+
+  return {
+    ok: true,
+    tables: result.rows,
+  };
+}
+
+module.exports = {
+  getPool,
+  connect,
+  disconnect,
+  query,
+  listTables,
+};

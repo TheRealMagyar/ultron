@@ -1,0 +1,169 @@
+const net = require('net');
+const tls = require('tls');
+const { pipeline } = require('stream');
+
+const DEFAULT_PORT = 8443;
+const TIMEOUT_MS = 10000;
+const MAX_REPLY = 64 * 1024;
+
+const NETWORK_ERRORS = {
+  ECONNREFUSED: 'A szerver elérhető, de ezen a porton nem fut az átjáró.',
+  EHOSTUNREACH: 'Ez a cím nem érhető el. Ellenőrizd az IP-címet, és hogy otthoni hálózaton vagy-e.',
+  ENETUNREACH: 'Ez a cím nem érhető el. Ellenőrizd az IP-címet, és hogy otthoni hálózaton vagy-e.',
+  ENOTFOUND: 'Ez a cím nem található. Ellenőrizd az IP-címet.',
+  ETIMEDOUT: 'A szerver nem válaszolt. Ellenőrizd az IP-címet, és hogy be van-e kapcsolva.',
+};
+
+const REPLY_ERRORS = {
+  token: 'A szerver nem fogadta el a tokent. Lehet, hogy azóta új készült.',
+  missing: 'Ez a fájl már nincs meg a szerveren.',
+  unavailable: 'Ez a szolgáltatás most nem fut a szerveren.',
+  unknown: 'A szerveren futó szolgáltatás ezt még nem ismeri, frissíteni kell.',
+};
+
+let tunnels = [];
+
+// A token a szerver tanúsítványának ujjlenyomatából és egy titokból áll.
+function parseToken(token) {
+  const match = /^hs1_([\w-]{75})$/.exec(String(token || '').replace(/\s+/g, ''));
+  if (!match) throw new Error('Ez nem érvényes token. Másold be újra, a hs1_ kezdettel együtt.');
+  const bytes = Buffer.from(match[1], 'base64url');
+  return {
+    fingerprint: bytes.subarray(0, 32).toString('hex'),
+    secret: bytes.subarray(32).toString('hex'),
+  };
+}
+
+// Kapcsolatot nyit az átjáróhoz, és kéri a megadott szolgáltatást.
+function open({ host, port, token }, service, details = {}) {
+  const { fingerprint, secret } = parseToken(token);
+
+  return new Promise((resolve, reject) => {
+    const socket = tls.connect({
+      host,
+      port,
+      minVersion: 'TLSv1.3',
+      // Hitelesítő helyett a tokenben lévő ujjlenyomat azonosítja a szervert, lásd lent.
+      rejectUnauthorized: false,
+    });
+    const fail = (error) => {
+      socket.destroy();
+      reject(Object.assign(new Error(NETWORK_ERRORS[error.code] || error.message), { reply: error.reply }));
+    };
+    const onClose = () => fail(new Error('A szerver bontotta a kapcsolatot.'));
+
+    socket.setTimeout(TIMEOUT_MS, () => fail({ code: 'ETIMEDOUT' }));
+    socket.once('error', fail);
+    socket.once('close', onClose);
+    socket.once('secureConnect', () => {
+      const actual = socket.getPeerX509Certificate()?.fingerprint256.replaceAll(':', '').toLowerCase();
+      if (actual !== fingerprint) {
+        fail(new Error('Nem az a szerver válaszolt, amelyikhez a token készült, ezért nem küldtük el a tokent.'));
+        return;
+      }
+      socket.write(`${JSON.stringify({ ...details, token: secret, service })}\n`);
+    });
+
+    let received = Buffer.alloc(0);
+    const onData = (chunk) => {
+      received = Buffer.concat([received, chunk]);
+      const end = received.indexOf(0x0a);
+      if (end < 0) {
+        if (received.length > MAX_REPLY) fail(new Error('A szerver válasza nem értelmezhető.'));
+        return;
+      }
+
+      let reply;
+      try {
+        reply = JSON.parse(received.toString('utf8', 0, end));
+      } catch {
+        fail(new Error('A szerver válasza nem értelmezhető.'));
+        return;
+      }
+      if (!reply.ok) {
+        fail(Object.assign(new Error(REPLY_ERRORS[reply.error] || 'A szerver elutasította a kérést.'), {
+          reply: reply.error,
+        }));
+        return;
+      }
+
+      socket.pause();
+      socket.off('data', onData);
+      socket.off('error', fail);
+      socket.off('close', onClose);
+      socket.setTimeout(0);
+      socket.setNoDelay(true);
+      socket.setKeepAlive(true, 30000);
+      if (end + 1 < received.length) socket.unshift(received.subarray(end + 1));
+      resolve({ socket, reply });
+    };
+    socket.on('data', onData);
+  });
+}
+
+// Csak erről a gépről elérhető port, amely az átjárón át a szolgáltatáshoz vezet.
+function openTunnel(target, service) {
+  const active = new Set();
+  const server = net.createServer({ pauseOnConnect: true }, async (local) => {
+    active.add(local);
+    local.once('close', () => active.delete(local));
+    local.on('error', () => {});
+    try {
+      const { socket } = await open(target, service);
+      pipeline(local, socket, local, () => {
+        local.destroy();
+        socket.destroy();
+      });
+    } catch {
+      local.destroy();
+    }
+  });
+
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      resolve({
+        port: server.address().port,
+        close: () => {
+          server.close();
+          for (const local of active) local.destroy();
+        },
+      });
+    });
+  });
+}
+
+// Olyan kérés, amelyre egyetlen válasz jön.
+async function ask(target, service) {
+  const { socket, reply } = await open(target, service);
+  socket.on('error', () => {});
+  socket.destroy();
+  return reply;
+}
+
+async function status(target) {
+  return (await ask(target, 'status')).status;
+}
+
+async function connect(target) {
+  disconnect();
+  const reply = await ask(target, 'info');
+
+  const services = {};
+  for (const [name, details] of Object.entries(reply.services)) {
+    services[name] = details;
+    // Az MCP-nek nincs jelszava, a többi szolgáltatás anélkül nem használható.
+    if (!details.reachable || (!details.password && name !== 'mcp')) continue;
+    const tunnel = await openTunnel(target, name);
+    tunnels.push(tunnel);
+    services[name].port = tunnel.port;
+  }
+  return services;
+}
+
+function disconnect() {
+  for (const tunnel of tunnels) tunnel.close();
+  tunnels = [];
+}
+
+module.exports = { DEFAULT_PORT, parseToken, open, connect, disconnect, status };

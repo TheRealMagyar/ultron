@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob:; media-src blob:; connect-src http://127.0.0.1:*"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home Server</title>
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="torrents.css" />
+    <link rel="stylesheet" href="projects.css" />
+    <link rel="stylesheet" href="db-browser.css" />
+    <link rel="stylesheet" href="player.css" />
+    <link rel="stylesheet" href="ask.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <canvas id="sky" class="sky" aria-hidden="true"></canvas>
+    <canvas id="stars" class="sky" aria-hidden="true"></canvas>
+    <canvas id="planet" class="sky" aria-hidden="true"></canvas>
+    <header class="titlebar">
+      <button type="button" id="window-minimize" data-icon="minimize" title="Kis méret" aria-label="Kis méret"></button>
+      <button type="button" id="window-maximize" data-icon="maximize" title="Teljes méret" aria-label="Teljes méret"></button>
+      <button type="button" id="window-close" data-icon="close" title="Bezárás" aria-label="Bezárás"></button>
+    </header>
+    <div class="app">
+      <aside class="sidebar">
+        <header class="brand">
+          <img src="assets/logo.svg" alt="" width="42" height="42" />
+          <h1>Home Server</h1>
+        </header>
+
+        <nav class="main-nav" aria-label="Fő menü">
+          <button type="button" class="tab active" data-service="minio" data-icon="folder">Fájlok</button>
+          <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
+          <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
+          <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
+          <button type="button" class="tab" data-service="ask" data-icon="ask">Kérdezz</button>
+          <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
+        </nav>
+
+        <section id="minio-sidebar" class="list-panel">
+          <div class="panel-head">
+            <h2>Tárolók</h2>
+            <button type="button" id="minio-refresh-buckets" class="btn icon-only" data-icon="refresh" title="Tárolók frissítése" aria-label="Tárolók frissítése" disabled></button>
+            <button type="button" id="minio-create-bucket" class="btn icon-only" data-icon="plus" title="Új tároló" aria-label="Új tároló" disabled></button>
+          </div>
+          <ul id="minio-buckets" class="item-list">
+            <li class="empty">Kapcsolódás után jelennek meg.</li>
+          </ul>
+        </section>
+
+        <section id="postgres-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Táblák</h2>
+            <button type="button" id="pg-refresh-tables" class="btn icon-only" data-icon="refresh" title="Táblák frissítése" aria-label="Táblák frissítése" disabled></button>
+            <button type="button" id="pg-create-table" class="btn icon-only" data-icon="plus" title="Új tábla" aria-label="Új tábla" disabled></button>
+          </div>
+          <ul id="pg-tables" class="item-list">
+            <li class="empty">Kapcsolódás után jelennek meg.</li>
+          </ul>
+        </section>
+
+        <section id="ask-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Példák</h2>
+          </div>
+          <ul class="item-list ask-examples">
+            <li><button type="button">Milyen tábláim vannak, és mi van bennük?</button></li>
+            <li><button type="button">Melyik táblában van a legtöbb sor?</button></li>
+            <li><button type="button">Mennyi helyet foglal az adatbázisom?</button></li>
+            <li><button type="button">Rendben van az adatbázisom állapota?</button></li>
+          </ul>
+        </section>
+
+        <section id="torrents-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Összesen</h2>
+          </div>
+          <dl class="torrents-totals">
+            <dt>Feltöltés sebessége</dt>
+            <dd id="torrents-up">–</dd>
+            <dt>Letöltés sebessége</dt>
+            <dd id="torrents-down">–</dd>
+            <dt>Szabad hely</dt>
+            <dd id="torrents-free">–</dd>
+          </dl>
+        </section>
+
+        <section id="projects-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Összesen</h2>
+          </div>
+          <dl class="torrents-totals">
+            <dt>Fut</dt>
+            <dd id="projects-running">–</dd>
+            <dt>Memória</dt>
+            <dd id="projects-memory">–</dd>
+          </dl>
+        </section>
+
+        <button type="button" id="pi-status" class="pi-status hidden" title="A szerver állapota" aria-label="A szerver állapota"></button>
+
+        <button type="button" id="summary" class="summary" title="Kapcsolat beállításai">
+          <span id="summary-dot" class="status-dot offline"></span>
+          <span class="summary-copy">
+            <strong id="summary-title">Nincs kapcsolat</strong>
+            <span id="summary-detail"></span>
+          </span>
+        </button>
+      </aside>
+
+      <main class="main">
+        <section id="minio-main" class="service-main">
+          <div class="toolbar">
+            <nav id="minio-breadcrumb" class="breadcrumb" aria-label="Hely"></nav>
+            <div class="toolbar-actions">
+              <button type="button" id="minio-up" class="btn icon-only" data-icon="up" title="Egy mappával feljebb" aria-label="Egy mappával feljebb" disabled></button>
+              <button type="button" id="minio-refresh-objects" class="btn icon-only" data-icon="refresh" title="Frissítés" aria-label="Frissítés" disabled></button>
+              <label class="search" data-icon="search">
+                <input id="minio-search" type="search" placeholder="Keresés" aria-label="Keresés a mappában" spellcheck="false" disabled />
+              </label>
+              <div class="segmented" role="group" aria-label="Nézet">
+                <button type="button" data-view="grid" data-icon="grid" title="Rács" aria-label="Rács"></button>
+                <button type="button" data-view="list" data-icon="list" title="Lista" aria-label="Lista"></button>
+              </div>
+              <button type="button" id="minio-upload-folder" class="btn" data-icon="folder" disabled>Mappa feltöltése</button>
+              <button type="button" id="minio-upload" class="btn primary" data-icon="upload" disabled><span id="minio-upload-label">Feltöltés</span></button>
+            </div>
+          </div>
+
+          <div id="minio-error" class="error hidden" role="alert"></div>
+
+          <div class="browser-table">
+            <div id="minio-folders" class="folder-grid"></div>
+            <div id="minio-grid" class="file-grid"></div>
+            <table id="minio-objects-table" class="objects-table card">
+              <thead>
+                <tr>
+                  <th>Név</th>
+                  <th class="col-size">Méret</th>
+                  <th class="col-date">Módosítva</th>
+                  <th class="col-actions"><span class="visually-hidden">Műveletek</span></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p id="minio-empty" class="empty-state">Nincs kapcsolat a szerverrel.</p>
+            <button type="button" class="btn primary connect-cta" data-connect="minio">Kapcsolódás beállítása</button>
+            <button type="button" id="minio-first-bucket" class="btn primary first-bucket hidden" data-icon="plus">Első tároló létrehozása</button>
+          </div>
+
+          <div id="upload-progress" class="upload-progress hidden">
+            <div class="upload-progress-head">
+              <strong id="upload-progress-text"></strong>
+              <button type="button" id="upload-cancel" class="btn tiny">Megszakítás</button>
+            </div>
+            <progress id="upload-progress-bar" max="1" aria-labelledby="upload-progress-text"></progress>
+            <p id="upload-progress-file" class="meta"></p>
+          </div>
+        </section>
+
+        <section id="postgres-main" class="service-main hidden">
+          <div class="toolbar">
+            <nav id="db-breadcrumb" class="breadcrumb" aria-label="Hely"></nav>
+            <div class="toolbar-actions">
+              <div id="db-views" class="segmented db-views" role="group" aria-label="Nézet az adatbázishoz">
+                <button type="button" data-db-view="data">Táblák</button>
+                <button type="button" data-db-view="structure">Szerkezet</button>
+                <button type="button" data-db-view="sql">Lekérdezés</button>
+              </div>
+              <button type="button" id="db-create" class="btn primary" data-icon="plus"><span>Új tábla</span></button>
+            </div>
+          </div>
+
+          <div id="db-error" class="error hidden" role="alert"></div>
+          <p id="db-empty" class="empty-state">Nincs kapcsolat az adatbázissal.</p>
+          <button type="button" class="btn primary connect-cta" data-connect="postgres">Kapcsolódás beállítása</button>
+
+          <div id="db-overview" class="db-overview hidden"></div>
+
+          <div id="db-data" class="db-pane hidden">
+            <div class="db-pane-head">
+              <label class="search" data-icon="search">
+                <input id="db-search" type="search" placeholder="Keresés" aria-label="Keresés a táblában" spellcheck="false" />
+              </label>
+              <span class="spacer"></span>
+              <button type="button" id="db-refresh" class="btn icon-only" data-icon="refresh" title="Frissítés" aria-label="Frissítés"></button>
+              <button type="button" id="db-add-row" class="btn primary" data-icon="plus"><span>Új sor</span></button>
+            </div>
+            <div id="db-grid-wrap" class="db-grid-wrap card">
+              <table id="db-grid" class="db-grid"></table>
+              <p id="db-grid-empty" class="empty-state hidden"></p>
+            </div>
+            <div class="db-pager">
+              <span id="db-range" class="meta" role="status"></span>
+              <button type="button" id="db-previous" class="btn icon-only" data-icon="chevron" title="Előző oldal" aria-label="Előző oldal" disabled></button>
+              <button type="button" id="db-next" class="btn icon-only" data-icon="chevron" title="Következő oldal" aria-label="Következő oldal" disabled></button>
+            </div>
+          </div>
+
+          <div id="db-structure" class="db-pane hidden">
+            <div class="db-pane-head">
+              <button type="button" id="db-rename-table" class="btn"><span>Tábla átnevezése</span></button>
+              <button type="button" id="db-drop-table" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
+              <span class="spacer"></span>
+              <button type="button" id="db-add-column" class="btn primary" data-icon="plus"><span>Új oszlop</span></button>
+            </div>
+            <div class="db-structure-wrap card">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Oszlop</th>
+                    <th>Típus</th>
+                    <th>Kötelező</th>
+                    <th>Alapérték</th>
+                    <th><span class="visually-hidden">Műveletek</span></th>
+                  </tr>
+                </thead>
+                <tbody id="db-columns"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="db-sql" class="db-pane hidden">
+          <div class="editor card">
+            <div class="editor-layers">
+              <pre id="pg-sql-colors" aria-hidden="true"></pre>
+              <textarea
+                id="pg-sql"
+                spellcheck="false"
+                aria-label="SQL lekérdezés"
+                placeholder="SELECT * FROM ..."
+                disabled
+              >SELECT NOW() AS most, current_database() AS adatbazis;</textarea>
+            </div>
+            <div class="editor-actions">
+              <span class="hint">Ctrl + Enter</span>
+              <button type="button" id="pg-run" class="btn primary" data-icon="play" disabled>Futtatás</button>
+            </div>
+          </div>
+
+          <div class="result-head">
+            <h3>Eredmény</h3>
+            <p id="pg-result-meta" class="meta">Még nem futott lekérdezés.</p>
+          </div>
+          <div id="pg-result-error" class="error hidden" role="alert"></div>
+          <div class="table-wrap card">
+            <table id="pg-result-table">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+            <p id="pg-result-empty" class="empty-state">Az eredmények itt jelennek meg.</p>
+          </div>
+          </div>
+        </section>
+
+        <section id="torrents-main" class="service-main torrents-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Torrentek</h2></div>
+            <div class="toolbar-actions">
+              <button type="button" id="torrents-settings" class="btn" data-icon="settings" disabled><span>Beállítások</span></button>
+              <button type="button" id="torrents-add" class="btn primary" data-icon="plus" disabled><span>Torrent hozzáadása</span></button>
+            </div>
+          </div>
+
+          <div id="torrents-error" class="error hidden" role="alert"></div>
+          <p id="torrents-notice" class="hint torrents-notice hidden" role="status"></p>
+
+          <dl id="torrents-stats" class="torrents-stats hidden">
+            <div class="card">
+              <dt>Seedel</dt>
+              <dd id="torrents-seeding"></dd>
+            </div>
+            <div class="card">
+              <dt>Feltöltve összesen</dt>
+              <dd id="torrents-uploaded"></dd>
+            </div>
+            <div class="card">
+              <dt>Letöltve összesen</dt>
+              <dd id="torrents-downloaded"></dd>
+            </div>
+            <div class="card">
+              <dt>Összesített arány</dt>
+              <dd id="torrents-ratio"></dd>
+            </div>
+            <div id="torrents-space" class="card torrents-space">
+              <dt>Lefoglalt hely</dt>
+              <dd id="torrents-reserved"></dd>
+              <dd class="torrents-space-bar"><progress id="torrents-space-bar" max="1" aria-label="Lefoglalt hely"></progress></dd>
+              <dd id="torrents-space-note" class="hint"></dd>
+            </div>
+          </dl>
+
+          <div class="torrents-list">
+            <table id="torrents-table" class="torrents-table card hidden">
+              <thead>
+                <tr>
+                  <th class="col-name">Név</th>
+                  <th class="col-size">Méret</th>
+                  <th class="col-state">Állapot</th>
+                  <th class="col-speed">Feltöltés</th>
+                  <th class="col-ratio">Arány</th>
+                  <th class="col-time">Seedelve</th>
+                  <th class="col-actions"><span class="visually-hidden">Műveletek</span></th>
+                </tr>
+              </thead>
+              <tbody id="torrents-rows"></tbody>
+            </table>
+            <p id="torrents-empty" class="empty-state"></p>
+            <button type="button" id="torrents-connect" class="btn primary torrents-connect">Kapcsolódás beállítása</button>
+          </div>
+
+          <div id="torrents-progress" class="upload-progress hidden">
+            <div class="upload-progress-head">
+              <strong id="torrents-progress-text"></strong>
+              <button type="button" id="torrents-progress-cancel" class="btn tiny">Megszakítás</button>
+            </div>
+            <progress id="torrents-progress-bar" max="1" aria-labelledby="torrents-progress-text"></progress>
+          </div>
+        </section>
+
+        <section id="ask-main" class="service-main ask-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Kérdezz az adatbázisodról</h2></div>
+            <div class="toolbar-actions">
+              <button type="button" id="ask-new" class="btn" data-icon="plus" disabled><span>Új beszélgetés</span></button>
+            </div>
+          </div>
+
+          <div id="ask-log" class="ask-log" role="log">
+            <p id="ask-empty" class="empty-state"></p>
+            <button type="button" id="ask-setup" class="btn primary torrents-connect"></button>
+          </div>
+
+          <form id="ask-form" class="ask-form">
+            <textarea id="ask-input" aria-label="Kérdés" placeholder="Például: hány sor van az egyes tábláimban?" maxlength="8000" disabled></textarea>
+            <button type="submit" id="ask-send" class="btn primary" disabled>Küldés</button>
+            <button type="button" id="ask-stop" class="btn hidden">Megszakítás</button>
+          </form>
+          <p id="ask-privacy" class="hint hidden"></p>
+        </section>
+
+        <section id="projects-main" class="service-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Projektek</h2></div>
+            <div class="toolbar-actions">
+              <button type="button" id="projects-upload" class="btn primary" data-icon="upload" disabled><span>Projekt feltöltése</span></button>
+            </div>
+          </div>
+
+          <div id="projects-error" class="error hidden" role="alert"></div>
+          <p id="projects-notice" class="hint projects-notice hidden" role="status"></p>
+
+          <div class="projects-list">
+            <table id="projects-table" class="projects-table card hidden">
+              <thead>
+                <tr>
+                  <th class="col-name">Név</th>
+                  <th class="col-state">Állapot</th>
+                  <th class="col-time">Fut ideje</th>
+                  <th class="col-memory">Memória</th>
+                  <th class="col-actions"><span class="visually-hidden">Műveletek</span></th>
+                </tr>
+              </thead>
+              <tbody id="projects-rows"></tbody>
+            </table>
+            <p id="projects-empty" class="empty-state"></p>
+            <p id="projects-hint" class="hint hidden">A node_modules mappa kimarad, a csomagokat a Pi telepíti. A .env fájl is átkerül.</p>
+            <button type="button" id="projects-connect" class="btn primary projects-connect">Kapcsolódás beállítása</button>
+          </div>
+
+          <section id="projects-log" class="card projects-log hidden" aria-labelledby="projects-log-title">
+            <div class="projects-log-head">
+              <h3 id="projects-log-title"></h3>
+              <button type="button" id="projects-log-close" class="btn icon-only" data-icon="close" title="Napló bezárása" aria-label="Napló bezárása"></button>
+            </div>
+            <p id="projects-log-empty" class="hint hidden">Még nincs mit mutatni.</p>
+            <div id="projects-log-lines" class="projects-log-lines" role="log" aria-label="Napló" tabindex="0"></div>
+          </section>
+
+          <div id="projects-progress" class="upload-progress hidden">
+            <div class="upload-progress-head">
+              <strong id="projects-progress-text"></strong>
+              <button type="button" id="projects-progress-cancel" class="btn tiny">Megszakítás</button>
+            </div>
+            <progress id="projects-progress-bar" max="1" aria-labelledby="projects-progress-text"></progress>
+          </div>
+        </section>
+
+        <section id="settings-main" class="service-main settings-page hidden">
+          <h2 class="page-title">Beállítások</h2>
+
+          <section aria-labelledby="appearance-title">
+            <h3 id="appearance-title">Megjelenés</h3>
+            <div class="card settings-card">
+              <div class="theme-options" role="radiogroup" aria-label="Mód">
+                <label class="theme-option">
+                  <input type="radio" name="theme-mode" value="dark" />
+                  <canvas data-sky="dark"></canvas>
+                  <span>Sötét</span>
+                </label>
+                <label class="theme-option">
+                  <input type="radio" name="theme-mode" value="extra" />
+                  <canvas data-sky="extra"></canvas>
+                  <span>Extra sötét</span>
+                </label>
+              </div>
+              <div class="accent-row" role="radiogroup" aria-label="Kiemelőszín">
+                <span>Kiemelőszín</span>
+                <label class="accent ice" title="Jégkék"><input type="radio" name="theme-accent" value="ice" aria-label="Jégkék" /></label>
+                <label class="accent violet" title="Lila"><input type="radio" name="theme-accent" value="violet" aria-label="Lila" /></label>
+                <label class="accent pink" title="Rózsaszín"><input type="radio" name="theme-accent" value="pink" aria-label="Rózsaszín" /></label>
+                <label class="accent amber" title="Borostyán"><input type="radio" name="theme-accent" value="amber" aria-label="Borostyán" /></label>
+              </div>
+              <div class="language-row">
+                <span>Bolygó</span>
+                <div class="segmented" role="radiogroup" aria-label="Bolygó">
+                  <label><input type="radio" name="theme-planet" value="earth" /><span>Föld</span></label>
+                  <label><input type="radio" name="theme-planet" value="mars" /><span>Mars</span></label>
+                </div>
+              </div>
+              <div class="language-row">
+                <span>Nyelv</span>
+                <div class="segmented" role="radiogroup" aria-label="Nyelv" translate="no">
+                  <label lang="hu"><input type="radio" name="language" value="hu" />Magyar</label>
+                  <label lang="en"><input type="radio" name="language" value="en" />English</label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="settings-title">
+            <h3 id="settings-title">Szerver</h3>
+            <form id="settings-form" class="card settings-card" autocomplete="off" novalidate>
+              <fieldset class="settings-modes">
+                <legend>Hogyan érjem el a szervert?</legend>
+                <label class="checkbox">
+                  <input type="radio" name="settings-mode" value="token" checked />
+                  Egy tokennel: IP-cím és token
+                </label>
+                <label class="checkbox">
+                  <input type="radio" name="settings-mode" value="manual" />
+                  Kézzel: a PostgreSQL és a MinIO adatai külön
+                </label>
+              </fieldset>
+              <div id="settings-token-fields">
+                <div class="settings-address">
+                  <label>
+                    IP-cím
+                    <input id="settings-host" type="text" placeholder="192.168.1.50" spellcheck="false" />
+                  </label>
+                  <label>
+                    Port
+                    <input id="settings-port" type="text" inputmode="numeric" />
+                  </label>
+                  <label>
+                    Token
+                    <input id="settings-token" type="password" spellcheck="false" />
+                  </label>
+                </div>
+                <p class="hint">Új tokent a szerveren ezzel kérhetsz: <code>sudo home-server-atjaro uj-token</code></p>
+              </div>
+              <p id="settings-error" class="error hidden" role="alert"></p>
+              <div class="settings-footer">
+                <div id="gateway-panel" class="status-panel hidden">
+                  <div id="gateway-dot" class="status-dot offline"></div>
+                  <div class="status-copy">
+                    <strong id="gateway-title">Nincs kapcsolat</strong>
+                    <p id="gateway-detail" role="status"></p>
+                  </div>
+                  <button type="button" id="gateway-toggle" class="btn">Kapcsolódás</button>
+                </div>
+                <button type="submit" id="settings-submit" class="btn primary">Mentés és kapcsolódás</button>
+              </div>
+            </form>
+          </section>
+
+          <section id="pi-details" class="hidden" aria-labelledby="pi-details-title">
+            <h3 id="pi-details-title">Szerver állapota</h3>
+            <div class="card settings-card">
+              <p id="pi-details-message" class="hint" role="status"></p>
+              <dl id="pi-details-list" class="pi-details"></dl>
+            </div>
+          </section>
+
+          <section aria-labelledby="ask-settings-title">
+            <h3 id="ask-settings-title">AI</h3>
+            <form id="ask-settings" class="card settings-card connection-form" autocomplete="off" novalidate>
+              <div class="language-row">
+                <span>Melyik AI válaszoljon?</span>
+                <div class="segmented" role="radiogroup" aria-label="Melyik AI válaszoljon?">
+                  <label><input type="radio" name="ask-provider" value="claude" checked /><span>Claude</span></label>
+                  <label><input type="radio" name="ask-provider" value="custom" /><span>Saját AI</span></label>
+                </div>
+              </div>
+              <div id="ask-claude-fields" class="ask-settings-fields">
+                <label>
+                  API-kulcs
+                  <input id="ask-claude-key" type="password" spellcheck="false" />
+                </label>
+                <label>
+                  Modell
+                  <select id="ask-claude-model">
+                    <option value="claude-opus-5-6">Claude Opus 5.6 (legokosabb)</option>
+                    <option value="claude-sonnet-5-6">Claude Sonnet 5.6 (olcsóbb)</option>
+                    <option value="claude-haiku-5-5">Claude Haiku 5.5 (legolcsóbb)</option>
+                  </select>
+                </label>
+                <p class="hint">Kulcsot itt készíthetsz: platform.claude.com. A kulcs titkosítva marad ezen a gépen.</p>
+              </div>
+              <div id="ask-custom-fields" class="ask-settings-fields hidden">
+                <label>
+                  Cím
+                  <input id="ask-custom-url" type="text" placeholder="http://localhost:1234/v1" spellcheck="false" />
+                </label>
+                <label>
+                  Modell
+                  <input id="ask-custom-model" type="text" spellcheck="false" />
+                </label>
+                <label>
+                  API-kulcs (ha kell)
+                  <input id="ask-custom-key" type="password" spellcheck="false" />
+                </label>
+                <p class="hint">Bármi, ami az OpenAI-féle formátumot és az eszközhasználatot ismeri. LM Studio: http://localhost:1234/v1, Ollama: http://localhost:11434/v1</p>
+              </div>
+              <p id="ask-settings-error" class="error hidden" role="alert"></p>
+              <div class="settings-footer">
+                <p id="ask-settings-notice" class="hint hidden" role="status"></p>
+                <button type="submit" class="btn primary">Mentés</button>
+              </div>
+            </form>
+          </section>
+
+          <section aria-labelledby="ask-share-title">
+            <h3 id="ask-share-title">Az adatbázis más AI-programokban</h3>
+            <div class="card settings-card">
+              <label class="checkbox">
+                <input id="ask-share" type="checkbox" />
+                <span>Más AI-programok is kérdezhetnek ezen a gépen</span>
+              </label>
+              <p class="hint">Bekapcsolva a Windows-fiókodban futó bármelyik program olvashatja az adatbázist, amíg a Home Server nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.</p>
+              <div class="ask-actions">
+                <button type="button" id="ask-add-claude" class="btn">Hozzáadás a Claude-hoz</button>
+                <button type="button" id="ask-copy-config" class="btn">Beállítás másolása más programhoz</button>
+              </div>
+              <p id="ask-share-error" class="error hidden" role="alert"></p>
+              <p id="ask-share-notice" class="hint hidden" role="status"></p>
+            </div>
+          </section>
+
+          <section aria-labelledby="services-title">
+            <h3 id="services-title">Szolgáltatások</h3>
+            <div class="services">
+              <div class="card settings-card">
+                <h4 data-icon="folder">Fájlok (MinIO)</h4>
+                <div class="status-panel">
+                  <div id="minio-status-dot" class="status-dot offline"></div>
+                  <div class="status-copy">
+                    <strong id="minio-status-title">Nincs kapcsolat</strong>
+                    <p id="minio-status-detail" role="status"></p>
+                  </div>
+                </div>
+              <form id="minio-form" class="connection-form" autocomplete="off">
+                <div class="saved-row">
+                  <label>
+                    Mentett kapcsolat
+                    <select id="minio-saved">
+                      <option value="">Új kapcsolat</option>
+                    </select>
+                  </label>
+                  <button type="button" id="minio-save" class="btn ghost">Mentés</button>
+                  <button type="button" id="minio-remove" class="btn ghost" disabled>Törlés</button>
+                </div>
+                <div class="field-row">
+                  <label>
+                    Cím
+                    <input id="minio-host" type="text" value="localhost" required />
+                  </label>
+                  <label class="field-port">
+                    Port
+                    <input id="minio-port" type="number" value="9000" min="1" max="65535" required />
+                  </label>
+                </div>
+                <label>
+                  Access Key
+                  <input id="minio-access-key" type="text" required />
+                </label>
+                <label>
+                  Secret Key
+                  <input id="minio-secret-key" type="password" required />
+                </label>
+                <div class="form-footer">
+                  <label class="checkbox">
+                    <input id="minio-ssl" type="checkbox" />
+                    SSL
+                  </label>
+                  <div class="form-actions">
+                    <button type="button" id="minio-disconnect" class="btn" disabled>Leválasztás</button>
+                    <button type="submit" id="minio-connect" class="btn primary">Kapcsolódás</button>
+                  </div>
+                </div>
+              </form>
+              </div>
+              <div class="card settings-card">
+                <h4 data-icon="database">Adatbázis (PostgreSQL)</h4>
+                <div class="status-panel">
+                  <div id="pg-status-dot" class="status-dot offline"></div>
+                  <div class="status-copy">
+                    <strong id="pg-status-title">Nincs kapcsolat</strong>
+                    <p id="pg-status-detail" role="status"></p>
+                  </div>
+                </div>
+              <form id="pg-form" class="connection-form" autocomplete="off">
+                <div class="saved-row">
+                  <label>
+                    Mentett kapcsolat
+                    <select id="pg-saved">
+                      <option value="">Új kapcsolat</option>
+                    </select>
+                  </label>
+                  <button type="button" id="pg-save" class="btn ghost">Mentés</button>
+                  <button type="button" id="pg-remove" class="btn ghost" disabled>Törlés</button>
+                </div>
+                <div class="field-row">
+                  <label>
+                    Cím
+                    <input id="pg-host" type="text" value="localhost" required />
+                  </label>
+                  <label class="field-port">
+                    Port
+                    <input id="pg-port" type="number" value="5432" min="1" max="65535" required />
+                  </label>
+                </div>
+                <label>
+                  Adatbázis
+                  <input id="pg-database" type="text" value="postgres" required />
+                </label>
+                <label>
+                  Felhasználó
+                  <input id="pg-user" type="text" value="postgres" required />
+                </label>
+                <label>
+                  Jelszó
+                  <input id="pg-password" type="password" />
+                </label>
+                <div class="form-footer">
+                  <label class="checkbox">
+                    <input id="pg-ssl" type="checkbox" checked />
+                    SSL
+                  </label>
+                  <div class="form-actions">
+                    <button type="button" id="pg-disconnect" class="btn" disabled>Leválasztás</button>
+                    <button type="submit" id="pg-connect" class="btn primary">Kapcsolódás</button>
+                  </div>
+                </div>
+              </form>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="torrents-dialog" class="dialog" aria-labelledby="torrents-dialog-title">
+      <form id="torrents-form" class="torrents-form" autocomplete="off" novalidate>
+        <h2 id="torrents-dialog-title">Torrent beállítások</h2>
+        <fieldset id="torrents-size-field">
+          <legend>Lefoglalt hely</legend>
+          <div class="torrents-size">
+            <input id="torrents-size" type="number" step="1" aria-label="Lefoglalt hely gigabájtban" aria-describedby="torrents-size-hint torrents-size-effect" />
+            <span>GB</span>
+            <button type="button" id="torrents-recommended" class="btn"></button>
+          </div>
+          <p id="torrents-size-hint" class="hint"></p>
+          <p id="torrents-size-effect" class="hint" role="status"></p>
+        </fieldset>
+        <div class="torrents-fields">
+          <label>
+            <span>Feltöltési korlát</span>
+            <select id="torrents-up-limit"></select>
+          </label>
+          <label>
+            <span>Letöltési korlát</span>
+            <select id="torrents-down-limit"></select>
+          </label>
+          <label>
+            <span>Egyszerre letöltődő torrentek</span>
+            <select id="torrents-active"></select>
+          </label>
+        </div>
+        <div>
+          <label class="checkbox">
+            <input id="torrents-watch" type="checkbox" />
+            <span>Az új .torrent fájlok automatikus átküldése a Letöltések mappából</span>
+          </label>
+          <p class="hint">Csak akkor működik, amikor az alkalmazás fut. Csak olyasmit ossz meg, amihez jogod van.</p>
+        </div>
+        <p id="torrents-form-error" class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" id="torrents-dialog-cancel" class="btn">Mégse</button>
+          <button type="submit" id="torrents-dialog-save" class="btn primary">Mentés</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="bucket-dialog" class="dialog" aria-labelledby="bucket-dialog-title">
+      <form id="bucket-form" autocomplete="off" novalidate>
+        <h2 id="bucket-dialog-title">Új tároló</h2>
+        <label for="bucket-name">Név</label>
+        <input id="bucket-name" type="text" maxlength="63" spellcheck="false" aria-describedby="bucket-hint bucket-error" />
+        <p id="bucket-hint" class="hint">3–63 karakter: ékezet nélküli kisbetű, szám, pont vagy kötőjel.</p>
+        <p id="bucket-error" class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" id="bucket-cancel" class="btn">Mégse</button>
+          <button type="submit" id="bucket-submit" class="btn primary">Létrehozás</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="bucket-delete-dialog" class="dialog" aria-labelledby="bucket-delete-title">
+      <form id="bucket-delete-form" autocomplete="off" novalidate>
+        <h2 id="bucket-delete-title">Tároló törlése</h2>
+        <p id="bucket-delete-name" class="dialog-key"></p>
+        <p id="bucket-delete-text" role="status"></p>
+        <div id="bucket-delete-confirm" class="bucket-delete-confirm hidden">
+          <label for="bucket-delete-input">A törléshez írd be a tároló nevét</label>
+          <input id="bucket-delete-input" type="text" spellcheck="false" />
+        </div>
+        <p id="bucket-delete-error" class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" id="bucket-delete-cancel" class="btn dialog-cancel" autofocus>Mégse</button>
+          <button type="submit" id="bucket-delete-submit" class="btn danger" data-icon="trash" disabled><span id="bucket-delete-label">Törlés</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="conflict-dialog" class="dialog" aria-labelledby="conflict-title">
+      <h2 id="conflict-title">Már van ilyen nevű fájl</h2>
+      <p id="conflict-key" class="dialog-key"></p>
+      <dl class="dialog-compare">
+        <dt>A szerveren</dt>
+        <dd id="conflict-existing"></dd>
+        <dt>A feltöltendő</dt>
+        <dd id="conflict-new"></dd>
+      </dl>
+      <label id="conflict-all-row" class="checkbox">
+        <input id="conflict-all" type="checkbox" />
+        <span id="conflict-all-label"></span>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel" data-action="">Megszakítás</button>
+        <button type="button" class="btn danger" data-action="overwrite">Felülírás</button>
+        <button type="button" class="btn" data-action="skip">Kihagyás</button>
+        <button type="button" class="btn primary" data-action="keepBoth" autofocus>Mindkettő megtartása</button>
+      </div>
+    </dialog>
+
+    <dialog id="db-table-dialog" class="dialog" aria-labelledby="db-table-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-table-title">Új tábla</h2>
+        <div class="db-dialog-body">
+          <div data-new-table>
+            <label for="db-table-name">Tábla neve</label>
+            <input id="db-table-name" type="text" maxlength="63" spellcheck="false" aria-describedby="db-table-hint" />
+            <p id="db-table-hint" class="hint">Kisbetűs, szóköz nélküli nevet a legkönnyebb SQL-ből is használni.</p>
+            <h3>Oszlopok</h3>
+            <label class="checkbox db-table-columns">
+              <input id="db-table-id" type="checkbox" checked />
+              <span>Automatikus sorszám (id) minden sorhoz</span>
+            </label>
+          </div>
+          <div id="db-table-columns" class="db-table-columns"></div>
+          <button type="button" id="db-table-add" class="btn ghost" data-icon="plus" data-new-table><span>Oszlop hozzáadása</span></button>
+        </div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" id="db-table-submit" class="btn primary">Létrehozás</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="db-row-dialog" class="dialog" aria-labelledby="db-row-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-row-title">Új sor</h2>
+        <div id="db-row-fields" class="db-dialog-body db-row-fields"></div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" class="btn primary">Mentés</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="db-name-dialog" class="dialog" aria-labelledby="db-name-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-name-title">Átnevezés</h2>
+        <label for="db-name-input">Név</label>
+        <input id="db-name-input" type="text" maxlength="63" spellcheck="false" />
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" class="btn primary">Átnevezés</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="db-drop-dialog" class="dialog" aria-labelledby="db-drop-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-drop-title">Tábla végleges törlése</h2>
+        <label id="db-drop-text" for="db-drop-input"></label>
+        <input id="db-drop-input" type="text" spellcheck="false" />
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="dialog-key"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel" data-confirm="" autofocus>Mégse</button>
+        <button type="button" class="btn danger" data-confirm="yes" data-icon="trash">Törlés</button>
+      </div>
+    </dialog>
+
+    <dialog id="cert-dialog" class="dialog cert-dialog" aria-labelledby="cert-title">
+      <h2 id="cert-title"></h2>
+      <p id="cert-text"></p>
+      <dl>
+        <dt>Szerver</dt>
+        <dd id="cert-server"></dd>
+        <dt>Kiállítva erre</dt>
+        <dd id="cert-subject"></dd>
+        <dt>Érvényes eddig</dt>
+        <dd id="cert-valid"></dd>
+        <dt id="cert-previous-label">Korábban elfogadott ujjlenyomat</dt>
+        <dd id="cert-previous" class="fingerprint"></dd>
+        <dt>A szerver ujjlenyomata most (SHA-256)</dt>
+        <dd id="cert-fingerprint" class="fingerprint"></dd>
+      </dl>
+      <p>Az ujjlenyomatot a szerveren ezzel a paranccsal nézheted meg. A tanúsítvány helyét a PostgreSQL <code>ssl_cert_file</code> beállítása adja meg.</p>
+      <pre>sudo openssl x509 -noout -fingerprint -sha256 -in TANÚSÍTVÁNY_HELYE</pre>
+      <div class="dialog-actions">
+        <button type="button" id="cert-cancel" class="btn dialog-cancel" autofocus>Mégse</button>
+        <button type="button" id="cert-trust" class="btn primary">Egyezik, megbízom benne</button>
+        <button type="button" id="cert-forget" class="btn danger">Régi tanúsítvány elfelejtése</button>
+      </div>
+    </dialog>
+
+    <script src="i18n.js"></script>
+    <script src="i18n-en.js"></script>
+    <script src="icons.js"></script>
+    <script src="titlebar.js"></script>
+    <script src="planet.js"></script>
+    <script src="sky.js"></script>
+    <script src="sql-highlight.js"></script>
+    <script src="previews.js"></script>
+    <script src="pi-status.js"></script>
+    <script src="player.js"></script>
+    <script src="torrents.js"></script>
+    <script src="projects.js"></script>
+    <script src="db-browser.js"></script>
+    <script src="ask.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

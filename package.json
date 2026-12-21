@@ -1,0 +1,67 @@
+{
+  "name": "home-server",
+  "version": "1.0.0",
+  "description": "Otthoni szerver asztali alkalmazása: fájlok, adatbázis, torrentek és Node.js projektek",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "telepito": "electron-builder --win --x64 --publish never",
+    "szerver-csomag": "python szerver/csomag.py"
+  },
+  "keywords": [
+    "electron",
+    "postgresql",
+    "minio"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "@anthropic-ai/sdk": "^1.24.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "mime-types": "^2.1.35",
+    "minio": "^8.0.7",
+    "openai": "^7.80.0",
+    "pg": "^8.13.1"
+  },
+  "allowScripts": {
+    "electron@34.5.8": true,
+    "ffmpeg-static@5.3.0": true
+  },
+  "build": {
+    "appId": "hu.homeserver.app",
+    "productName": "Home Server",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**",
+      "src/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "src/assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Home Server",
+      "artifactName": "Home-Server-Telepito-${version}.${ext}",
+      "installerLanguages": [
+        "hu_HU",
+        "en_US"
+      ],
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

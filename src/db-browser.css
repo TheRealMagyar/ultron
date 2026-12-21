@@ -1,0 +1,381 @@
+.db-views {
+  flex: none;
+}
+
+.segmented button[data-db-view] {
+  width: auto;
+  padding: 0 16px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.db-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.db-pane-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.db-pane-head .search {
+  flex: 1;
+  max-width: 340px;
+}
+
+.db-pane-head .spacer {
+  flex: 1;
+}
+
+/* Áttekintés */
+
+.db-overview {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.db-overview .empty-state {
+  grid-column: 1 / -1;
+}
+
+.db-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 15px 16px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.db-card:hover {
+  border-color: var(--accent);
+}
+
+.db-card:focus-visible {
+  outline-offset: -2px;
+}
+
+.db-card .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.db-card-copy {
+  min-width: 0;
+}
+
+.db-card-copy > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-card-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.db-card-copy span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Adatok */
+
+.db-grid-wrap {
+  flex: 0 1 auto;
+  min-height: 120px;
+  overflow: auto;
+}
+
+.db-grid {
+  width: auto;
+  min-width: 100%;
+}
+
+.db-grid th {
+  z-index: 2;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.db-grid td {
+  max-width: 340px;
+  height: 42px;
+  padding: 4px 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-grid .number {
+  font-variant-numeric: tabular-nums;
+}
+
+.db-grid .null {
+  color: var(--muted);
+}
+
+.db-head {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+button.db-head {
+  cursor: pointer;
+}
+
+button.db-head:hover {
+  color: var(--accent);
+}
+
+button.db-head:focus-visible {
+  outline-offset: -2px;
+}
+
+.db-head-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.db-head-name .icon,
+.db-column-name .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+
+[aria-sort="descending"] .db-head-name .icon:last-child {
+  transform: rotate(180deg);
+}
+
+.db-head small {
+  font-size: 12px;
+}
+
+/* A sor gombjai vízszintes görgetésnél is látszanak. */
+.db-grid .db-row-actions {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 84px;
+  padding: 4px 6px 4px 10px;
+  background: var(--solid);
+}
+
+.db-grid th.db-row-actions {
+  z-index: 3;
+}
+
+.db-grid .row-actions {
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+.db-grid .row-actions .btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.db-grid .row-actions .btn:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+
+.db-grid .row-actions .btn.danger:hover {
+  color: var(--danger);
+}
+
+.db-grid .row-actions .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.db-pager {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 38px;
+}
+
+.db-pager .meta {
+  margin-right: 2px;
+  padding: 8px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+
+#db-previous .icon {
+  transform: rotate(180deg);
+}
+
+.db-pager .meta:empty {
+  display: none;
+}
+
+/* Szerkezet */
+
+.db-structure-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.db-structure-wrap td {
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+
+.db-structure-wrap small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.db-column-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* Ablakok */
+
+#db-table-dialog {
+  width: min(820px, calc(100vw - 40px));
+}
+
+#confirm-text {
+  white-space: pre-line;
+}
+
+.db-dialog-body {
+  max-height: calc(100vh - 230px);
+  margin: 0 -8px;
+  padding: 0 8px 2px;
+  overflow-y: auto;
+}
+
+.db-dialog-body h3 {
+  margin: 14px 0 8px;
+  font-size: 16px;
+}
+
+.db-table-columns {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.db-column-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto 38px;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog .db-column-row input[type="text"] {
+  margin: 0;
+}
+
+.db-column-row .btn {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.db-column-row .btn .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.db-row-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.db-field-head {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-bottom: 5px;
+}
+
+.db-field-head label:first-child {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.db-field-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.db-field-head .db-null {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dialog .db-field input[type="text"] {
+  margin: 0;
+}
+
+.db-field textarea,
+.db-field input:is([type="date"], [type="datetime-local"]) {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+}
+
+.db-field textarea {
+  resize: vertical;
+}
+
+.db-field textarea.mono {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.db-field :is(textarea, input:is([type="date"], [type="datetime-local"])):focus {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+
+.db-field input:disabled {
+  opacity: 0.6;
+}

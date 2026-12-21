@@ -1,0 +1,517 @@
+#!/usr/bin/env python3
+"""Home Server átjáró a Raspberry Pi-re.
+
+Egyetlen titkosított porton, egyetlen tokennel teszi elérhetővé a Pi-n futó
+PostgreSQL-t és MinIO-t a Home Server alkalmazásnak.
+
+  sudo python3 home-server-atjaro.py telepites   telepítés vagy frissítés
+  sudo home-server-atjaro uj-token               új token (a régi azonnal megszűnik)
+  sudo home-server-atjaro eltavolitas            az átjáró eltávolítása
+"""
+
+import argparse
+import asyncio
+import base64
+import collections
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import shutil
+import ssl
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+NAME = "home-server-atjaro"
+PROGRAM = Path("/usr/local/bin") / NAME
+CONFIG_DIR = Path("/etc") / NAME
+UNIT = Path("/etc/systemd/system") / f"{NAME}.service"
+CREDENTIAL_FILES = ("config.json", "cert.pem", "key.pem")
+
+TOKEN_PREFIX = "hs1_"
+SECRET_BYTES = 24
+REQUEST_TIMEOUT = 10
+MAX_WAITING = 32
+CHUNK = 256 * 1024
+
+SYS = Path("/sys")
+PROC = Path("/proc")
+DATA_PATH = "/"
+STATUS_CHECK_SECONDS = 2
+# A processzor terhelését ennyi mérés, vagyis kb. 10 másodperc átlagából adjuk.
+CPU_SAMPLES = 6
+# A Raspberry Pi get_throttled értékének bitjei.
+LOW_VOLTAGE_NOW = 1 << 0
+SLOWED_NOW = 1 << 1 | 1 << 2 | 1 << 3
+
+UNIT_TEXT = f"""[Unit]
+Description=Home Server átjáró
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I {PROGRAM} futtatas
+{chr(10).join(f"LoadCredential={name}:{CONFIG_DIR}/{name}" for name in CREDENTIAL_FILES)}
+DynamicUser=yes
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
+# --- A Pi állapota (csak olvasás) ----------------------------------------------
+
+
+def read_first(pattern, base=10):
+    """Az első olvasható, mintára illő /sys fájl számértéke, vagy None."""
+    for path in sorted(SYS.glob(pattern)):
+        try:
+            return int(path.read_text(), base)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def read_low_voltage_alarm():
+    for name in sorted(SYS.glob("class/hwmon/hwmon*/name")):
+        try:
+            if name.read_text().strip() == "rpi_volt":
+                return (name.parent / "in0_lcrit_alarm").read_text().strip() == "1"
+        except OSError:
+            continue
+    return None
+
+
+class PowerMonitor:
+    """A feszültségesés rövid is lehet, ezért nem elég a kéréskor megnézni.
+
+    A get_throttled /sys fájl a korábbi esést nem mutatja, ezért itt jegyezzük meg.
+    """
+
+    def __init__(self):
+        self.started = time.monotonic()
+        self.last_low = None
+
+    def read(self):
+        flags = read_first("devices/platform/soc*/*firmware/get_throttled", 16)
+        alarm = read_low_voltage_alarm()
+        if flags is None and alarm is None:
+            return None
+        flags = flags or 0
+        now = time.monotonic()
+        low = bool(alarm) or bool(flags & LOW_VOLTAGE_NOW)
+        if low:
+            self.last_low = now
+        return {
+            "low_voltage": low,
+            "low_voltage_seconds_ago": None if self.last_low is None else round(now - self.last_low),
+            "watched_seconds": round(now - self.started),
+            "slowed": bool(flags & SLOWED_NOW),
+        }
+
+
+class CpuMonitor:
+    """A terhelés két mérés különbségéből számolható, ezért folyamatosan mérünk."""
+
+    def __init__(self):
+        self.samples = collections.deque(maxlen=CPU_SAMPLES)
+
+    def sample(self):
+        try:
+            line = (PROC / "stat").read_text().splitlines()[0]
+            # user nice system idle iowait irq softirq steal; a guest már benne van a userben.
+            times = [int(value) for value in line.split()[1:9]]
+            self.samples.append((sum(times), times[3] + times[4]))
+        except (OSError, ValueError, IndexError):
+            self.samples.clear()
+
+    def percent(self):
+        if len(self.samples) < 2:
+            return None
+        total = self.samples[-1][0] - self.samples[0][0]
+        idle = self.samples[-1][1] - self.samples[0][1]
+        if total <= 0:
+            return None
+        return round(min(max(100 * (1 - idle / total), 0), 100), 1)
+
+
+async def watch(power, cpu):
+    while True:
+        power.read()
+        cpu.sample()
+        await asyncio.sleep(STATUS_CHECK_SECONDS)
+
+
+def read_memory():
+    try:
+        lines = (PROC / "meminfo").read_text().splitlines()
+        values = {name: int(rest.split()[0]) * 1024
+                  for name, rest in (line.split(":", 1) for line in lines)}
+        # A gyorsítótár szükség esetén felszabadul, ezért a MemAvailable a mérvadó.
+        return {"total": values["MemTotal"], "used": values["MemTotal"] - values["MemAvailable"]}
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
+def read_storage():
+    disk = shutil.disk_usage(DATA_PATH)
+    return {"total": disk.total, "used": disk.used, "free": disk.free}
+
+
+def read_temperature():
+    value = read_first("class/thermal/thermal_zone0/temp")
+    return None if value is None else value / 1000
+
+
+# --- A futó szolgáltatás -------------------------------------------------------
+
+
+class Gateway:
+    def __init__(self, config):
+        self.token_hash = config["token_sha256"]
+        self.services = config["services"]
+        self.waiting = 0
+        self.power = PowerMonitor()
+        self.cpu = CpuMonitor()
+
+    def token_ok(self, secret):
+        digest = hashlib.sha256(str(secret).encode()).hexdigest()
+        return bool(self.token_hash) and hmac.compare_digest(digest, self.token_hash)
+
+    async def open_service(self, name):
+        service = self.services[name]
+        return await asyncio.wait_for(
+            asyncio.open_connection(service["host"], service["port"], limit=CHUNK), 5
+        )
+
+    async def is_reachable(self, name):
+        try:
+            _, writer = await self.open_service(name)
+        except (OSError, asyncio.TimeoutError):
+            return False
+        writer.close()
+        return True
+
+    async def info(self):
+        names = list(self.services)
+        reachable = await asyncio.gather(*(self.is_reachable(name) for name in names))
+        services = {}
+        for name, up in zip(names, reachable):
+            login = self.services[name].get("login", {})
+            services[name] = {"reachable": up, **login}
+        return {"ok": True, "services": services}
+
+    def status(self):
+        return {
+            "ok": True,
+            "status": {
+                "temperature": read_temperature(),
+                "cpu": self.cpu.percent(),
+                "memory": read_memory(),
+                "storage": read_storage(),
+                "power": self.power.read(),
+            },
+        }
+
+    async def handle(self, reader, writer):
+        try:
+            # A még be nem lépett kapcsolatok ne foglalhassák le a Pi-t.
+            if self.waiting >= MAX_WAITING:
+                return
+            self.waiting += 1
+            try:
+                line = await asyncio.wait_for(reader.readuntil(b"\n"), REQUEST_TIMEOUT)
+                request = json.loads(line)
+                if not isinstance(request, dict) or not self.token_ok(request.get("token")):
+                    await asyncio.sleep(1)
+                    peer = writer.get_extra_info("peername")
+                    print(f"Elutasított token innen: {peer[0] if peer else '?'}", flush=True)
+                    await send(writer, {"ok": False, "error": "token"})
+                    return
+            finally:
+                self.waiting -= 1
+
+            name = request.get("service")
+            if name == "info":
+                await send(writer, await self.info())
+            elif name == "status":
+                await send(writer, self.status())
+            elif name == "torrent-file":
+                await self.send_file(request.get("path"), request.get("offset", 0), writer)
+            elif name in self.services:
+                await self.forward(name, reader, writer)
+            else:
+                await send(writer, {"ok": False, "error": "unknown"})
+        except (OSError, ValueError, asyncio.TimeoutError, asyncio.IncompleteReadError,
+                asyncio.LimitOverrunError):
+            pass
+        finally:
+            writer.close()
+
+    async def send_file(self, name, offset, writer):
+        """Egy letöltött fájl a megadott bájttól, csak a torrentek mappájából."""
+        folder = self.services.get("torrent", {}).get("files")
+        if not folder:
+            await send(writer, {"ok": False, "error": "unknown"})
+            return
+        path = find_file(folder, name)
+        if path is None:
+            await send(writer, {"ok": False, "error": "missing"})
+            return
+        with path.open("rb") as file:
+            size = os.fstat(file.fileno()).st_size
+            if type(offset) is not int or not 0 <= offset <= size:
+                raise ValueError("offset")
+            await send(writer, {"ok": True, "size": size, "offset": offset})
+            file.seek(offset)
+            size -= offset
+            while size and (data := await asyncio.to_thread(file.read, min(CHUNK, size))):
+                size -= len(data)
+                writer.write(data)
+                await writer.drain()
+
+    async def forward(self, name, reader, writer):
+        try:
+            service_reader, service_writer = await self.open_service(name)
+        except (OSError, asyncio.TimeoutError):
+            await send(writer, {"ok": False, "error": "unavailable"})
+            return
+        await send(writer, {"ok": True})
+        tasks = [
+            asyncio.create_task(copy(reader, service_writer)),
+            asyncio.create_task(copy(service_reader, writer)),
+        ]
+        try:
+            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            service_writer.close()
+
+
+def find_file(folder, name):
+    """A mappán belüli fájl, vagy None. A mappából kivezető hivatkozást sem követi."""
+    root = Path(folder).resolve()
+    try:
+        path = (root / str(name)).resolve()
+        return path if path.is_relative_to(root) and path.is_file() else None
+    except (OSError, ValueError, RuntimeError):
+        return None
+
+
+async def send(writer, message):
+    writer.write(json.dumps(message).encode() + b"\n")
+    await writer.drain()
+
+
+async def copy(reader, writer):
+    while data := await reader.read(CHUNK):
+        writer.write(data)
+        await writer.drain()
+
+
+async def serve(directory):
+    config = json.loads((directory / "config.json").read_text())
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(directory / "cert.pem", directory / "key.pem")
+
+    gateway = Gateway(config)
+    server = await asyncio.start_server(
+        gateway.handle, port=config["port"], ssl=context, limit=CHUNK, ssl_handshake_timeout=10
+    )
+    print(f"Az átjáró fut a {config['port']} porton.", flush=True)
+    watcher = asyncio.create_task(watch(gateway.power, gateway.cpu))
+    try:
+        async with server:
+            await server.serve_forever()
+    finally:
+        watcher.cancel()
+
+
+# --- Telepítés -----------------------------------------------------------------
+
+
+def run(*command):
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout
+
+
+def write_private(path, text):
+    temporary = path.with_name(f"{path.name}.uj")
+    temporary.unlink(missing_ok=True)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w") as file:
+        file.write(text)
+    temporary.replace(path)
+
+
+def container_environment(container):
+    values = json.loads(run("docker", "inspect", "--format", "{{json .Config.Env}}", container))
+    return dict(item.split("=", 1) for item in values or [])
+
+
+def container_secret(container, environment, name, default=None):
+    """A változó értéke, vagy a NEV_FILE által megadott fájl tartalma a konténerből."""
+    file = environment.get(f"{name}_FILE")
+    if file:
+        # A MinIO a relatív nevet a /run/secrets mappában keresi.
+        location = file if file.startswith("/") else f"/run/secrets/{file}"
+        result = subprocess.run(
+            ["docker", "exec", container, "cat", location], capture_output=True, text=True
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            return result.stdout.strip()
+    value = environment.get(name) or default
+    if not value:
+        sys.exit(f"Nem található a(z) {name} a(z) {container} konténerben.")
+    return value
+
+
+def read_services(args):
+    postgres = container_environment(args.postgres_container)
+    user = container_secret(args.postgres_container, postgres, "POSTGRES_USER", "postgres")
+    minio = container_environment(args.minio_container)
+    services = {
+        "postgres": {
+            "host": "127.0.0.1",
+            "port": args.postgres_port,
+            "login": {
+                "user": user,
+                "password": container_secret(args.postgres_container, postgres, "POSTGRES_PASSWORD"),
+                "database": container_secret(args.postgres_container, postgres, "POSTGRES_DB", user),
+            },
+        },
+        "minio": {
+            "host": "127.0.0.1",
+            "port": args.minio_port,
+            "login": {
+                "user": container_secret(args.minio_container, minio, "MINIO_ROOT_USER"),
+                "password": container_secret(args.minio_container, minio, "MINIO_ROOT_PASSWORD"),
+            },
+        },
+    }
+    if args.mcp_port:
+        services["mcp"] = {"host": "127.0.0.1", "port": args.mcp_port}
+    return services
+
+
+def install(args):
+    services = read_services(args)
+    CONFIG_DIR.mkdir(mode=0o700, exist_ok=True)
+
+    config_path = CONFIG_DIR / "config.json"
+    token_hash = None
+    if config_path.exists():
+        previous = json.loads(config_path.read_text())
+        token_hash = previous.get("token_sha256")
+        # Ezeket más telepítők írták be: a torrenteké és a Node.js projekteké.
+        for name in ("torrent", "torrent-manager", "projects"):
+            if name in previous["services"]:
+                services[name] = previous["services"][name]
+
+    # A token a tanúsítvány ujjlenyomatát is tartalmazza, ezért a meglévőt megtartjuk.
+    if not (CONFIG_DIR / "cert.pem").exists():
+        os.umask(0o077)
+        run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+            "-nodes", "-days", "7300", "-subj", f"/CN={NAME}",
+            "-keyout", str(CONFIG_DIR / "key.pem"), "-out", str(CONFIG_DIR / "cert.pem"))
+
+    write_private(config_path, json.dumps(
+        {"port": args.port, "token_sha256": token_hash, "services": services}, indent=2))
+
+    source = Path(__file__).resolve()
+    if source != PROGRAM:
+        shutil.copyfile(source, PROGRAM)
+    PROGRAM.chmod(0o755)
+    UNIT.write_text(UNIT_TEXT)
+    run("systemctl", "daemon-reload")
+    run("systemctl", "enable", NAME)
+    run("systemctl", "restart", NAME)
+    print(f"Az átjáró települt, a {args.port} porton érhető el.")
+    if not token_hash:
+        print(f"Tokent ezzel kérhetsz: sudo {NAME} uj-token")
+
+
+def make_token(directory):
+    certificate = ssl.PEM_cert_to_DER_cert((directory / "cert.pem").read_text())
+    fingerprint = hashlib.sha256(certificate).digest()
+    secret = secrets.token_bytes(SECRET_BYTES)
+    token = TOKEN_PREFIX + base64.urlsafe_b64encode(fingerprint + secret).decode().rstrip("=")
+    return token, hashlib.sha256(secret.hex().encode()).hexdigest()
+
+
+def new_token(_args):
+    config_path = CONFIG_DIR / "config.json"
+    if not config_path.exists():
+        sys.exit("Az átjáró még nincs telepítve.")
+    config = json.loads(config_path.read_text())
+    token, config["token_sha256"] = make_token(CONFIG_DIR)
+    write_private(config_path, json.dumps(config, indent=2))
+    run("systemctl", "restart", NAME)
+    print("Az új token (csak most látható, a régi már nem érvényes):\n")
+    print(token)
+
+
+def uninstall(_args):
+    subprocess.run(["systemctl", "disable", "--now", NAME], check=False)
+    UNIT.unlink(missing_ok=True)
+    PROGRAM.unlink(missing_ok=True)
+    shutil.rmtree(CONFIG_DIR, ignore_errors=True)
+    run("systemctl", "daemon-reload")
+    print("Az átjáró eltávolítva. A MinIO-hoz és a PostgreSQL-hez nem nyúltam.")
+
+
+def port_number(value):
+    if not re.fullmatch(r"\d{1,5}", value) or int(value) > 65535:
+        raise argparse.ArgumentTypeError("érvénytelen port")
+    return int(value)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Home Server átjáró")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    setup = commands.add_parser("telepites", help="telepítés vagy frissítés")
+    setup.add_argument("--port", type=port_number, default=8443)
+    setup.add_argument("--postgres-container", default="home_db-postgres-1")
+    setup.add_argument("--postgres-port", type=port_number, default=5432)
+    setup.add_argument("--minio-container", default="home_db-minio-1")
+    setup.add_argument("--minio-port", type=port_number, default=9010)
+    setup.add_argument("--mcp-port", type=port_number, default=8000, help="0: nincs MCP")
+    setup.set_defaults(action=install)
+    commands.add_parser("uj-token", help="új token készítése").set_defaults(action=new_token)
+    commands.add_parser("eltavolitas", help="az átjáró eltávolítása").set_defaults(action=uninstall)
+    commands.add_parser("futtatas", help="a szolgáltatás indítja")
+
+    args = parser.parse_args()
+    if args.command == "futtatas":
+        asyncio.run(serve(Path(os.environ.get("CREDENTIALS_DIRECTORY", CONFIG_DIR))))
+        return
+    if os.geteuid() != 0:
+        sys.exit("Ehhez rendszergazdai jog kell: sudo-val futtasd.")
+    try:
+        args.action(args)
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"Hiba: {error.cmd[0]} {error.cmd[1]}: {error.stderr.strip()}")
+
+
+if __name__ == "__main__":
+    main()

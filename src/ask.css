@@ -1,0 +1,179 @@
+.ask-main {
+  gap: 12px;
+}
+
+.ask-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ask-log > * {
+  flex: none;
+  max-width: 860px;
+}
+
+.ask-question {
+  align-self: flex-end;
+  max-width: min(640px, 85%);
+  padding: 10px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent) 15%, var(--solid));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ask-answer {
+  display: grid;
+  gap: 10px;
+  align-self: flex-start;
+  min-width: min(320px, 100%);
+  padding: 14px 18px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.ask-text {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ask-text > * {
+  margin: 0;
+  min-width: 0;
+}
+
+.ask-text p {
+  white-space: pre-wrap;
+}
+
+.ask-text h4 {
+  font-size: 16px;
+}
+
+.ask-text :is(ul, ol) {
+  display: grid;
+  gap: 4px;
+  padding-left: 22px;
+}
+
+.ask-table {
+  overflow-x: auto;
+}
+
+.ask-table table {
+  width: auto;
+  border-collapse: collapse;
+}
+
+.ask-table :is(th, td) {
+  height: auto;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  user-select: text;
+}
+
+.ask-answer pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.ask-step {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ask-step summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.ask-step summary:hover {
+  color: var(--text);
+}
+
+.ask-step.failed summary {
+  color: var(--danger);
+}
+
+.ask-step pre {
+  margin-top: 7px;
+}
+
+.ask-waiting {
+  color: var(--muted);
+}
+
+.ask-form {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.ask-form textarea {
+  flex: 1;
+  height: 62px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  resize: none;
+}
+
+.ask-form textarea:focus-visible {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.ask-examples button {
+  width: 100%;
+  height: auto;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ask-examples button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.ask-examples button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ask-settings-fields {
+  display: grid;
+  gap: 12px;
+}

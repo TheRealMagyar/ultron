@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+*.log
+.env
+.DS_Store
+Thumbs.db
+_mentes/
+__pycache__/
+# Az átjáró korábbi változatai, a csomag a home-server-atjaro-filmek.py fájlt használja.
+pi/home-server-atjaro.py
+pi/home-server-atjaro-allapottal.py
+pi/home-server-atjaro-torrenttel.py
+pi/home-server-atjaro-terheles.py
