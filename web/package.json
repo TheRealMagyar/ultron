@@ -1,13 +1,14 @@
 {
   "name": "home-server-web",
   "version": "1.0.0",
-  "description": "Home Server webes kezelőfelülete: felhasználók, rangok és megosztások",
+  "description": "Home Server website: users, ranks and shares",
   "scripts": {
-    "test": "node --test teszt/*.test.ts",
+    "test": "node --test test/*.test.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "csomag": "node csomag.mjs"
+    "package": "node package.mjs",
+    "csomag": "node package.mjs"
   },
   "dependencies": {
     "mime-types": "^3.0.2",

@@ -2,14 +2,14 @@ import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 import { env } from './env';
 import { SCHEMA } from './schema';
 
-// Fejlesztéskor a modul újratöltődik, a kapcsolatok viszont maradjanak meg.
+// The module reloads during development, but the connections should stay.
 const store = globalThis as { homeServerPool?: Pool };
 
 export function pool(): Pool {
   if (!store.homeServerPool) {
     store.homeServerPool = new Pool({ connectionString: env.databaseUrl, max: 8 });
-    // Ha az adatbázis újraindul, a tétlen kapcsolat hibája ne állítsa le az oldalt.
-    store.homeServerPool.on('error', (error) => console.error('Adatbázis:', error.message));
+    // When the database restarts, the error of an idle connection must not stop the site.
+    store.homeServerPool.on('error', (error) => console.error('Database:', error.message));
   }
   return store.homeServerPool;
 }

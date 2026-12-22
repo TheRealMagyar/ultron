@@ -2,8 +2,8 @@ import 'server-only';
 import { cookies } from 'next/headers';
 import { translator, type Language } from './i18n';
 
-// Nyelv és megjelenés: sütiben, hogy már az első kép is a választott legyen.
-// Alapból angol és extra sötét.
+// Language and appearance are in cookies, so that the first paint already uses the chosen ones.
+// English and extra dark by default.
 export async function getLook() {
   const store = await cookies();
   const language: Language = store.get('lang')?.value === 'hu' ? 'hu' : 'en';

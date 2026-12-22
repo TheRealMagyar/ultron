@@ -1,12 +1,12 @@
-// A jogok számítása. Egy művelethez két dolog kell: a rang engedje, és legyen
-// olyan megosztás (a felhasználónak vagy a rangjának), amelyik az adott helyre szól.
+// Works out the rights. An action needs two things: the rank allows it, and there is
+// a share (for the user or their rank) that covers the place.
 
 export type Right = 'download' | 'upload' | 'delete';
 export type Rights = Record<Right, boolean>;
 
 export type Rank = Rights & { id: number; name: string; admin: boolean; torrents: boolean };
 
-// path: '' a teljes tároló, 'mappa/' egy mappa minden tartalmával, 'mappa/kep.jpg' egyetlen fájl.
+// path: '' is the whole bucket, 'folder/' a folder with everything in it, 'folder/photo.jpg' a single file.
 export type FileShare = Rights & { bucket: string; path: string };
 export type TorrentShare = { hash: string; download: boolean };
 
@@ -21,7 +21,7 @@ function covers(share: FileShare, bucket: string, path: string) {
   return share.path.endsWith('/') && path.startsWith(share.path);
 }
 
-/** Mit tehet ezzel a fájllal vagy mappával. */
+/** What they may do with this file or folder. */
 export function rightsFor(access: Access, bucket: string, path: string): Rights {
   if (access.rank.admin) return ALL_RIGHTS;
   const rights = { ...NO_RIGHTS };
@@ -34,7 +34,7 @@ export function rightsFor(access: Access, bucket: string, path: string): Rights 
   return rights;
 }
 
-/** Látja-e: vagy rá szól egy megosztás, vagy egy megosztott dologhoz vezet rajta át az út. */
+/** Whether they see it: either a share covers it, or it is on the way to something shared. */
 export function canSee(access: Access, bucket: string, path: string): boolean {
   if (access.rank.admin) return true;
   return access.files.some((share) => covers(share, bucket, path) || leadsTo(share, bucket, path));
@@ -54,10 +54,10 @@ export function torrentRights(access: Access, hash: string): { see: boolean; dow
   return { see: shares.length > 0, download: access.rank.download && shares.some((share) => share.download) };
 }
 
-/** A MinIO is elutasítaná, de mi ugyanúgy válaszolunk, mint a nem létező fájlra. */
+/** MinIO would refuse it too, but the reply here is the same as for a missing file. */
 export const hasDots = (path: string) => path.split('/').some((part) => part === '.' || part === '..');
 
-/** Feltöltéskor a böngésző adja a nevet, ezért csak hétköznapi útvonalat fogadunk el. */
+/** The browser gives the name of an upload, so only ordinary paths are accepted. */
 export function isSafePath(path: string): boolean {
   return path.length > 0
     && Buffer.byteLength(path) <= 900
@@ -65,7 +65,7 @@ export function isSafePath(path: string): boolean {
     && path.split('/').every((part) => part !== '' && part !== '.' && part !== '..' && part.trim() === part);
 }
 
-/** „kép.jpg” → „kép (2).jpg” */
+/** "photo.jpg" → "photo (2).jpg" */
 export function numberedPath(path: string, count: number): string {
   if (count < 2) return path;
   const slash = path.lastIndexOf('/') + 1;
@@ -75,7 +75,7 @@ export function numberedPath(path: string, count: number): string {
   return `${path.slice(0, slash)}${name.slice(0, end)} (${count})${name.slice(end)}`;
 }
 
-/** Az első bájttartomány, null, ha a teljes fájl kell, 'invalid', ha nem teljesíthető. */
+/** The first byte range, null if the whole file is needed, 'invalid' if it cannot be satisfied. */
 export function parseRange(header: string | null, size: number): { start: number; end: number } | null | 'invalid' {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
   if (!match || (!match[1] && !match[2])) return null;

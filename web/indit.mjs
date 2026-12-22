@@ -1,4 +1,4 @@
-// A kész weboldal indítása, a hálózati korlátokkal együtt.
+// Starts the built website, together with the network limits.
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 
@@ -6,15 +6,15 @@ const MAX_CONNECTIONS = 256;
 const REQUEST_SECONDS = 30;
 const UPLOAD_IDLE_SECONDS = 60;
 
-// A jelszavak fájlból jönnek, így a docker inspect nem mutatja őket.
+// The passwords come from a file, so docker inspect does not show them.
 if (process.env.SETTINGS_FILE) {
   Object.assign(process.env, JSON.parse(readFileSync(process.env.SETTINGS_FILE, 'utf8')));
 }
 
 const isUpload = (request) => request.method === 'PUT' && request.url.startsWith('/api/upload?');
 
-// Egy lassan küldött kérés ne foglalhassa sokáig a memóriát. Egy feltöltött darab viszont
-// lassú neten percekig is jöhet, ezért ott csak az számít, hogy érkezik-e még adat.
+// A slowly sent request must not hold memory for long. An uploaded part, however,
+// can take minutes on a slow connection, so there it only matters whether data still arrives.
 function limitTime(request) {
   const { socket } = request;
   const seconds = isUpload(request) ? UPLOAD_IDLE_SECONDS : REQUEST_SECONDS;
@@ -36,7 +36,7 @@ function limitTime(request) {
   request.once('close', clear);
 }
 
-// Csak az ezen a gépen futó proxy mondhatja meg, honnan és milyen címen jött a látogató.
+// Only a proxy on this machine may tell where the visitor came from and which address they used.
 function setAddress(request) {
   const address = request.socket.remoteAddress ?? '';
   const isProxy = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address);
@@ -46,7 +46,7 @@ function setAddress(request) {
       delete request.headers[name];
     }
   }
-  // A proxy a lista végére írja a címet, az elejét a látogató is kitölthette.
+  // The proxy adds the address at the end of the list; the visitor may have filled in the start.
   request.headers['x-forwarded-for'] = isProxy && forwarded ? forwarded.split(',').at(-1).trim() : address;
 }
 

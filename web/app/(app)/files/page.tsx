@@ -21,7 +21,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 const single = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())('Fájlok') };
+  return { title: (await getT())('Files') };
 }
 
 export default async function FilesPage({ searchParams }: Props) {
@@ -41,12 +41,12 @@ async function Buckets({ access }: { access: Access }) {
   const buckets = await listBuckets(access);
   return (
     <div className="page">
-      <header className="page-head"><h1>{t('Fájlok')}</h1></header>
+      <header className="page-head"><h1>{t('Files')}</h1></header>
       {buckets.length === 0 && (
         <p className="empty">
           {access.rank.admin
-            ? t('Még nincs tároló. Az asztali alkalmazás Fájlok oldalán hozhatsz létre egyet.')
-            : t('Még nem osztottak meg veled fájlokat.')}
+            ? t('No buckets yet. You can create one on the Files page of the desktop app.')
+            : t('No files have been shared with you yet.')}
         </p>
       )}
       {buckets.length > 0 && (
@@ -84,8 +84,8 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
           <ShareButton target={{ kind: 'file', bucket, path: folder }} title={parts.at(-1) ?? bucket} />
         )}
       </header>
-      <nav className="crumbs" aria-label={t('Hol vagy')}>
-        <Link href="/files">{t('Fájlok')}</Link>
+      <nav className="crumbs" aria-label={t('Where you are')}>
+        <Link href="/files">{t('Files')}</Link>
         <Link href={folderLink(bucket)}>{bucket}</Link>
         {parts.map((part, index) => {
           const path = `${parts.slice(0, index + 1).join('/')}/`;
@@ -93,7 +93,7 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
         })}
       </nav>
       {rightsFor(access, bucket, folder).upload && <Upload bucket={bucket} folder={folder} />}
-      {entries.length === 0 && <p className="empty">{t('Ez a mappa üres.')}</p>}
+      {entries.length === 0 && <p className="empty">{t('This folder is empty.')}</p>}
       {shown.length > 0 && (
         <ul className="rows">
           {shown.map((entry) => {
@@ -113,7 +113,7 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
                 <div className="row-actions">
                   {admin && <ShareButton target={{ kind: 'file', bucket, path: entry.path }} title={entry.name} />}
                   {!isFolder && entry.rights.download && (
-                    <a className="btn icon-only ghost" href={link} title={t('Letöltés')} aria-label={t('Letöltés: {name}', { name: entry.name })}>
+                    <a className="btn icon-only ghost" href={link} title={t('Download')} aria-label={t('Download: {name}', { name: entry.name })}>
                       <Icon name="download" />
                     </a>
                   )}
@@ -126,7 +126,7 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
       )}
       {shown.length < entries.length && (
         <Link className="btn" scroll={false} href={`${folderLink(bucket, folder)}&page=${pages + 1}`}>
-          {t('Több ({count} van még)', { count: entries.length - shown.length })}
+          {t('More ({count} left)', { count: entries.length - shown.length })}
         </Link>
       )}
     </div>

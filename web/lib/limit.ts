@@ -1,4 +1,4 @@
-// Próbálkozások korlátozása a memóriában: egyetlen folyamat szolgálja ki az oldalt.
+// Limits attempts in memory: a single process serves the site.
 const MAX_KEYS = 5000;
 
 export class Limiter {
@@ -11,7 +11,7 @@ export class Limiter {
     this.windowMs = windowMs;
   }
 
-  /** Számolja a próbálkozást, és megmondja, belefér-e még. */
+  /** Counts the attempt and tells whether it is still within the limit. */
   allow(key: string): boolean {
     const now = Date.now();
     const entry = this.tries.get(key);

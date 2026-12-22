@@ -8,7 +8,7 @@ type Props<Data> = {
   tone?: 'primary' | 'danger' | 'plain';
   className?: string;
   children?: ReactNode;
-  /** Sikeres mentés után ez jelenik meg, például az egyszer látható kód. */
+  /** Shown after saving, for example a code that is visible only once. */
   result?: (data: Data) => ReactNode;
 };
 

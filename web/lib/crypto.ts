@@ -4,7 +4,7 @@ import {
 
 const COST = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const KEY_LENGTH = 32;
-// Egy számítás 32 MB memória, ezért a Pi-n egyszerre csak kettő futhat.
+// One hash takes 32 MB of memory, so only two may run at once on the Pi.
 const MAX_RUNNING = 2;
 const MAX_WAITING = 50;
 
@@ -34,7 +34,7 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${salt.toString('base64')}$${(await derive(password, salt)).toString('base64')}`;
 }
 
-// Nem létező felhasználónál is számolunk, hogy a válaszidő ne árulja el, ki van regisztrálva.
+// A missing user is hashed too, so that the response time does not reveal who is registered.
 export async function checkPassword(password: string, stored: string | null): Promise<boolean> {
   const [, salt = '', hash = ''] = (stored ?? '').split('$');
   const expected = Buffer.from(hash, 'base64');
@@ -45,7 +45,7 @@ export async function checkPassword(password: string, stored: string | null): Pr
 export const newToken = () => randomBytes(32).toString('base64url');
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
-// Nincs benne I, L, O és U, így nem keverhető össze a számokkal.
+// Without I, L, O and U, so that letters cannot be mistaken for digits.
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 export function newInviteCode(): string {

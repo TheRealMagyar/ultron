@@ -2,7 +2,7 @@ import mime from 'mime-types';
 
 export type Media = 'image' | 'video' | 'audio';
 
-// Csak olyan típus nyílhat meg a böngészőben, amely nem futtathat kódot. Az SVG és a HTML ezért kimarad.
+// Only types that cannot run code may open in the browser. That is why SVG and HTML are left out.
 const VIEWABLE = new Set([
   'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp',
   'video/mp4', 'video/webm', 'video/ogg',

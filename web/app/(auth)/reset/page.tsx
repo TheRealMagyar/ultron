@@ -8,13 +8,13 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
   const { token } = await searchParams;
   return (
     <>
-      <h1>{t('Új jelszó')}</h1>
-      <ActionForm action={choosePassword} submit={t('Jelszó mentése')}>
+      <h1>{t('New password')}</h1>
+      <ActionForm action={choosePassword} submit={t('Save password')}>
         <input type="hidden" name="token" value={typeof token === 'string' ? token : ''} />
-        <label className="field"><span>{t('Új jelszó')}</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
-        <label className="field"><span>{t('Új jelszó még egyszer')}</span><input type="password" name="again" autoComplete="new-password" required /></label>
+        <label className="field"><span>{t('New password')}</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
+        <label className="field"><span>{t('New password again')}</span><input type="password" name="again" autoComplete="new-password" required /></label>
       </ActionForm>
-      <nav className="auth-links"><Link href="/forgot">{t('Új link kérése')}</Link></nav>
+      <nav className="auth-links"><Link href="/forgot">{t('Request a new link')}</Link></nav>
     </>
   );
 }

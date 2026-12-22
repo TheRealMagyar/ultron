@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { createGlobe, type Globe, type Horizon, type PlanetName } from './planet';
 
-// Háttér az asztali alkalmazásból (src/sky.js): csillagköd, csillagok és a bolygó. Itt állókép.
+// The background from the desktop app (src/sky.js): nebula, stars and the planet. Here it is a still picture.
 const NEBULAE = [
   [0.78, 0.05, 0.5, 'rgba(118, 58, 190, 0.42)'],
   [0.55, 0, 0.38, 'rgba(28, 110, 190, 0.34)'],
@@ -66,7 +66,7 @@ function drawSimplePlanet(g: CanvasRenderingContext2D, width: number, height: nu
 }
 
 function createStars(width: number, height: number, extra: boolean): Star[] {
-  // Állandó kezdőértékkel a csillagok mindig ugyanott vannak.
+  // A fixed seed keeps the stars in the same places.
   let seed = 7;
   const random = () => {
     seed = (seed * 16807) % 2147483647;
@@ -121,7 +121,7 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
       clearTimeout(timer);
       timer = setTimeout(build, 120);
     };
-    // Ha a videokártya elfelejti a képeket, az egyszerű bolygó marad.
+    // If the graphics card loses the pictures, the simple planet remains.
     const lost = () => {
       globe = null;
       if (!closed) build();
@@ -138,7 +138,7 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
           build();
         }
       })
-      .catch((error: unknown) => console.error('A bolygó képe nem tölthető be:', error));
+      .catch((error: unknown) => console.error('The picture of the planet could not be loaded:', error));
     return () => {
       closed = true;
       clearTimeout(timer);
@@ -148,7 +148,7 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
     };
   }, [theme, planet]);
 
-  // Új bolygóhoz vagy módhoz új vászon kell, mert a lezárt WebGL-kapcsolat nem indítható újra.
+  // A new planet or mode needs a new canvas, because a closed WebGL context cannot be restarted.
   const key = `${theme}-${planet}`;
   return (
     <div aria-hidden="true">

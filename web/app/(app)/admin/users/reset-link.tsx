@@ -9,18 +9,18 @@ export function ResetLink({ id }: { id: number }) {
   return (
     <ActionForm
       action={makeResetLink}
-      submit={t('Jelszólink készítése')}
+      submit={t('Create password link')}
       tone="plain"
       result={(link) => (
         <div className="once">
           <code>{link}</code>
           <CopyButton text={link} />
-          <p className="hint">{t('Csak most látható, és egyszer használható. Csak neki küldd el.')}</p>
+          <p className="hint">{t('Shown only now, and works once. Send it only to them.')}</p>
         </div>
       )}
     >
       <input type="hidden" name="id" value={id} />
-      <p className="hint">{t('Ezen a linken új jelszót adhat meg, ha elfelejtette a régit.')}</p>
+      <p className="hint">{t('This link lets them set a new password if they forgot the old one.')}</p>
     </ActionForm>
   );
 }

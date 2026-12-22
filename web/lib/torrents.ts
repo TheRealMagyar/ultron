@@ -5,7 +5,7 @@ import { canSeeTorrents, torrentRights, type Access } from './access';
 import { env } from './env';
 
 const TIMEOUT = 10_000;
-// A kliens ezt a mappát látja a saját konténerében.
+// The client sees this folder in its own container.
 const CLIENT_FOLDER = '/downloads';
 
 export type Torrent = { hash: string; name: string; size: number; progress: number; ratio: number; savePath: string };
@@ -23,7 +23,7 @@ async function login(settings: NonNullable<typeof env.torrent>) {
     signal: AbortSignal.timeout(TIMEOUT),
   });
   cookie = reply.headers.getSetCookie()[0]?.split(';')[0] ?? '';
-  if (!cookie) throw new Error('A torrent kliens elutasította a belépést.');
+  if (!cookie) throw new Error('The torrent client refused the sign-in.');
 }
 
 async function ask<Result>(route: string): Promise<Result> {
@@ -41,10 +41,10 @@ async function ask<Result>(route: string): Promise<Result> {
       await login(settings);
       reply = await send();
     }
-    if (!reply.ok) throw new Error(`Torrent kliens: ${reply.status}`);
+    if (!reply.ok) throw new Error(`Torrent client: ${reply.status}`);
     return await reply.json() as Result;
   } catch (error) {
-    console.error('Torrentek:', (error as Error).message);
+    console.error('Torrents:', (error as Error).message);
     throw new TorrentsUnavailable();
   }
 }
@@ -68,7 +68,7 @@ export async function torrentFiles(hash: string): Promise<TorrentFile[]> {
     .map(({ index, name, size, progress }) => ({ index, name, size, ready: progress === 1 }));
 }
 
-/** Egy kész fájl helye a lemezen, vagy null. A letöltések mappájából sosem vezet ki. */
+/** The place of a finished file on the disk, or null. It never leads out of the downloads folder. */
 export async function torrentFilePath(torrent: Torrent, index: number) {
   const settings = env.torrent;
   const file = (await torrentFiles(torrent.hash)).find((item) => item.index === index);

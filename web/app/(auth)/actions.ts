@@ -15,7 +15,7 @@ import { sendMail } from '@/lib/settings';
 import { cleanEmail, cleanUsername, passwordProblem } from '@/lib/validate';
 
 const MINUTE = 60_000;
-// Címenként szigorú a határ, így idegen próbálkozása nem zárja ki a fiók gazdáját.
+// The strict limit is per address, so a stranger's attempts do not lock out the owner of the account.
 const loginsByNameAndAddress = new Limiter(10, 15 * MINUTE);
 const loginsByAddress = new Limiter(60, 15 * MINUTE);
 const loginsByName = new Limiter(200, 15 * MINUTE);
@@ -23,10 +23,10 @@ const codesByAddress = new Limiter(30, 15 * MINUTE);
 const resetsByUser = new Limiter(3, 60 * MINUTE);
 const resetsByAddress = new Limiter(10, 60 * MINUTE);
 
-const TOO_MANY = 'Túl sok próbálkozás. Várj néhány percet, és próbáld újra.';
-const BUSY = 'A szerver most túlterhelt. Próbáld újra egy kicsit később.';
+const TOO_MANY = 'Too many attempts. Wait a few minutes and try again.';
+const BUSY = 'The server is busy. Try again a little later.';
 
-// A jelszó szóközeit nem vágjuk le.
+// Spaces in the password are kept.
 const secret = (form: FormData, name: string) => String(form.get(name) ?? '');
 
 export async function login(_previous: Result, form: FormData): Promise<Result> {
@@ -40,13 +40,13 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
     'SELECT id, password_hash, disabled FROM users WHERE lower(username) = lower($1)',
     [name],
   );
-  // Az azonosító a kulcs, mert ugyanazt a nevet többféle írásmóddal is meg lehet találni.
+  // The id is the key, because several spellings can match the same name.
   const key = user ? String(user.id) : name.toLowerCase();
   const ownKey = `${key} ${address}`;
   if (!loginsByNameAndAddress.allow(ownKey) || !loginsByName.allow(key)) return { error: t(TOO_MANY) };
   try {
     if (!await checkPassword(password, user?.password_hash ?? null) || !user || user.disabled) {
-      return { error: t('Hibás felhasználónév vagy jelszó.') };
+      return { error: t('Wrong username or password.') };
     }
   } catch (error) {
     if (error instanceof Busy) return { error: t(BUSY) };
@@ -62,23 +62,23 @@ export async function signUp(_previous: Result, form: FormData): Promise<Result>
   const t = await getT();
   if (!codesByAddress.allow(await clientAddress())) return { error: t(TOO_MANY) };
   const username = cleanUsername(text(form, 'username'));
-  if (!username) return { error: t('A felhasználónév 3–32 karakter: betű, szám, pont, kötőjel vagy aláhúzás, betűvel vagy számmal kezdve.') };
+  if (!username) return { error: t('A username is 3–32 characters: letters, numbers, dots, hyphens or underscores, starting with a letter or number.') };
   const password = secret(form, 'password');
   const problem = passwordProblem(password, username);
   if (problem) return { error: t(problem) };
-  if (password !== secret(form, 'again')) return { error: t('A két jelszó nem egyezik.') };
+  if (password !== secret(form, 'again')) return { error: t('The two passwords do not match.') };
   const typedEmail = text(form, 'email');
   const email = typedEmail ? cleanEmail(typedEmail) : null;
-  if (typedEmail && !email) return { error: t('Ez az e-mail-cím hibás.') };
+  if (typedEmail && !email) return { error: t('This email address is not valid.') };
 
   let userId: number;
   try {
     userId = await register(text(form, 'code').slice(0, 100), username, password, email);
   } catch (error) {
-    if (error instanceof BadCode) return { error: t('Ez a meghívókód nem érvényes, lejárt, vagy már felhasználták.') };
+    if (error instanceof BadCode) return { error: t('This invite code is not valid, has expired or was already used.') };
     if (error instanceof Busy) return { error: t(BUSY) };
     if (isDuplicate(error)) {
-      return { error: t(error.constraint === 'users_email' ? 'Ez az e-mail-cím már foglalt.' : 'Ez a felhasználónév már foglalt.') };
+      return { error: t(error.constraint === 'users_email' ? 'This email address is already in use.' : 'This username is taken.') };
     }
     throw error;
   }
@@ -96,8 +96,8 @@ async function mailReset(name: string) {
   );
   if (!user || !resetsByUser.allow(String(user.id))) return;
   const link = await createResetLink(user.id);
-  await sendMail(user.email, t('Home Server: új jelszó'), t(
-    'Szia {name}!\n\nEzen a linken adhatsz meg új jelszót. Egyszer használható, és egy óráig érvényes:\n\n{link}\n\nHa nem te kérted, nincs teendőd, a jelszavad nem változott.',
+  await sendMail(user.email, t('Home Server: new password'), t(
+    'Hi {name}!\n\nYou can choose a new password with this link. It works once and is valid for one hour:\n\n{link}\n\nIf you did not ask for it, you can ignore this email. Your password has not changed.',
     { name: user.username, link },
   ));
 }
@@ -105,11 +105,11 @@ async function mailReset(name: string) {
 export async function forgot(_previous: Result, form: FormData): Promise<Result> {
   const t = await getT();
   const name = text(form, 'name').normalize('NFC').slice(0, 254);
-  if (!name) return { error: t('Írd be a felhasználóneved vagy az e-mail-címed.') };
+  if (!name) return { error: t('Enter your username or email address.') };
   if (!resetsByAddress.allow(await clientAddress())) return { error: t(TOO_MANY) };
-  // A válasz után dolgozunk, így sem a szövege, sem az ideje nem árulja el, ki van regisztrálva.
-  after(() => mailReset(name).catch((error: Error) => console.error('Jelszólink küldése:', error.message)));
-  return { ok: t('Ha van ilyen fiók e-mail-címmel, hamarosan megérkezik a levél. Ha nem jön, kérj linket az admintól.') };
+  // The work runs after the reply, so neither its text nor its timing reveals who is registered.
+  after(() => mailReset(name).catch((error: Error) => console.error('Sending password link:', error.message)));
+  return { ok: t('If such an account has an email address, the email will arrive soon. If it does not, ask the admin for a link.') };
 }
 
 export async function choosePassword(_previous: Result, form: FormData): Promise<Result> {
@@ -118,10 +118,10 @@ export async function choosePassword(_previous: Result, form: FormData): Promise
   const password = secret(form, 'password');
   const problem = passwordProblem(password);
   if (problem) return { error: t(problem) };
-  if (password !== secret(form, 'again')) return { error: t('A két jelszó nem egyezik.') };
+  if (password !== secret(form, 'again')) return { error: t('The two passwords do not match.') };
   try {
     if (!await resetPassword(text(form, 'token'), password)) {
-      return { error: t('Ez a link már nem érvényes. Kérj újat.') };
+      return { error: t('This link is no longer valid. Request a new one.') };
     }
   } catch (error) {
     if (error instanceof Busy) return { error: t(BUSY) };

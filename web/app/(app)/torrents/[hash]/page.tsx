@@ -34,11 +34,11 @@ export default async function TorrentPage({ params }: { params: Promise<{ hash: 
   return (
     <div className="page">
       <header className="page-head">
-        <h1>{found === 'unavailable' ? t('Torrentek') : found.torrent.name}</h1>
+        <h1>{found === 'unavailable' ? t('Torrents') : found.torrent.name}</h1>
         {access.rank.admin && found !== 'unavailable' && <ShareButton target={{ kind: 'torrent', hash }} title={found.torrent.name} />}
       </header>
-      <nav className="crumbs" aria-label={t('Hol vagy')}><Link href="/torrents">{t('Torrentek')}</Link></nav>
-      {found === 'unavailable' && <p className="empty">{t('A torrent kliens most nem érhető el. Próbáld újra később.')}</p>}
+      <nav className="crumbs" aria-label={t('Where you are')}><Link href="/torrents">{t('Torrents')}</Link></nav>
+      {found === 'unavailable' && <p className="empty">{t('The torrent client is not available right now. Try again later.')}</p>}
       {found !== 'unavailable' && (
         <ul className="rows">
           {found.files.map((file) => {
@@ -47,10 +47,10 @@ export default async function TorrentPage({ params }: { params: Promise<{ hash: 
               <li className="row" key={file.index}>
                 <FileName name={file.name} link={link} media={mediaOf(file.name)} />
                 <small className="meta">{formatSize(file.size, language)}</small>
-                {!file.ready && <span className="badge">{t('Még nincs kész')}</span>}
+                {!file.ready && <span className="badge">{t('Not finished yet')}</span>}
                 <div className="row-actions">
                   {link && (
-                    <a className="btn icon-only ghost" href={link} title={t('Letöltés')} aria-label={t('Letöltés: {name}', { name: file.name })}>
+                    <a className="btn icon-only ghost" href={link} title={t('Download')} aria-label={t('Download: {name}', { name: file.name })}>
                       <Icon name="download" />
                     </a>
                   )}

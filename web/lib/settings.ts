@@ -18,7 +18,7 @@ async function set(key: string, value: unknown) {
   );
 }
 
-// A levelekbe kerülő cím sosem a kérésből jön, mert azt a látogató átírhatja.
+// The address in emails never comes from the request, because the visitor can change that.
 export const siteUrl = async () => await get<string>('site-url') ?? env.siteUrl;
 export const setSiteUrl = (url: string) => set('site-url', url);
 
@@ -35,12 +35,12 @@ export async function removeMail() {
 
 export async function sendMail(to: string, subject: string, text: string) {
   const mail = await mailSettings();
-  if (!mail) throw new Error('Nincs beállítva az e-mail-küldés.');
+  if (!mail) throw new Error('Sending email is not set up.');
   const transport = nodemailer.createTransport({
     host: mail.host,
     port: mail.port,
     secure: mail.port === 465,
-    // A jelszó titkosítatlan kapcsolaton ne mehessen ki.
+    // The password must not leave over an unencrypted connection.
     requireTLS: mail.port !== 465,
     auth: mail.user ? { user: mail.user, pass: mail.sealedPassword ? unseal(mail.sealedPassword, env.secret) : '' } : undefined,
     connectionTimeout: 10_000,
