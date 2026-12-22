@@ -66,13 +66,15 @@ function explainQueryError(error) {
 }
 
 // One transaction: nothing is left half done after an error. Times come and go in the time zone of this machine.
-async function transaction(work) {
+async function transaction(work, { reads = false } = {}) {
   const pool = db.getBrowserPool();
   if (!pool) throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  const readOnly = db.isReadOnlyPool(pool);
+  if (readOnly && !reads) throw new Error(db.READ_ONLY);
   const client = await pool.connect();
   let broken = null;
   try {
-    await client.query('BEGIN');
+    await client.query(readOnly ? 'BEGIN READ ONLY' : 'BEGIN');
     await client.query(
       `SELECT set_config('TimeZone', $1, true), set_config('DateStyle', 'ISO', true),
               set_config('statement_timeout', $2, true), set_config('lock_timeout', $3, true)`,
@@ -196,7 +198,7 @@ function overview() {
         };
       }),
     };
-  });
+  }, { reads: true });
 }
 
 function readPage({ table, search, sort, offset }) {
@@ -242,11 +244,11 @@ function readPage({ table, search, sort, offset }) {
         values: row.slice(3).map((value) => (value?.length > CELL_LENGTH ? `${value.slice(0, CELL_LENGTH)}…` : value)),
       })),
     };
-  });
+  }, { reads: true });
 }
 
 function readColumnsOf({ table }) {
-  return transaction(async (client) => ({ columns: await readColumns(client, table) }));
+  return transaction(async (client) => ({ columns: await readColumns(client, table) }), { reads: true });
 }
 
 // Editing needs the whole, fresh row, because the list shows only the beginning of long values.
@@ -260,7 +262,7 @@ function readRow({ table, key }) {
     });
     if (rows.length !== 1) throw new Error(CHANGED_ROW);
     return { columns, values: rows[0] };
-  });
+  }, { reads: true });
 }
 
 function insertRow({ table, values }) {
@@ -328,7 +330,7 @@ function readLinks({ table }) {
          AND ((fn.nspname = $1 AND f.relname = $2) OR (tn.nspname = $1 AND t.relname = $2))
        ORDER BY f.relname, c.conname`, [table.schema, table.name]);
     return { links: rows };
-  });
+  }, { reads: true });
 }
 
 /** The columns that a link can point to: the ones with a primary key or a unique index of their own. */
@@ -346,7 +348,7 @@ function linkTargets() {
          AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
        GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 5 DESC, 3`);
     return { targets: rows };
-  });
+  }, { reads: true });
 }
 
 function addLink({ table, column, newColumn, target, onDelete }) {

@@ -1,5 +1,11 @@
 // The databases of the server: the list, a new one for an application, and how to connect to it.
 i18n.add({
+  'Rendszer-adatbázisok': 'System databases',
+  'Ezeket a szerver részei használják. Megnézheted őket, de módosítani és törölni nem lehet.': 'The parts of the server use these. You can look at them, but they cannot be changed or deleted.',
+  'Csak megtekinthető': 'View only',
+  'Ez rendszer-adatbázis, ezért csak megtekinthető, módosítani nem lehet.': 'This is a system database, so it can only be viewed, not changed.',
+  'Rendszer-adatbázisban csak olvasó lekérdezés futtatható: SELECT, WITH, TABLE, VALUES, SHOW vagy EXPLAIN.': 'Only reading queries can run in a system database: SELECT, WITH, TABLE, VALUES, SHOW or EXPLAIN.',
+  'Ezt a nevet a szerver használja. Válassz másikat.': 'The server uses this name. Choose another one.',
   'Adatbázisok': 'Databases',
   'Összes adatbázis': 'All databases',
   'Új adatbázis': 'New database',
@@ -52,6 +58,7 @@ i18n.add({
   'A szerveren futó átjárót frissíteni kell, mielőtt az adatbázisok saját címet kaphatnak.': 'The gateway on the server has to be updated before databases can get their own address.',
 });
 
+ICONS.lock ??= '<rect class="tone" x="5" y="10.500" width="14" height="10" rx="2"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3"/><circle class="solid" cx="12" cy="15.500" r="1.500"/>';
 ICONS.check ??= '<path d="m5 12.500 4.500 4.500L19 7.500"/>';
 
 const databases = (() => {
@@ -125,6 +132,7 @@ const databases = (() => {
 
   function describe(item) {
     if (item.main) return t('Az alkalmazás saját adatbázisa');
+    if (item.system) return t('Csak megtekinthető');
     if (!item.managed) return t('A szerver használja');
     if (item.address) return item.address;
     return t(state.home ? 'Csak otthonról érhető el' : 'Csak ezen az alkalmazáson át érhető el');
@@ -132,16 +140,30 @@ const databases = (() => {
 
   function render() {
     if (!state) return;
-    ui.list.replaceChildren(...state.databases.map((item) => {
+    const cardOf = (item) => {
       const card = node('button', 'db-card card');
       card.type = 'button';
       const copy = node('span', 'db-card-copy');
       copy.append(node('strong', '', item.name), node('span', '', `${describe(item)} · ${formatBytes(item.bytes)}`));
       card.append(createIcon('database'), copy);
+      if (item.system) {
+        const lock = createIcon('lock');
+        lock.classList.add('db-card-lock');
+        card.append(lock);
+      }
       card.title = item.name;
       card.addEventListener('click', () => page.openDatabase(item));
       return card;
-    }));
+    };
+    const system = state.databases.filter((item) => item.system);
+    ui.list.replaceChildren(...state.databases.filter((item) => !item.system).map(cardOf));
+    if (!system.length) return;
+    const heading = node('div', 'databases-system');
+    heading.append(
+      node('h3', '', t('Rendszer-adatbázisok')),
+      node('p', 'hint', t('Ezeket a szerver részei használják. Megnézheted őket, de módosítani és törölni nem lehet.')),
+    );
+    ui.list.append(heading, ...system.map(cardOf));
   }
 
   // How to connect

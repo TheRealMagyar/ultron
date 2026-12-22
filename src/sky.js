@@ -134,7 +134,9 @@ const sky = (() => {
 
   // 30 frames per second are enough for the slow motion, and are easy on the machine.
   function tick(now) {
-    if (!still.matches && now - lastFrame >= (planet.isSlow() ? 1000 : FRAME_MS - 4)) {
+    // On the home page the black hole covers this picture.
+    const covered = document.body.classList.contains('in-space');
+    if (!covered && !still.matches && now - lastFrame >= (planet.isSlow() ? 1000 : FRAME_MS - 4)) {
       lastFrame = now;
       paint(now);
     }

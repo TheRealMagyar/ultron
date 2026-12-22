@@ -1,5 +1,6 @@
 // The app's own icon set. "tone" is a faint fill, "solid" is a full one.
 const ICONS = {
+  home: '<circle class="solid" cx="12" cy="12" r="3.4"/><path d="M6.6 13.2a5.7 5.7 0 1 1 10.8 0"/><path class="tone" d="M6.4 10.7C3.6 11.3 1.8 12.2 1.8 13.2c0 1.7 4.6 3 10.2 3s10.2-1.3 10.2-3c0-1-1.8-1.9-4.6-2.5"/>',
   folder: '<path class="tone" d="M3 8a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="solid" d="M12 10.8c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/>',
   database: '<path class="tone" d="M6.5 6.5v11c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-11"/><ellipse class="tone" cx="12" cy="6.5" rx="5.5" ry="2.5"/><path d="M6.7 14C3.5 14.2 1.5 13.7 1.5 12.7c0-.9 1.9-2 5-2.9M17.5 9.2c3-.3 5 .1 5 1.1 0 1.5-4.3 3.2-10.5 3.7"/><circle class="solid" cx="21" cy="8" r="1.3"/>',
   ask: '<path class="tone" d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path class="solid" d="M12 7.3c.4 2.4 1.3 3.3 3.7 3.7-2.4.4-3.3 1.3-3.7 3.7-.4-2.4-1.3-3.3-3.7-3.7 2.4-.4 3.3-1.3 3.7-3.7z"/>',

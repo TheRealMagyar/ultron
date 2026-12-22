@@ -13,8 +13,6 @@ const NAME = /^[a-z][a-z0-9_]{0,62}$/;
 const MIN_PASSWORD = 20;
 const MIN_DIFFERENT = 10;
 const CONNECTION_LIMIT = 50;
-// The parts of the home server keep their data in these.
-const RESERVED = ['postgres', 'template0', 'template1', 'home_server_web'];
 
 const ERRORS = {
   '3D000': 'Ez az adatbázis már nem létezik.',
@@ -92,14 +90,17 @@ async function readAll() {
   return rows.map(({ separate, ...item }) => ({
     ...item,
     main: item.name === pool.options.database,
+    // Can be viewed, but not changed.
+    system: db.isSystem(item.name),
     // Only a database that was made for an application can be changed or deleted here.
-    managed: separate && item.name !== pool.options.database && !RESERVED.includes(item.name),
+    managed: separate && item.name !== pool.options.database && !db.isSystem(item.name),
   }));
 }
 
 async function findManaged(name) {
   const found = (await readAll()).find((item) => item.name === name);
   if (!found) throw new Error(ERRORS['3D000']);
+  if (found.system) throw new Error(db.READ_ONLY);
   if (!found.managed) throw new Error('Ezt az adatbázist itt nem lehet módosítani.');
   return found;
 }
@@ -147,6 +148,7 @@ async function create({ name, user, password, address }) {
     'Adj nevet a felhasználónak.',
     'A felhasználó neve kisbetűvel kezdődjön, és csak ékezet nélküli kisbetű, szám és aláhúzás legyen benne.',
   );
+  if (db.isSystem(database)) throw new Error('Ezt a nevet a szerver használja. Válassz másikat.');
   const secret = checkPassword(password);
   const pool = mainPool();
   const undo = [];

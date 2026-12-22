@@ -288,7 +288,9 @@ const dbBrowser = (() => {
     i18n.setText(ui.viewButtons[0], current ? 'Adatok' : 'Táblák');
 
     ui.create.classList.toggle('hidden', !inside || Boolean(current) || isSql || isConnect);
-    ui.createSidebar.disabled = !connected;
+    // The main process refuses the changes too, this only hides the buttons.
+    byId('postgres-main').classList.toggle('view-only', Boolean(database?.system));
+    ui.createSidebar.disabled = !connected || Boolean(database?.system);
     ui.empty.classList.toggle('hidden', connected);
     ui.overview.classList.toggle('hidden', !inside || Boolean(current) || isSql || isConnect);
     ui.data.classList.toggle('hidden', !inside || !current || view !== 'data');
@@ -430,6 +432,10 @@ const dbBrowser = (() => {
   // Overview
 
   function renderOverview() {
+    if (!tables.length && database?.system) {
+      ui.overview.replaceChildren(node('p', 'empty-state', t('Nincs felhasználói tábla.')));
+      return;
+    }
     if (!tables.length) {
       ui.overview.replaceChildren(node('p', 'empty-state', t('Még nincs tábla. Hozd létre az elsőt az Új tábla gombbal.')));
       return;
@@ -496,7 +502,7 @@ const dbBrowser = (() => {
     }));
     tr.addEventListener('click', () => {
       // Selecting text to copy must not open the row.
-      if (window.getSelection().isCollapsed) editRow(row);
+      if (!database?.system && window.getSelection().isCollapsed) editRow(row);
     });
     return tr;
   }

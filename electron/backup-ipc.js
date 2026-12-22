@@ -9,7 +9,9 @@ const backup = require('./backup');
 const db = require('./db');
 const minio = require('./minio');
 
-const FOLDER_NAME = 'Home Server Backup';
+const FOLDER_NAME = 'Ultron Backup';
+// Backups made before the app was renamed.
+const OLD_FOLDER_NAME = 'Home Server Backup';
 const HOUR = 3600 * 1000;
 const CHECK_MS = 5 * 60 * 1000;
 const FIRST_CHECK_MS = 60 * 1000;
@@ -47,7 +49,13 @@ function writeSettings(changes) {
   return next;
 }
 
-const defaultFolder = () => path.join(app.getPath('home'), FOLDER_NAME);
+// An existing backup under the old name is still used.
+function folderIn(place) {
+  const old = path.join(place, OLD_FOLDER_NAME);
+  return backup.hasBackup(old) ? old : path.join(place, FOLDER_NAME);
+}
+
+const defaultFolder = () => folderIn(app.getPath('home'));
 const isConnected = () => Boolean(db.getPool() && minio.getClient());
 
 function getState() {
@@ -215,7 +223,7 @@ async function chooseFolder(event, title) {
   if (chosen.canceled || !chosen.filePaths.length) return { canceled: true };
   const [folder] = chosen.filePaths;
   // Other files must not mix with the backup, so it gets its own folder on the chosen place.
-  return { folder: backup.hasBackup(folder) ? folder : path.join(folder, FOLDER_NAME) };
+  return { folder: backup.hasBackup(folder) ? folder : folderIn(folder) };
 }
 
 /** What would be saved, and how much space there is for it. */

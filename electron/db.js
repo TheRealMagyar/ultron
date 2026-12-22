@@ -3,6 +3,11 @@ const net = require('net');
 const tls = require('tls');
 
 const TIMEOUT_MS = 8000;
+// The parts of the home server keep their data in these: they can be viewed on the database page, but not changed.
+const SYSTEM_DATABASES = ['postgres', 'template0', 'template1', 'home_server_web'];
+const READ_ONLY = 'Ez rendszer-adatbázis, ezért csak megtekinthető, módosítani nem lehet.';
+const READ_ONLY_QUERY = 'Rendszer-adatbázisban csak olvasó lekérdezés futtatható: SELECT, WITH, TABLE, VALUES, SHOW vagy EXPLAIN.';
+const READING = ['select', 'with', 'table', 'values', 'show', 'explain'];
 
 const CERTIFICATE_ERRORS = new Set([
   'CERT_CHAIN_TOO_LONG',
@@ -35,6 +40,55 @@ function getBrowserPool() {
   return browsed || pool;
 }
 
+/** The database of the connection holds the tables of the person, so it is never a system one. */
+function isSystem(name) {
+  return SYSTEM_DATABASES.includes(name) && name !== pool?.options.database;
+}
+
+/** Asked about the pool that will do the work, so switching databases meanwhile cannot mislead it. */
+function isReadOnlyPool(item) {
+  return item !== pool && SYSTEM_DATABASES.includes(item?.options.database);
+}
+
+function firstWord(sql) {
+  let rest = sql;
+  for (;;) {
+    rest = rest.replace(/^[\s(]+/, '');
+    if (rest.startsWith('--')) {
+      rest = rest.replace(/^[^\r\n]*/, '');
+    } else if (rest.startsWith('/*')) {
+      let depth = 0;
+      let end = 0;
+      do {
+        const mark = rest.slice(end, end + 2);
+        if (!mark) return '';
+        if (mark === '/*') depth += 1;
+        if (mark === '*/') depth -= 1;
+        end += mark === '/*' || mark === '*/' ? 2 : 1;
+      } while (depth);
+      rest = rest.slice(end);
+    } else {
+      return (/^[a-z]+/i.exec(rest)?.[0] || '').toLowerCase();
+    }
+  }
+}
+
+/**
+ * Runs hand-written SQL without letting it change anything. The extended protocol accepts a single statement,
+ * so the text cannot end the read-only transaction and then go on writing.
+ */
+async function queryReadOnly(from, sql) {
+  if (!READING.includes(firstWord(String(sql)))) throw new Error(READ_ONLY_QUERY);
+  const client = await from.connect();
+  try {
+    await client.query('BEGIN READ ONLY');
+    return await client.query({ text: String(sql), queryMode: 'extended' });
+  } finally {
+    // Closing the connection rolls back, and leaves no setting or lock behind.
+    client.release(true);
+  }
+}
+
 /**
  * Switches the database page to another database of the server. With a role, everything made there belongs
  * to that role, so the applications that sign in with it can use it.
@@ -53,7 +107,9 @@ async function browse(database, role = null) {
       ssl,
       database,
       // In this setting a backslash protects the spaces.
-      options: role ? `-c role=${role.replace(/[\\\s]/g, '\\$&')}` : undefined,
+      options: isSystem(database)
+        ? '-c default_transaction_read_only=on'
+        : role ? `-c role=${role.replace(/[\\\s]/g, '\\$&')}` : undefined,
       connectionTimeoutMillis: TIMEOUT_MS,
       // An idle connection would be in the way when the database is deleted or copied.
       idleTimeoutMillis: 5000,
@@ -254,7 +310,8 @@ async function query(sql, params = []) {
   }
 
   const started = Date.now();
-  const result = await getBrowserPool().query(sql, params);
+  const target = getBrowserPool();
+  const result = isReadOnlyPool(target) ? await queryReadOnly(target, sql) : await target.query(sql, params);
   return {
     ok: true,
     command: result.command,
@@ -288,6 +345,9 @@ async function listTables() {
 }
 
 module.exports = {
+  READ_ONLY,
+  isSystem,
+  isReadOnlyPool,
   getPool,
   getBrowserPool,
   browse,

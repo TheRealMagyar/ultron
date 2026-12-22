@@ -178,3 +178,34 @@
   color: var(--text);
   cursor: default;
 }
+
+/* System databases: they can only be viewed */
+
+.databases-system {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.databases-system h3 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.db-card .db-card-lock {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+#postgres-main.view-only :is(#db-create, #db-add-row, #db-rename-table, #db-drop-table, #db-add-link,
+  #db-add-column, .row-actions, .db-row-actions, .db-links .btn) {
+  display: none;
+}
+
+#postgres-main.view-only .db-grid tr {
+  cursor: default;
+}
