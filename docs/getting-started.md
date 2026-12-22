@@ -149,10 +149,11 @@ Cloudflare account, one command puts the website on the internet with encryption
 ssh -t pi@192.168.50.10 "sudo home-server domain --web cloud.example.com"
 ```
 
-[Your own domain](server.md#your-own-domain) describes it step by step, also for the app and for databases.
+[Your own domain](domain.md) describes it step by step, also for the app and for databases.
 
 ## What next?
 
 - [Tour](tour.md): everything the app can do, with pictures.
+- [Settings](settings.md): every setting and environment variable, and where to find it.
 - [Server](server.md): commands, updates and where the data is.
 - [Security](security.md): what protects the server, and what to watch out for.

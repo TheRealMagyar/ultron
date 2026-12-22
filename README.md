@@ -107,6 +107,8 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 | --- | --- |
 | [Getting started](docs/getting-started.md) | The whole setup step by step, from the empty Raspberry Pi to the first upload |
 | [Tour](docs/tour.md) | What the app can do, with pictures |
+| [Settings](docs/settings.md) | Every setting of the app, the website and the server, and the environment variables |
+| [Your own domain](docs/domain.md) | Reaching the website, the app and the databases from anywhere |
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and what to do |
 | [Server](docs/server.md) | Requirements, installation, commands, updates, where the data is |
 | [Desktop app](docs/desktop-app.md) | Installation on each system, connecting, limits |

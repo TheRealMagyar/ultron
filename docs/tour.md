@@ -35,7 +35,7 @@ This is what the other person sees:
 
 ![The page of a public link with a picture and a download button](media/public-link.jpg)
 
-Links work outside your home only if the server is [on your own domain](server.md#your-own-domain). Then enter the
+Links work outside your home only if the server is [on your own domain](domain.md). Then enter the
 https address under **People → Invites** first.
 
 ## People and sharing

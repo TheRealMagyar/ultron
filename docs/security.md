@@ -21,7 +21,7 @@
 | 51413 | torrent traffic | with the torrent client |
 
 **Do not open 8443, 9443 or 8088 to the internet on your router.** From outside, use the
-[Cloudflare Tunnel](server.md#your-own-domain) or a VPN.
+[Cloudflare Tunnel](domain.md) or a VPN.
 
 ## What to watch out for
 
