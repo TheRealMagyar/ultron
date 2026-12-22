@@ -2,7 +2,7 @@
 
 ## Windows
 
-Run the `.exe` file. The installer is not signed, so Windows may show a warning: choose **More info → Run anyway**.
+Download the files from the [Releases](../../../releases/latest) page. Run the `.exe` file. The installer is not signed, so Windows may show a warning: choose **More info → Run anyway**.
 
 ## macOS
 
@@ -39,7 +39,7 @@ The operating system encrypts the saved token.
 
 On the same page you can also:
 
-- switch between Hungarian and English, because the app starts in Hungarian,
+- switch between English and Hungarian. At first the app uses Hungarian on a Hungarian system, and English on any other,
 - turn on the [automatic backup](backup.md),
 - turn on two-factor sign-in, so that the token alone is not enough,
 - create the admin account of the website, or change its name and password,
@@ -60,4 +60,5 @@ The share button on the **Files** and **Torrents** pages opens the same choices 
 - Set the public address of the website on the **Invites** tab first. Invites and links are made with it.
 - A link that anyone can open is made for single files. The app can copy its own links again, but only on the computer
   that made them. Links made on the website can be copied there.
+- A link can expire after an hour, a day, 7 or 30 days, or any time up to a year. The time can be changed later.
 - For videos, a link made on the website also has a preview picture in chat apps. One made in the app does not.

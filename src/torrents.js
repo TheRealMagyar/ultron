@@ -313,6 +313,8 @@ const torrents = (() => {
   }
 
   function formatRatio(ratio) {
+    // Nothing has been downloaded yet.
+    if (!Number.isFinite(ratio)) return '–';
     return ratio.toLocaleString(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 

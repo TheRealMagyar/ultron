@@ -1,7 +1,7 @@
 {
   "name": "home-server",
-  "version": "1.0.0",
-  "description": "Desktop app for a home server: files, database, torrents and Node.js projects",
+  "version": "1.1.0",
+  "description": "Desktop app for a home server: files, databases, torrents and Node.js projects",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",

@@ -5,7 +5,9 @@ const i18n = (() => {
   const ATTRIBUTES = ['title', 'aria-label', 'placeholder'];
   const english = new Map();
   let patterns = [];
-  let language = localStorage.getItem(KEY) === 'en' ? 'en' : 'hu';
+  // Until someone chooses, the language of the system decides.
+  let language = localStorage.getItem(KEY) || (navigator.language.startsWith('hu') ? 'hu' : 'en');
+  if (language !== 'hu') language = 'en';
 
   // The texts of index.html: [text node, Hungarian text] or [element, attribute, Hungarian text].
   const staticTexts = [];

@@ -1,5 +1,7 @@
 # Server
 
+This is the reference. For the first installation, [Getting started](getting-started.md) is easier to follow.
+
 ## Requirements
 
 - 64-bit Raspberry Pi OS, Debian or Ubuntu, **freshly installed**, on ARM or x86.
@@ -95,7 +97,8 @@ Run the newer `home-server-install.sh` the same way. The data, the token and the
 | `/srv/home-server-web` | the website and its settings |
 | `/etc/home-server` | passwords |
 
-**There is no built-in backup.** Keep a copy of irreplaceable files somewhere else too.
+The server itself makes no backup. Turn on the [backup in the app](backup.md), which copies the files and the databases
+to your computer.
 
 ## Installing single parts
 
