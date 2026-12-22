@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
+    <link rel="stylesheet" href="backup.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -484,6 +485,60 @@
             </form>
           </section>
 
+          <section id="backup-section" aria-labelledby="backup-title">
+            <h3 id="backup-title">Automatikus mentés</h3>
+            <div class="card settings-card">
+              <p class="hint">Az adatbázisokat és a feltöltött fájlokat erre a gépre másolja, amikor az alkalmazás nyitva van és kapcsolódik. A torrentek, a Node.js projektek és a szerver saját beállításai nincsenek benne.</p>
+              <div class="status-panel">
+                <div id="backup-dot" class="status-dot offline"></div>
+                <div class="status-copy">
+                  <strong id="backup-state"></strong>
+                  <p id="backup-detail" role="status"></p>
+                </div>
+                <button type="button" id="backup-toggle" class="btn"></button>
+              </div>
+              <div id="backup-progress" class="hidden">
+                <progress id="backup-progress-bar" max="1" aria-labelledby="backup-state"></progress>
+              </div>
+              <div class="backup-folder">
+                <span>Mentés helye</span>
+                <code id="backup-folder" translate="no"></code>
+                <button type="button" id="backup-choose" class="btn">Másik hely</button>
+              </div>
+              <div class="backup-fields">
+                <label>
+                  Milyen gyakran
+                  <select id="backup-days">
+                    <option value="1">Naponta</option>
+                    <option value="3">Háromnaponta</option>
+                    <option value="7">Hetente</option>
+                  </select>
+                </label>
+                <label>
+                  Törölt és felülírt fájlok megőrzése
+                  <select id="backup-keep">
+                    <option value="7">Egy hétig</option>
+                    <option value="30">30 napig</option>
+                    <option value="90">90 napig</option>
+                    <option value="365">Egy évig</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset class="backup-buckets">
+                <legend>Mit mentsen?</legend>
+                <div id="backup-buckets"></div>
+                <p id="backup-space" class="hint"></p>
+              </fieldset>
+              <p id="backup-error" class="error hidden" role="alert"></p>
+              <p id="backup-notice" class="hint hidden" role="status"></p>
+              <div class="settings-footer">
+                <button type="button" id="backup-open" class="btn" data-icon="folder">Mappa megnyitása</button>
+                <button type="button" id="backup-restore" class="btn">Visszaállítás…</button>
+                <button type="button" id="backup-start" class="btn primary">Mentés most</button>
+              </div>
+            </div>
+          </section>
+
           <section aria-labelledby="two-factor-title">
             <h3 id="two-factor-title">Kétlépcsős belépés</h3>
             <div class="card settings-card">
@@ -889,6 +944,54 @@
       </form>
     </dialog>
 
+    <dialog id="backup-dialog" class="dialog backup-dialog" aria-labelledby="backup-dialog-title">
+      <h2 id="backup-dialog-title">Visszaállítás mentésből</h2>
+      <section aria-labelledby="backup-databases-title">
+        <h3 id="backup-databases-title">Adatbázis</h3>
+        <div class="backup-fields">
+          <label>
+            Adatbázis
+            <select id="backup-database" translate="no"></select>
+          </label>
+          <label>
+            Mentés ideje
+            <select id="backup-stamp" translate="no"></select>
+          </label>
+        </div>
+        <label class="checkbox">
+          <input id="backup-replace" type="checkbox" />
+          <span>Lépjen a mostani helyére</span>
+        </label>
+        <p id="backup-replace-hint" class="hint"></p>
+        <button type="button" id="backup-restore-database" class="btn">Adatbázis visszaállítása</button>
+      </section>
+      <section aria-labelledby="backup-files-title">
+        <h3 id="backup-files-title">Fájlok</h3>
+        <div class="backup-missing">
+          <p id="backup-missing" class="hint" role="status"></p>
+          <button type="button" id="backup-restore-missing" class="btn">Hiányzó fájlok visszatöltése</button>
+        </div>
+        <label class="search" data-icon="search">
+          <input id="backup-search" type="search" placeholder="Törölt vagy felülírt fájl keresése" aria-label="Törölt vagy felülírt fájl keresése" spellcheck="false" />
+        </label>
+        <ul id="backup-deleted" class="backup-deleted"></ul>
+      </section>
+      <p id="backup-dialog-error" class="error hidden" role="alert"></p>
+      <p id="backup-dialog-notice" class="backup-dialog-notice hidden" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel">Bezárás</button>
+      </div>
+    </dialog>
+
+    <dialog id="backup-question" class="dialog" aria-labelledby="backup-question-title">
+      <h2 id="backup-question-title">Biztosan mentsem ezt az állapotot?</h2>
+      <p id="backup-question-text"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel" autofocus>Mégse</button>
+        <button type="button" id="backup-question-yes" class="btn danger">Mentés így is</button>
+      </div>
+    </dialog>
+
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text" class="dialog-key"></p>
@@ -938,6 +1041,7 @@
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
+    <script src="backup.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

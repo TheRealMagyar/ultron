@@ -109,6 +109,23 @@ contextBridge.exposeInMainWorld('api', {
     get: () => ipcRenderer.invoke('webAdmin:get'),
     save: (values) => ipcRenderer.invoke('webAdmin:save', values),
   },
+  backup: {
+    get: () => ipcRenderer.invoke('backup:get'),
+    save: (values) => ipcRenderer.invoke('backup:save', values),
+    chooseFolder: (title) => ipcRenderer.invoke('backup:chooseFolder', title),
+    estimate: (folder) => ipcRenderer.invoke('backup:estimate', folder),
+    start: (confirmed) => ipcRenderer.invoke('backup:start', confirmed),
+    cancel: () => ipcRenderer.invoke('backup:cancel'),
+    openFolder: () => ipcRenderer.invoke('backup:openFolder'),
+    contents: () => ipcRenderer.invoke('backup:contents'),
+    restoreDatabase: (request) => ipcRenderer.invoke('backup:restoreDatabase', request),
+    findMissing: () => ipcRenderer.invoke('backup:findMissing'),
+    restoreMissing: () => ipcRenderer.invoke('backup:restoreMissing'),
+    restoreDeleted: (file) => ipcRenderer.invoke('backup:restoreDeleted', file),
+    onChange: (handler) => {
+      ipcRenderer.on('backup:changed', (_event, state) => handler(state));
+    },
+  },
   dbBrowser: Object.fromEntries(DB_BROWSER_CALLS.map((name) => (
     [name, (request) => ipcRenderer.invoke(`dbBrowser:${name}`, request)]
   ))),

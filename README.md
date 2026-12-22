@@ -26,6 +26,7 @@ address and the token that the installer prints, and invite others to the websit
 | **Torrents** | Download to the server and seed from it. |
 | **Ask** | Ask questions about your database with Claude or another AI. The AI can only read. |
 | **Website** | Invited users, ranks, sharing for each folder and file, and public links. |
+| **Backup** | Daily copies of the files and databases on your computer, and restoring them. |
 | **Status** | Temperature, load, storage and supply voltage of the server. |
 | **Two-factor sign-in** | A code from an authenticator app, for the desktop app and for the website. |
 | **Own domain** | Reach the server from anywhere through a Cloudflare Tunnel, without opening a port. |
@@ -89,6 +90,7 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 | --- | --- |
 | [Server](docs/server.md) | Requirements, installation, commands, updates, where the data is |
 | [Desktop app](docs/desktop-app.md) | Installation on each system, connecting, limits |
+| [Backup](docs/backup.md) | What is saved, where it goes, restoring after a fault |
 | [Website](web/README.md) | Users, invites, public links, two-factor sign-in |
 | [Security](docs/security.md) | What protects the server and what to watch out for |
 | [Development](docs/development.md) | Running, building and testing, structure of the repository |

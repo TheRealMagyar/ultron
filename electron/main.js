@@ -15,6 +15,7 @@ const projectIpc = require('./project-ipc');
 const dbBrowser = require('./db-browser');
 const player = require('./player');
 const webAdmin = require('./web-admin');
+const backupIpc = require('./backup-ipc');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -130,6 +131,7 @@ player.register();
 ask.register();
 twoFactorIpc.register();
 webAdmin.register();
+backupIpc.register();
 
 let activeUpload = null;
 
@@ -177,6 +179,7 @@ app.whenReady().then(() => {
 
 async function disconnectAll() {
   activeUpload?.abort();
+  backupIpc.cancel();
   player.stop();
   await db.disconnect().catch(() => {});
   minio.disconnect();

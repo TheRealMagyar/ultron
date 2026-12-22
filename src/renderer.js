@@ -166,6 +166,7 @@ function setPgConnected(isConnected, detail = '') {
     state.currentTable = null;
   }
   updateSummary();
+  backup.setConnection(state.pgConnected && state.minioConnected);
 }
 
 function setMinioConnected(isConnected, detail = '') {
@@ -194,6 +195,7 @@ function setMinioConnected(isConnected, detail = '') {
   }
   updateBrowserChrome();
   updateSummary();
+  backup.setConnection(state.pgConnected && state.minioConnected);
 }
 
 function showEmpty(message) {
