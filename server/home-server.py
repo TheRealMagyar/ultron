@@ -216,7 +216,7 @@ def problems():
 def install_docker():
     environment = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
     run("apt-get", "update", env=environment)
-    run("apt-get", "install", "-y", "ca-certificates", "curl", "openssl", "iptables", env=environment)
+    run("apt-get", "install", "-y", "ca-certificates", "curl", "openssl", "iptables", "e2fsprogs", env=environment)
     if succeeds("docker", "compose", "version"):
         print("Docker is already installed.")
         return
