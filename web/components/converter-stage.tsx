@@ -130,12 +130,12 @@ export function ConverterStage({ file, thread, duration, range, busy, onDuration
       {info && <p className="hint">{t('The browser cannot play this video, but it can be converted. The picture shows the edge of the selection.')}</p>}
       <div className="converter-timeline" style={style}>
         <input
-          type="range" min={0} max={whole} step={0.1} value={range.start} disabled={busy || !duration}
+          type="range" min={0} max={whole} step={0.01} value={range.start} disabled={busy || !duration}
           aria-label={t('Start of the selection')} aria-valuetext={formatTime(range.start)}
           onChange={(event) => moveStart(Number(event.target.value))}
         />
         <input
-          type="range" min={0} max={whole} step={0.1} value={range.end} disabled={busy || !duration}
+          type="range" min={0} max={whole} step={0.01} value={range.end} disabled={busy || !duration}
           aria-label={t('End of the selection')} aria-valuetext={formatTime(range.end)}
           onChange={(event) => moveEnd(Number(event.target.value))}
         />
