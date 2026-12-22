@@ -167,6 +167,11 @@ const piStatus = (() => {
     const result = await window.api.gateway.status();
     // The connection may have been lost or restarted in the meantime.
     if (current !== run) return;
+    if (result.needsCode) {
+      // The two-factor sign-in ran out: connecting again asks for the code.
+      connectGateway();
+      return;
+    }
     if (result.ok) {
       showStatus(result.status);
     } else if (result.outdated) {

@@ -20,9 +20,18 @@ const REPLY_ERRORS = {
   missing: 'Ez a fájl már nincs meg a szerveren.',
   unavailable: 'Ez a szolgáltatás most nem fut a szerveren.',
   unknown: 'A szerveren futó szolgáltatás ezt még nem ismeri, frissíteni kell.',
+  code: 'A belépéshez add meg a hitelesítő alkalmazás kódját is.',
+  'code-wrong': 'Ez a kód nem jó, vagy már felhasználtad. Várd meg a következőt, és nézd meg, hogy a telefonod és a szerver órája pontos-e.',
+  'code-expired': 'Lejárt a beállítás. Kezdd elölről.',
+  'code-on': 'A kétlépcsős belépés már be van kapcsolva. Kapcsolódj újra.',
 };
 
 let tunnels = [];
+
+function describeRefusal({ error, seconds }) {
+  if (error === 'code-wait') return `Túl sok hibás kód volt. Próbáld újra ${Math.ceil(seconds / 60)} perc múlva.`;
+  return REPLY_ERRORS[error] || 'A szerver elutasította a kérést.';
+}
 
 // The token consists of the fingerprint of the server certificate and a secret.
 function parseToken(token) {
@@ -45,7 +54,7 @@ async function dial(host) {
 }
 
 // Opens a connection to the gateway and asks for the given service.
-async function open({ host, port, token }, service, details = {}) {
+async function open({ host, port, token, session }, service, details = {}) {
   const { fingerprint, secret } = parseToken(token);
   const route = port === cloudflare.PORT ? { socket: await dial(host) } : { host, port };
 
@@ -71,7 +80,7 @@ async function open({ host, port, token }, service, details = {}) {
         fail(new Error('Nem az a szerver válaszolt, amelyikhez a token készült, ezért nem küldtük el a tokent.'));
         return;
       }
-      socket.write(`${JSON.stringify({ ...details, token: secret, service })}\n`);
+      socket.write(`${JSON.stringify({ ...details, token: secret, session, service })}\n`);
     });
 
     let received = Buffer.alloc(0);
@@ -91,7 +100,7 @@ async function open({ host, port, token }, service, details = {}) {
         return;
       }
       if (!reply.ok) {
-        fail(Object.assign(new Error(REPLY_ERRORS[reply.error] || 'A szerver elutasította a kérést.'), {
+        fail(Object.assign(new Error(describeRefusal(reply)), {
           reply: reply.error,
         }));
         return;
@@ -144,8 +153,8 @@ function openTunnel(target, service) {
 }
 
 // A request that gets a single reply.
-async function ask(target, service) {
-  const { socket, reply } = await open(target, service);
+async function ask(target, service, details) {
+  const { socket, reply } = await open(target, service, details);
   socket.on('error', () => {});
   socket.destroy();
   return reply;
@@ -172,7 +181,8 @@ async function connect(target) {
     tunnels.push(tunnel);
     services[name].port = tunnel.port;
   }
-  return services;
+  // An older gateway does not send two_factor.
+  return { services, twoFactor: reply.two_factor };
 }
 
 function disconnect() {
@@ -180,4 +190,4 @@ function disconnect() {
   tunnels = [];
 }
 
-module.exports = { DEFAULT_PORT, parseToken, open, connect, disconnect, status };
+module.exports = { DEFAULT_PORT, parseToken, open, ask, connect, disconnect, status };

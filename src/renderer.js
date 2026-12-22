@@ -1240,6 +1240,7 @@ function showGatewayStatus(connected, title, detail) {
     torrents.setConnection();
     projects.setConnection();
     ask.setConnection();
+    twoFactor.setConnection(false);
   }
   settings.dot.classList.toggle('online', connected);
   settings.dot.classList.toggle('offline', !connected);
@@ -1263,6 +1264,7 @@ async function connectGateway() {
     const result = await window.api.gateway.connect();
     if (!result.ok) {
       showGatewayStatus(false, 'Nincs kapcsolat', result.message);
+      if (result.needsCode && await twoFactor.login()) return await connectGateway();
       return result;
     }
 
@@ -1278,6 +1280,7 @@ async function connectGateway() {
     torrents.setConnection(result.torrent);
     projects.setConnection(result.project);
     ask.setConnection(result.mcp);
+    twoFactor.setConnection(true, result.twoFactor);
 
     if (result.postgres.ok) await showPgConnection(result.postgres);
     else showPgDisconnected(result.postgres.message);
@@ -1360,6 +1363,7 @@ async function submitSettings() {
       torrents.setConnection();
       projects.setConnection();
       ask.setConnection();
+      twoFactor.setConnection(false);
       showAllDisconnected();
       return;
     }
