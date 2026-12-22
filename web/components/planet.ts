@@ -1,14 +1,13 @@
-// A háttérben forgó bolygó, az asztali alkalmazás src/planet.js fájljából. A felszíne valódi műholdkép.
+// A háttér bolygója, az asztali alkalmazás src/planet.js fájljából. A felszíne valódi műholdkép.
 const PLANETS = {
   earth: { map: 'earth', clouds: 'clouds', air: [0.36, 0.68, 1], pole: 2.05, start: 0.35, gain: 1.15 },
   mars: { map: 'mars', clouds: null, air: [1, 0.56, 0.34], pole: 2.5, start: 0.72, gain: 0.95 },
 } as const;
-const TURN_SECONDS = 300;
-const UNIFORMS = ['map', 'clouds', 'center', 'radius', 'air', 'pole', 'turn', 'cloudTurn', 'cloudiness', 'gain'] as const;
+const UNIFORMS = ['map', 'clouds', 'center', 'radius', 'air', 'pole', 'turn', 'cloudiness', 'gain'] as const;
 
 export type PlanetName = keyof typeof PLANETS;
 export type Horizon = { x: number; y: number; radius: number };
-export type Globe = { render: (seconds: number, horizon: Horizon, brightness: number) => void; slow: boolean; destroy: () => void };
+export type Globe = { render: (horizon: Horizon, brightness: number) => void; destroy: () => void };
 
 const VERTEX = `#version 300 es
 in vec2 corner;
@@ -23,7 +22,6 @@ uniform float radius;
 uniform vec3 air;
 uniform float pole;
 uniform float turn;
-uniform float cloudTurn;
 uniform float cloudiness;
 uniform float gain;
 out vec4 color;
@@ -54,7 +52,7 @@ void main() {
   float longitude = atan(dot(n, side), dot(n, front));
 
   vec3 ground = surface(map, longitude, latitude, turn);
-  float cloud = surface(clouds, longitude, latitude, cloudTurn).r * cloudiness;
+  float cloud = surface(clouds, longitude, latitude, turn).r * cloudiness;
   ground = mix(ground, vec3(0.95), cloud);
   float rim = pow(1.0 - n.z, 3.0);
   vec3 body = ground * light * gain + air * rim * (0.15 + light) * 0.75;
@@ -97,16 +95,9 @@ function createTexture(gl: WebGL2RenderingContext, unit: number, image: ImageBit
   if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 }
 
-/** A forgó gömb, vagy null, ha a böngésző nem tudja kirajzolni. A slow jelzi, ha nincs videokártya hozzá. */
+/** A gömb, vagy null, ha a böngésző nem tudja kirajzolni. */
 export async function createGlobe(canvas: HTMLCanvasElement, name: PlanetName): Promise<Globe | null> {
-  const options = { antialias: false, powerPreference: 'low-power' } as const;
-  let slow = false;
-  let context = canvas.getContext('webgl2', { ...options, failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
-  if (!context) {
-    context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null;
-    slow = true;
-  }
-  const gl = context;
+  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
   const program = gl && createProgram(gl);
   if (!gl || !program) return null;
   const { map, clouds, air, pole, start, gain } = PLANETS[name];
@@ -130,24 +121,21 @@ export async function createGlobe(canvas: HTMLCanvasElement, name: PlanetName): 
   gl.uniform1i(uniforms.clouds, images.length - 1);
   gl.uniform3fv(uniforms.air, air);
   gl.uniform1f(uniforms.pole, pole);
+  gl.uniform1f(uniforms.turn, start);
   gl.uniform1f(uniforms.cloudiness, clouds ? 0.85 : 0);
 
   return {
-    slow,
-    render(seconds, { x, y, radius }, brightness) {
-      const ratio = slow ? 0.5 : Math.min(window.devicePixelRatio || 1, 1.5);
+    render({ x, y, radius }, brightness) {
+      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
-      const turn = (start - seconds / TURN_SECONDS) % 1;
       gl.viewport(0, 0, width, height);
       gl.uniform2f(uniforms.center, x * ratio, height - y * ratio);
       gl.uniform1f(uniforms.radius, radius * ratio);
-      gl.uniform1f(uniforms.turn, turn);
-      gl.uniform1f(uniforms.cloudTurn, turn - ((seconds / TURN_SECONDS) * 0.12) % 1);
       gl.uniform1f(uniforms.gain, gain * brightness);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

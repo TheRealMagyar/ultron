@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { createGlobe, type Globe, type Horizon, type PlanetName } from './planet';
 
-// Háttér az asztali alkalmazásból (src/sky.js): csillagköd, úszó csillagok és a forgó bolygó.
+// Háttér az asztali alkalmazásból (src/sky.js): csillagköd, csillagok és a bolygó. Itt állókép.
 const NEBULAE = [
   [0.78, 0.05, 0.5, 'rgba(118, 58, 190, 0.42)'],
   [0.55, 0, 0.38, 'rgba(28, 110, 190, 0.34)'],
@@ -15,11 +15,7 @@ const SURFACES = {
   mars: { rim: '255, 190, 150', glow: '255, 120, 70', body: ['#9a4526', '#2e130c'] },
 } as const;
 
-const FRAME_MS = 33;
-// Videokártya nélkül a gömb lassan rajzolódik ki, ezért másodpercenként egyszer lép.
-const SLOW_FRAME_MS = 1000;
-
-type Star = { x: number; y: number; size: number; color: string; alpha: number; speed: number; phase: number };
+type Star = { x: number; y: number; size: number; color: string; alpha: number };
 
 function prepare(canvas: HTMLCanvasElement) {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -84,18 +80,17 @@ function createStars(width: number, height: number, extra: boolean): Star[] {
     const y = random() * height;
     const size = kind > 0.96 ? 1.5 : 0.35 + random() * 0.6;
     const color = kind > 0.9 ? '#ffd9b0' : kind > 0.75 ? '#a9d8ff' : '#fff';
-    // A nagyobb csillag közelebbinek látszik, ezért gyorsabban úszik.
-    return { x, y, size, color, alpha, speed: 1.5 + size * 5, phase: random() * Math.PI * 2 };
+    return { x, y, size, color, alpha };
   });
 }
 
-function drawStars(g: CanvasRenderingContext2D, stars: Star[], width: number, height: number, seconds: number) {
+function drawStars(g: CanvasRenderingContext2D, stars: Star[], width: number, height: number) {
   g.clearRect(0, 0, width, height);
   for (const star of stars) {
-    g.globalAlpha = star.alpha * (0.78 + 0.22 * Math.sin(seconds * 1.3 + star.phase));
+    g.globalAlpha = star.alpha * 0.8;
     g.fillStyle = star.color;
     g.beginPath();
-    g.arc((star.x + seconds * star.speed) % width, (star.y + seconds * star.speed * 0.22) % height, star.size, 0, Math.PI * 2);
+    g.arc(star.x, star.y, star.size, 0, Math.PI * 2);
     g.fill();
   }
   g.globalAlpha = 1;
@@ -109,38 +104,18 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
   useEffect(() => {
     const [back, front, ball] = [space.current!, starfield.current!, globeCanvas.current!];
     const extra = theme === 'extra';
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     let globe: Globe | null = null;
-    let stars: Star[] = [];
-    let g: CanvasRenderingContext2D | null = null;
-    let lastFrame = 0;
-    let frame = 0;
     let timer: ReturnType<typeof setTimeout>;
     let closed = false;
 
-    const paint = (now: number) => {
-      const { clientWidth: width, clientHeight: height } = front;
-      if (!g || !width || !height) return;
-      const seconds = still.matches ? 0 : now / 1000;
-      drawStars(g, stars, width, height, seconds);
-      globe?.render(seconds, horizon(width, height), extra ? 0.62 : 0.8);
-    };
     const build = () => {
       const { clientWidth: width, clientHeight: height } = back;
       if (!width || !height) return;
       const ground = prepare(back);
       drawSpace(ground, width, height, extra);
       if (!globe) drawSimplePlanet(ground, width, height, planet);
-      g = prepare(front);
-      stars = createStars(width, height, extra);
-      paint(performance.now());
-    };
-    const tick = (now: number) => {
-      if (!still.matches && now - lastFrame >= (globe?.slow ? SLOW_FRAME_MS : FRAME_MS - 4)) {
-        lastFrame = now;
-        paint(now);
-      }
-      frame = requestAnimationFrame(tick);
+      drawStars(prepare(front), createStars(width, height, extra), width, height);
+      globe?.render(horizon(width, height), extra ? 0.62 : 0.8);
     };
     const resized = () => {
       clearTimeout(timer);
@@ -153,9 +128,7 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
     };
 
     build();
-    frame = requestAnimationFrame(tick);
     window.addEventListener('resize', resized);
-    still.addEventListener('change', build);
     ball.addEventListener('webglcontextlost', lost);
     createGlobe(ball, planet)
       .then((created) => {
@@ -168,10 +141,8 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
       .catch((error: unknown) => console.error('A bolygó képe nem tölthető be:', error));
     return () => {
       closed = true;
-      cancelAnimationFrame(frame);
       clearTimeout(timer);
       window.removeEventListener('resize', resized);
-      still.removeEventListener('change', build);
       ball.removeEventListener('webglcontextlost', lost);
       globe?.destroy();
     };
