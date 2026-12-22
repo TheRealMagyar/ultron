@@ -6,6 +6,7 @@
   sudo home-server-web status                 is it running
   sudo home-server-web admin-key              the registration key of the first admin
   sudo home-server-web password NAME    a link for a new password, works once
+  sudo home-server-web two-factor-off NAME    switch off two-factor sign-in for a user
   sudo home-server-web uninstall              stop it, the users are kept
 
 For the installation, the file home-server-web.tgz must be in the same folder.
@@ -374,6 +375,27 @@ RETURNING 1;
     print(f"  {load_settings()['SITE_URL']}/reset?token={token}")
 
 
+def two_factor_off(args):
+    """For someone who lost both the phone and the recovery codes. The password stays the same."""
+    need_install()
+    if not psql(args.postgres_container, DATABASE, """
+SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'totp_secret';
+"""):
+        raise Failure("The installed website does not support two-factor sign-in yet, update it first.")
+    found = psql(args.postgres_container, DATABASE, """
+BEGIN;
+UPDATE users SET totp_secret = NULL, totp_pending = NULL, totp_last_step = 0
+WHERE lower(username) = lower(:'name') RETURNING 1;
+DELETE FROM recovery_codes WHERE user_id IN (SELECT id FROM users WHERE lower(username) = lower(:'name'));
+DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE lower(username) = lower(:'name'));
+DELETE FROM logins WHERE user_id IN (SELECT id FROM users WHERE lower(username) = lower(:'name'));
+COMMIT;
+""", name=args.name)
+    if not found:
+        raise Failure("There is no user with this name.")
+    print("Two-factor sign-in is off for this user, who is now signed out everywhere.")
+
+
 def uninstall(_args):
     if COMPOSE.exists():
         compose("down")
@@ -388,7 +410,7 @@ def status(_args):
     need_install()
     settings = load_settings()
     running = not port_is_free(int(settings["PORT"]))
-    print(f"website           {'running' if running else 'NOT RUNNING'}   {settings['SITE_URL']}")
+    print(f"website             {'running' if running else 'NOT RUNNING'}   {settings['SITE_URL']}")
 
 
 def check(args):
@@ -416,6 +438,9 @@ def main():
     reset = commands.add_parser("password", help="a link for a new password")
     reset.add_argument("name", metavar="NAME")
     reset.set_defaults(action=reset_link)
+    two_factor = commands.add_parser("two-factor-off", help="switch off two-factor sign-in for a user")
+    two_factor.add_argument("name", metavar="NAME")
+    two_factor.set_defaults(action=two_factor_off)
     commands.add_parser("uninstall", help="stop it, the users are kept").set_defaults(action=uninstall)
 
     # The old Hungarian command names keep working.

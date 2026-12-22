@@ -495,7 +495,7 @@ def status(_args):
     config = json.loads(config_path.read_text())
     gateway = {"host": "127.0.0.1", "port": config["port"]}
     for name, service in {"gateway": gateway, **config["services"]}.items():
-        print(f"{name:<18}{'running' if answers(service) else 'NOT RUNNING'}")
+        print(f"{name:<20}{'running' if answers(service) else 'NOT RUNNING'}")
 
 
 def uninstall(_args):

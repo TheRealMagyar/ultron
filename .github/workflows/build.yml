@@ -1,0 +1,104 @@
+# Builds every download and starts the app once on each system.
+# Run it by hand on the Actions page. With "release" on, the files go into a draft release,
+# which only people with write access can see until someone publishes it.
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Put the files into a draft release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, runner: windows-latest, program: dist/win-unpacked/Home Server.exe }
+          - { name: macos-arm64, runner: macos-latest, program: dist/mac-arm64/Home Server.app/Contents/MacOS/Home Server }
+          - { name: macos-x64, runner: macos-15-intel, program: dist/mac/Home Server.app/Contents/MacOS/Home Server }
+          - { name: linux-x64, runner: ubuntu-latest, program: dist/linux-unpacked/home-server }
+    name: App (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run installer
+      - name: Start the app
+        if: runner.os != 'Linux'
+        run: node test/launch.js "${{ matrix.program }}" screenshot.png
+      - name: Start the app
+        if: runner.os == 'Linux'
+        run: xvfb-run -a node test/launch.js "${{ matrix.program }}" screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.name }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.deb
+            dist/*.AppImage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot-${{ matrix.name }}
+          retention-days: 7
+          path: screenshot.png
+
+  server:
+    name: Server package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm run website
+      - run: npm test
+        working-directory: web
+      - run: npm run server-package
+      - run: bash -n dist/home-server-install.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server
+          if-no-files-found: error
+          retention-days: 7
+          path: dist/home-server-install.sh
+
+  release:
+    name: Draft release
+    if: inputs.release
+    needs: [app, server]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: |
+          rm -f files/screenshot.png
+          (cd files && sha256sum -- * > SHA256SUMS.txt)
+          version="v$(node -p "require('./package.json').version")"
+          gh release create "$version" files/* --draft --target "$GITHUB_SHA" \
+            --title "Home Server $version" --notes-file docs/release-notes.md

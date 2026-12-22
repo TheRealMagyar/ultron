@@ -41,6 +41,9 @@ function createWindow() {
     },
   });
 
+  // On macOS the system buttons would appear on top of our own ones.
+  if (process.platform === 'darwin') win.setWindowButtonVisibility(false);
+
   const sendMaximized = () => win.webContents.send('window:maximized', win.isMaximized());
   win.on('maximize', sendMaximized);
   win.on('unmaximize', sendMaximized);

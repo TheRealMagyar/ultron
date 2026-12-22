@@ -6,8 +6,10 @@
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "installer": "electron-builder --win --x64 --publish never",
-    "server-package": "python server/package.py"
+    "installer": "electron-builder --publish never",
+    "website": "npm --prefix web ci && npm --prefix web run package",
+    "server-package": "python server/package.py",
+    "test:launch": "node test/launch.js"
   },
   "keywords": [
     "electron",
@@ -18,7 +20,8 @@
   "license": "MIT",
   "devDependencies": {
     "electron": "^34.0.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
@@ -48,8 +51,16 @@
     "asarUnpack": [
       "node_modules/ffmpeg-static/**"
     ],
+    "artifactName": "Home-Server-${version}-${os}-${arch}.${ext}",
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "src/assets/icon.png"
     },
     "nsis": {
@@ -62,6 +73,33 @@
         "en_US"
       ],
       "deleteAppDataOnUninstall": false
-    }
-  }
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "src/assets/icon-1024.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "src/assets/icon-1024.png",
+      "category": "Utility",
+      "maintainer": "Home Server",
+      "executableName": "home-server"
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TheRealMagyar/home-server.git"
+  },
+  "homepage": "https://github.com/TheRealMagyar/home-server#readme"
 }

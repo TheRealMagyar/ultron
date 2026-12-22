@@ -6,11 +6,15 @@
   sudo home-server status      what is running and what is not
   sudo home-server new-token   new token for the desktop app (the old one stops working)
   sudo home-server passwords   logins of Portainer, MinIO and PostgreSQL
+  sudo home-server admin-key   registration key for the first admin of the website
   sudo home-server torrent     install the torrent client (reserves 15 GB)
+  sudo home-server domain --web ADDRESS [--app ADDRESS]
+                               reach the server on your own domain through Cloudflare
   sudo home-server uninstall   stop everything, the files and the database are kept
 
 The installation sets up Docker and Portainer, creates the "home_db" stack in Portainer
-(PostgreSQL, MinIO, PostgreSQL MCP), then starts the gateway and the Node.js project runner.
+(PostgreSQL, MinIO, PostgreSQL MCP), then starts the gateway, the Node.js project runner, the
+website and the torrent client. "install --without-torrent" leaves out the last one.
 """
 
 import argparse
@@ -41,18 +45,24 @@ GATEWAY_PORT = 8443
 GATEWAY_SCRIPT = "home-server-gateway.py"
 PROJECTS_SCRIPT = "home-server-projects.py"
 TORRENT_SCRIPT = "home-server-torrent.py"
+TORRENT_COMPOSE = Path("/srv/torrent/compose.yaml")
+WEB_SCRIPT = "home-server-web.py"
+WEB_COMPOSE = Path("/srv/home-server-web/compose.yaml")
+DOMAIN_SCRIPT = "home-server-domain.py"
+DOMAIN_COMPOSE = Path("/srv/home-server-domain/compose.yaml")
 PORTAINER_PORT = 9443
 STACK = "home_db"
 # Status codes of Portainer.
 STACK_ACTIVE = 1
 STACK_ERROR = 4
 SERVICE_NAMES = {"postgres": "PostgreSQL", "minio": "MinIO", "mcp": "PostgreSQL MCP",
-                 "projects": "Node.js projects", "torrent": "Torrent"}
+                 "projects": "Node.js projects", "torrent": "Torrent client"}
 # The installer of the project runner needs this much free space.
 MIN_FREE_GB = 15
 GB = 1024 ** 3
 
-FILES = ("home-server.py", GATEWAY_SCRIPT, PROJECTS_SCRIPT, "home-server-projects.js", TORRENT_SCRIPT)
+FILES = ("home-server.py", GATEWAY_SCRIPT, PROJECTS_SCRIPT, "home-server-projects.js", TORRENT_SCRIPT,
+         WEB_SCRIPT, "home-server-web.tgz", DOMAIN_SCRIPT)
 ALIASES = {"ellenorzes": "check", "telepites": "install", "allapot": "status", "uj-token": "new-token",
            "jelszavak": "passwords", "eltavolitas": "uninstall"}
 
@@ -357,7 +367,22 @@ GRANT pg_read_all_data, pg_read_all_stats TO home_server_mcp;
 
 
 def component(name, *arguments):
-    run("/usr/bin/python3", "-I", str(PROGRAM_DIR / name), *arguments)
+    return run("/usr/bin/python3", "-I", str(PROGRAM_DIR / name), *arguments)
+
+
+def optional_component(name, *arguments):
+    """The server works without this part, so a problem here does not stop the installation."""
+    try:
+        component(name, *arguments)
+        print("OK.")
+    except Failure as problem:
+        print(f"This part failed, but the rest works. Run it again later: sudo home-server install\n{problem}")
+
+
+def interactive_component(name, *arguments):
+    """For a part that shows something while it is still running."""
+    if subprocess.run(["/usr/bin/python3", "-I", str(PROGRAM_DIR / name), *arguments]).returncode:
+        sys.exit(1)
 
 
 def local_address():
@@ -381,7 +406,7 @@ def show_connection(token):
     print("The token is like a password, and it is shown only now. Get a new one with: sudo home-server new-token")
 
 
-def install():
+def install(args):
     step("Checking the machine")
     found = problems()
     if found:
@@ -392,6 +417,9 @@ def install():
     install_docker()
 
     settings = load_settings()
+    if args.without_torrent:
+        settings["without_torrent"] = True
+        write(SETTINGS, json.dumps(settings, indent=2), 0o600)
     copy_program()
     ROOT.mkdir(mode=0o711, exist_ok=True)
 
@@ -416,11 +444,15 @@ def install():
     check_services()
 
     step("Node.js project runner")
-    try:
-        component(PROJECTS_SCRIPT, "install")
-    except Failure as problem:
-        # The server works without it, and the command can be run again.
-        print(f"This part failed, but the rest works. Run it again later: sudo home-server install\n{problem}")
+    optional_component(PROJECTS_SCRIPT, "install")
+
+    if not settings.get("without_torrent"):
+        step("Torrent client")
+        optional_component(TORRENT_SCRIPT, "manager" if TORRENT_COMPOSE.exists() else "install")
+
+    # After the torrent client, because the website connects to it too.
+    step("Website")
+    optional_component(WEB_SCRIPT, "install")
 
     first = not json.loads(GATEWAY_CONFIG.read_text())["token_sha256"]
     print("\nDone, the server is running.")
@@ -428,7 +460,19 @@ def install():
         show_connection(make_token())
     else:
         print("The earlier token still works.")
+    show_website()
     print(f"\nPortainer: https://{local_address()}:{PORTAINER_PORT} (login: sudo home-server passwords)")
+
+
+def show_website():
+    if not WEB_COMPOSE.exists():
+        return
+    print("\nWebsite:\n")
+    try:
+        print(component(WEB_SCRIPT, "admin-key").strip())
+    except Failure:
+        # There is an admin already, so there is no key to show.
+        print(component(WEB_SCRIPT, "status").strip())
 
 
 def check_services():
@@ -450,19 +494,19 @@ def need_install():
         raise Failure("The server is not installed yet: sudo home-server install")
 
 
-def check():
+def check(_args):
     found = problems()
     if found:
         raise Failure("\n".join(found))
     print("Everything is ready for the installation.")
 
 
-def new_token():
+def new_token(_args):
     need_install()
     show_connection(make_token())
 
 
-def passwords():
+def passwords(_args):
     need_install()
     settings = json.loads(SETTINGS.read_text())
     print(f"Portainer    https://{local_address()}:{PORTAINER_PORT}   admin   {settings['portainer']}")
@@ -470,7 +514,7 @@ def passwords():
     print(f"PostgreSQL   homeserver   {settings['postgres']}")
 
 
-def status():
+def status(_args):
     need_install()
     services = json.loads(GATEWAY_CONFIG.read_text())["services"]
     active = succeeds("systemctl", "is-active", GATEWAY)
@@ -481,17 +525,38 @@ def status():
             print(f"{label:<20}{'NOT RUNNING' if port_is_free(services[name]['port']) else 'running'}")
         else:
             print(f"{label:<20}not installed")
+    if WEB_COMPOSE.exists():
+        print(component(WEB_SCRIPT, "status").strip())
+    if DOMAIN_COMPOSE.exists():
+        print(component(DOMAIN_SCRIPT, "status").strip())
 
 
-def torrent():
+def admin_key(_args):
+    need_install()
+    interactive_component(WEB_SCRIPT, "admin-key")
+
+
+def domain(args):
+    need_install()
+    app = ["--app", args.app] if args.app else []
+    interactive_component(DOMAIN_SCRIPT, "install", "--web", args.web, *app)
+
+
+def torrent(_args):
     need_install()
     component(TORRENT_SCRIPT, "install")
+    settings = load_settings()
+    if settings.pop("without_torrent", None):
+        write(SETTINGS, json.dumps(settings, indent=2), 0o600)
+    # The website shows the torrents only if it was installed after them.
+    if WEB_COMPOSE.exists():
+        component(WEB_SCRIPT, "install")
     print("The torrent client is running. Reconnect in the app.")
 
 
-def uninstall():
+def uninstall(_args):
     need_install()
-    for name in (TORRENT_SCRIPT, PROJECTS_SCRIPT, GATEWAY_SCRIPT):
+    for name in (DOMAIN_SCRIPT, WEB_SCRIPT, TORRENT_SCRIPT, PROJECTS_SCRIPT, GATEWAY_SCRIPT):
         component(name, "uninstall")
     for project in (STACK, "portainer"):
         ids = run("docker", "ps", "-aq", "--filter", f"label=com.docker.compose.project={project}").split()
@@ -500,23 +565,30 @@ def uninstall():
             run("docker", "rm", *ids)
     COMMAND.unlink(missing_ok=True)
     shutil.rmtree(PROGRAM_DIR, ignore_errors=True)
-    print(f"The server is stopped. Kept: {ROOT}, /srv/projektek, /srv/torrent, {SETTINGS} and Docker.")
+    print(f"The server is stopped. Kept: {ROOT}, /srv/projektek, /srv/torrent, "
+          f"/srv/home-server-web, {SETTINGS} and Docker.")
     print("After a new installation the old data is available again, but a new token is needed.")
 
 
 def main():
-    actions = {"check": check, "install": install, "status": status, "new-token": new_token,
-               "passwords": passwords, "torrent": torrent, "uninstall": uninstall}
     parser = argparse.ArgumentParser(prog="home-server", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+    for name, action in (("check", check), ("install", install), ("status", status), ("new-token", new_token),
+                         ("passwords", passwords), ("admin-key", admin_key), ("torrent", torrent),
+                         ("domain", domain), ("uninstall", uninstall)):
+        commands.add_parser(name).set_defaults(action=action)
+    commands.choices["install"].add_argument("--without-torrent", action="store_true",
+                                             help="do not install the torrent client")
+    commands.choices["domain"].add_argument("--web", required=True, help="address of the website")
+    commands.choices["domain"].add_argument("--app", help="address of the desktop app")
     # The old Hungarian command names keep working.
-    parser.add_argument("command", choices=actions, metavar="COMMAND", type=lambda name: ALIASES.get(name, name),
-                        help=", ".join(actions))
-    command = parser.parse_args().command
+    arguments = [ALIASES.get(name, name) for name in sys.argv[1:2]] + sys.argv[2:]
+    args = parser.parse_args(arguments)
     if os.geteuid() != 0:
         sys.exit("This needs administrator rights: run it with sudo.")
     try:
-        actions[command]()
+        args.action(args)
     except Failure as problem:
         sys.exit(f"\n{problem}")
 

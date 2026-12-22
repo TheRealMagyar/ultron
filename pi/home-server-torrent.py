@@ -268,7 +268,12 @@ def install():
         os.chown(path, OWNER, OWNER)
 
     write(COMPOSE, COMPOSE_TEXT, 0o644)
-    compose("up", "-d")
+    try:
+        compose("up", "-d")
+    except Failure:
+        # Without this, the next attempt would think that it is installed already.
+        COMPOSE.unlink()
+        raise
     for _ in range(60):
         if login_works(password):
             break
@@ -545,7 +550,7 @@ def status():
     if not COMPOSE.exists():
         sys.exit("The torrent client is not installed yet.")
     for name, port in (("torrent", WEB_PORT), (MANAGER, MANAGER_PORT)):
-        print(f"{name:<18}{'NOT RUNNING' if port_is_free(port, socket.SOCK_STREAM) else 'running'}")
+        print(f"{name:<20}{'NOT RUNNING' if port_is_free(port, socket.SOCK_STREAM) else 'running'}")
 
 
 def check():

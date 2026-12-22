@@ -17,6 +17,9 @@ FILES = {
     "home-server-projects.py": "pi/home-server-projects.py",
     "home-server-projects.js": "pi/home-server-projects.js",
     "home-server-torrent.py": "pi/home-server-torrent.py",
+    "home-server-web.py": "pi/home-server-web.py",
+    "home-server-web.tgz": "dist/home-server-web.tgz",
+    "home-server-domain.py": "pi/home-server-domain.py",
 }
 
 SCRIPT = """#!/usr/bin/env bash
@@ -46,20 +49,24 @@ install_server() {
   WORK=$(mktemp -d)
   trap 'rm -rf "$WORK"' EXIT
   package | tar -xz -C "$WORK"
-  python3 -I "$WORK/home-server.py" install </dev/null
+  python3 -I "$WORK/home-server.py" install "$@" </dev/null
 }
 
 # Called at the end, so a half-downloaded file does not start installing.
-install_server
+install_server "$@"
 """
 
 
 def main():
+    if not (ROOT / "dist" / "home-server-web.tgz").exists():
+        raise SystemExit("Build the website first: npm run website")
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w") as tar:
         for name, source in FILES.items():
             # Git may change line endings on Windows, but the server needs LF.
-            content = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
+            content = (ROOT / source).read_bytes()
+            if not name.endswith(".tgz"):
+                content = content.replace(b"\r\n", b"\n")
             entry = tarfile.TarInfo(name)
             entry.size = len(content)
             entry.mode = 0o644

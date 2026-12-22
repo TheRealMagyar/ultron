@@ -284,7 +284,7 @@ def uninstall():
 def status():
     if not COMPOSE.exists():
         sys.exit("The runner is not installed yet.")
-    print(f"projects          {'NOT RUNNING' if port_is_free() else 'running'}")
+    print(f"projects            {'NOT RUNNING' if port_is_free() else 'running'}")
 
 
 def check():

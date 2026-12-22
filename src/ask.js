@@ -49,8 +49,8 @@ i18n.add({
   'Mentve, nem kell beírni': 'Saved, no need to enter it',
   'Az adatbázis más AI-programokban': 'The database in other AI programs',
   'Más AI-programok is kérdezhetnek ezen a gépen': 'Other AI programs on this computer can ask too',
-  'Bekapcsolva a Windows-fiókodban futó bármelyik program olvashatja az adatbázist, amíg a Home Server nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.':
-    'When this is on, any program running in your Windows account can read the database while Home Server is open, for example the Claude desktop app. They get no password or token.',
+  'Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg a Home Server nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.':
+    'When this is on, any program running in your user account can read the database while Home Server is open, for example the Claude desktop app. They get no password or token.',
   'Hozzáadás a Claude-hoz': 'Add to Claude',
   'Beállítás másolása más programhoz': 'Copy settings for another program',
   'Hozzáadva. Lépj ki teljesen a Claude-ból, majd nyisd meg újra.': 'Added. Quit Claude completely, then open it again.',
@@ -80,6 +80,7 @@ i18n.add({
   'Előbb várd meg az előző választ.': 'Wait for the previous answer first.',
   'Írj be egy kérdést.': 'Type a question.',
   'Nem találom a Claude asztali alkalmazást ezen a gépen.': 'The Claude desktop app was not found on this computer.',
+  'Ehhez a .deb csomagból telepített Home Server kell, az AppImage változattal nem működik.': 'This needs the Home Server installed from the .deb package, it does not work with the AppImage.',
   'A Claude beállításfájlja hibás, ezért nem nyúltam hozzá: {file}': 'The Claude settings file is damaged, so it was left alone: {file}',
 });
 
