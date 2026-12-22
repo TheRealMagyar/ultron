@@ -28,4 +28,5 @@
 - **The token is like a password.** Whoever has it can reach your files and databases, change the admin password of the website, and run programs in the projects area. Do not send it to anyone.
 - **After a leak,** run `sudo home-server new-token`. The gateway also gives the app the passwords of MinIO and PostgreSQL, so whoever had the old token may still know them. They cannot be used from outside without the gateway.
 - **The passwords** are in `/etc/home-server/adatok.json`, which only the administrator of the server can read.
+- **The backup is not encrypted.** It holds the files of every user and password hashes. On Windows only your user can open the folder, except on a drive without permissions (exFAT). Encrypt an external drive with BitLocker, and do not put the backup into a synced folder.
 - **Portainer** can control the whole server. Keep its password safe.

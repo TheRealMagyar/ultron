@@ -17,15 +17,18 @@
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
-    <link rel="stylesheet" href="converter.css" />
+    <link rel="stylesheet" href="backup.css" />
     <link rel="stylesheet" href="activity.css" />
     <link rel="stylesheet" href="people.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="converter.css" />
     <script src="theme.js"></script>
   </head>
   <body>
     <canvas id="sky" class="sky" aria-hidden="true"></canvas>
     <canvas id="stars" class="sky" aria-hidden="true"></canvas>
     <canvas id="planet" class="sky" aria-hidden="true"></canvas>
+    <canvas id="space" class="sky" aria-hidden="true"></canvas>
     <header class="titlebar">
       <button type="button" id="window-minimize" data-icon="minimize" title="Kis méret" aria-label="Kis méret"></button>
       <button type="button" id="window-maximize" data-icon="maximize" title="Teljes méret" aria-label="Teljes méret"></button>
@@ -39,7 +42,8 @@
         </header>
 
         <nav class="main-nav" aria-label="Fő menü">
-          <button type="button" class="tab active" data-service="minio" data-icon="folder">Fájlok</button>
+          <button type="button" class="tab active" data-service="home" data-icon="home">Főoldal</button>
+          <button type="button" class="tab" data-service="minio" data-icon="folder">Fájlok</button>
           <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
           <button type="button" class="tab" data-service="people" data-icon="people">Emberek</button>
@@ -50,7 +54,14 @@
           <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
         </nav>
 
-        <section id="minio-sidebar" class="list-panel">
+        <section id="home-sidebar" class="list-panel">
+          <div class="panel-head">
+            <h2>Figyelmet kér</h2>
+          </div>
+          <ul id="home-alerts" class="item-list home-alerts"></ul>
+        </section>
+
+        <section id="minio-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Tárolók</h2>
             <button type="button" id="minio-refresh-buckets" class="btn icon-only" data-icon="refresh" title="Tárolók frissítése" aria-label="Tárolók frissítése" disabled></button>
@@ -124,18 +135,6 @@
           </dl>
         </section>
 
-        <section id="converter-sidebar" class="list-panel hidden">
-          <div class="panel-head">
-            <h2>Ezeket ismeri</h2>
-          </div>
-          <dl class="converter-types">
-            <dt>Videó</dt>
-            <dd translate="no">MP4, MOV, MKV, WebM, AVI, WMV, GIF, MPG, TS, FLV, 3GP</dd>
-            <dt>Kép</dt>
-            <dd translate="no">JPG, PNG, WebP, HEIC, AVIF, BMP, TIFF, ICO</dd>
-          </dl>
-        </section>
-
         <section id="activity-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Mutatás</h2>
@@ -146,6 +145,18 @@
             <li><button type="button" data-group="files">Fájlok</button></li>
             <li><button type="button" data-group="admin">Admin műveletek</button></li>
           </ul>
+        </section>
+
+        <section id="converter-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Ezeket ismeri</h2>
+          </div>
+          <dl class="converter-types">
+            <dt>Videó</dt>
+            <dd translate="no">MP4, MOV, MKV, WebM, AVI, WMV, GIF, MPG, TS, FLV, 3GP</dd>
+            <dt>Kép</dt>
+            <dd translate="no">JPG, PNG, WebP, HEIC, AVIF, BMP, TIFF, ICO</dd>
+          </dl>
         </section>
 
         <button type="button" id="pi-status" class="pi-status hidden" title="A szerver állapota" aria-label="A szerver állapota"></button>
@@ -160,7 +171,20 @@
       </aside>
 
       <main class="main">
-        <section id="minio-main" class="service-main">
+        <section id="home-main" class="home-main" aria-label="Főoldal">
+          <div id="home-worlds"></div>
+          <button type="button" id="home-connect" class="btn primary home-connect hidden">Kapcsolódás beállítása</button>
+          <section id="home-panel" class="home-panel card" aria-labelledby="home-panel-title" inert>
+            <header>
+              <h2 id="home-panel-title"></h2>
+              <button type="button" id="home-panel-close" class="btn icon-only" data-icon="close" title="Vissza az űrbe" aria-label="Vissza az űrbe"></button>
+            </header>
+            <div id="home-panel-body" class="home-panel-body"></div>
+            <button type="button" id="home-panel-open" class="btn primary">Megnyitás</button>
+          </section>
+        </section>
+
+        <section id="minio-main" class="service-main hidden">
           <div class="toolbar">
             <nav id="minio-breadcrumb" class="breadcrumb" aria-label="Hely"></nav>
             <div class="toolbar-actions">
@@ -356,7 +380,7 @@
                   <th class="col-name">Név</th>
                   <th class="col-size">Méret</th>
                   <th class="col-state">Állapot</th>
-                  <th class="col-speed">Feltöltés</th>
+                  <th class="col-speed">Visszatöltve</th>
                   <th class="col-ratio">Arány</th>
                   <th class="col-time">Seedelve</th>
                   <th class="col-actions"><span class="visually-hidden">Műveletek</span></th>
@@ -463,6 +487,29 @@
               <button type="button" id="projects-progress-cancel" class="btn tiny">Megszakítás</button>
             </div>
             <progress id="projects-progress-bar" max="1" aria-labelledby="projects-progress-text"></progress>
+          </div>
+        </section>
+
+        <section id="activity-main" class="service-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Napló</h2></div>
+            <div class="toolbar-actions">
+              <label class="search" data-icon="search"><input id="activity-search" type="search" maxlength="100" placeholder="Felhasználó, IP-cím vagy fájl" aria-label="Felhasználó, IP-cím vagy fájl" disabled /></label>
+              <button type="button" id="activity-refresh" class="btn icon-only" data-icon="refresh" title="Napló frissítése" aria-label="Napló frissítése" disabled></button>
+            </div>
+          </div>
+          <p class="hint">Ki mit csinált a weboldalon. A bejegyzések 90 nap után törlődnek.</p>
+          <div id="activity-error" class="error hidden" role="alert"></div>
+          <div class="activity-list">
+            <table id="activity-table" class="activity-table card hidden">
+              <thead>
+                <tr><th>Mikor</th><th>Ki</th><th>Mi történt</th><th>IP-cím</th><th>Eszköz</th></tr>
+              </thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+            <p id="activity-empty" class="empty-state"></p>
+            <button type="button" id="activity-older" class="btn activity-older hidden">Régebbiek</button>
+            <button type="button" id="activity-connect" class="btn primary activity-connect">Kapcsolódás beállítása</button>
           </div>
         </section>
 
@@ -618,29 +665,6 @@
           </div>
         </section>
 
-        <section id="activity-main" class="service-main hidden">
-          <div class="toolbar">
-            <div class="breadcrumb"><h2>Napló</h2></div>
-            <div class="toolbar-actions">
-              <label class="search" data-icon="search"><input id="activity-search" type="search" maxlength="100" placeholder="Felhasználó, IP-cím vagy fájl" aria-label="Felhasználó, IP-cím vagy fájl" disabled /></label>
-              <button type="button" id="activity-refresh" class="btn icon-only" data-icon="refresh" title="Napló frissítése" aria-label="Napló frissítése" disabled></button>
-            </div>
-          </div>
-          <p class="hint">Ki mit csinált a weboldalon. A bejegyzések 90 nap után törlődnek.</p>
-          <div id="activity-error" class="error hidden" role="alert"></div>
-          <div class="activity-list">
-            <table id="activity-table" class="activity-table card hidden">
-              <thead>
-                <tr><th>Mikor</th><th>Ki</th><th>Mi történt</th><th>IP-cím</th><th>Eszköz</th></tr>
-              </thead>
-              <tbody id="activity-rows"></tbody>
-            </table>
-            <p id="activity-empty" class="empty-state"></p>
-            <button type="button" id="activity-older" class="btn activity-older hidden">Régebbiek</button>
-            <button type="button" id="activity-connect" class="btn primary activity-connect">Kapcsolódás beállítása</button>
-          </div>
-        </section>
-
         <section id="settings-main" class="service-main settings-page hidden">
           <h2 class="page-title">Beállítások</h2>
 
@@ -731,6 +755,60 @@
                 <button type="submit" id="settings-submit" class="btn primary">Mentés és kapcsolódás</button>
               </div>
             </form>
+          </section>
+
+          <section id="backup-section" aria-labelledby="backup-title">
+            <h3 id="backup-title">Automatikus mentés</h3>
+            <div class="card settings-card">
+              <p class="hint">Az adatbázisokat és a feltöltött fájlokat erre a gépre másolja, amikor az alkalmazás nyitva van és kapcsolódik. A torrentek, a Node.js projektek és a szerver saját beállításai nincsenek benne.</p>
+              <div class="status-panel">
+                <div id="backup-dot" class="status-dot offline"></div>
+                <div class="status-copy">
+                  <strong id="backup-state"></strong>
+                  <p id="backup-detail" role="status"></p>
+                </div>
+                <button type="button" id="backup-toggle" class="btn"></button>
+              </div>
+              <div id="backup-progress" class="hidden">
+                <progress id="backup-progress-bar" max="1" aria-labelledby="backup-state"></progress>
+              </div>
+              <div class="backup-folder">
+                <span>Mentés helye</span>
+                <code id="backup-folder" translate="no"></code>
+                <button type="button" id="backup-choose" class="btn">Másik hely</button>
+              </div>
+              <div class="backup-fields">
+                <label>
+                  Milyen gyakran
+                  <select id="backup-days">
+                    <option value="1">Naponta</option>
+                    <option value="3">Háromnaponta</option>
+                    <option value="7">Hetente</option>
+                  </select>
+                </label>
+                <label>
+                  Törölt és felülírt fájlok megőrzése
+                  <select id="backup-keep">
+                    <option value="7">Egy hétig</option>
+                    <option value="30">30 napig</option>
+                    <option value="90">90 napig</option>
+                    <option value="365">Egy évig</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset class="backup-buckets">
+                <legend>Mit mentsen?</legend>
+                <div id="backup-buckets"></div>
+                <p id="backup-space" class="hint"></p>
+              </fieldset>
+              <p id="backup-error" class="error hidden" role="alert"></p>
+              <p id="backup-notice" class="hint hidden" role="status"></p>
+              <div class="settings-footer">
+                <button type="button" id="backup-open" class="btn" data-icon="folder">Mappa megnyitása</button>
+                <button type="button" id="backup-restore" class="btn">Visszaállítás…</button>
+                <button type="button" id="backup-start" class="btn primary">Mentés most</button>
+              </div>
+            </div>
           </section>
 
           <section aria-labelledby="two-factor-title">
@@ -847,7 +925,7 @@
                 <input id="ask-share" type="checkbox" />
                 <span>Más AI-programok is kérdezhetnek ezen a gépen</span>
               </label>
-              <p class="hint">Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg az Ultron nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.</p>
+              <p class="hint">Bekapcsolva a Windows-fiókodban futó bármelyik program olvashatja az adatbázist, amíg az Ultron nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.</p>
               <div class="ask-actions">
                 <button type="button" id="ask-add-claude" class="btn">Hozzáadás a Claude-hoz</button>
                 <button type="button" id="ask-copy-config" class="btn">Beállítás másolása más programhoz</button>
@@ -1232,6 +1310,54 @@
       </form>
     </dialog>
 
+    <dialog id="backup-dialog" class="dialog backup-dialog" aria-labelledby="backup-dialog-title">
+      <h2 id="backup-dialog-title">Visszaállítás mentésből</h2>
+      <section aria-labelledby="backup-databases-title">
+        <h3 id="backup-databases-title">Adatbázis</h3>
+        <div class="backup-fields">
+          <label>
+            Adatbázis
+            <select id="backup-database" translate="no"></select>
+          </label>
+          <label>
+            Mentés ideje
+            <select id="backup-stamp" translate="no"></select>
+          </label>
+        </div>
+        <label class="checkbox">
+          <input id="backup-replace" type="checkbox" />
+          <span>Lépjen a mostani helyére</span>
+        </label>
+        <p id="backup-replace-hint" class="hint"></p>
+        <button type="button" id="backup-restore-database" class="btn">Adatbázis visszaállítása</button>
+      </section>
+      <section aria-labelledby="backup-files-title">
+        <h3 id="backup-files-title">Fájlok</h3>
+        <div class="backup-missing">
+          <p id="backup-missing" class="hint" role="status"></p>
+          <button type="button" id="backup-restore-missing" class="btn">Hiányzó fájlok visszatöltése</button>
+        </div>
+        <label class="search" data-icon="search">
+          <input id="backup-search" type="search" placeholder="Törölt vagy felülírt fájl keresése" aria-label="Törölt vagy felülírt fájl keresése" spellcheck="false" />
+        </label>
+        <ul id="backup-deleted" class="backup-deleted"></ul>
+      </section>
+      <p id="backup-dialog-error" class="error hidden" role="alert"></p>
+      <p id="backup-dialog-notice" class="backup-dialog-notice hidden" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel">Bezárás</button>
+      </div>
+    </dialog>
+
+    <dialog id="backup-question" class="dialog" aria-labelledby="backup-question-title">
+      <h2 id="backup-question-title">Biztosan mentsem ezt az állapotot?</h2>
+      <p id="backup-question-text"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel" autofocus>Mégse</button>
+        <button type="button" id="backup-question-yes" class="btn danger">Mentés így is</button>
+      </div>
+    </dialog>
+
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text" class="dialog-key"></p>
@@ -1283,8 +1409,11 @@
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
-    <script src="activity.js"></script>
+    <script src="backup.js"></script>
     <script src="people.js"></script>
+    <script src="space.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="activity.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

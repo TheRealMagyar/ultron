@@ -17,8 +17,9 @@ const databases = require('./databases');
 const player = require('./player');
 const converter = require('./converter');
 const webAdmin = require('./web-admin');
-const activity = require('./activity');
+const backupIpc = require('./backup-ipc');
 const people = require('./people');
+const activity = require('./activity');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -45,9 +46,6 @@ function createWindow() {
       sandbox: false,
     },
   });
-
-  // On macOS the system buttons would appear on top of our own ones.
-  if (process.platform === 'darwin') win.setWindowButtonVisibility(false);
 
   const sendMaximized = () => win.webContents.send('window:maximized', win.isMaximized());
   win.on('maximize', sendMaximized);
@@ -136,6 +134,7 @@ converter.register();
 ask.register();
 twoFactorIpc.register();
 webAdmin.register();
+backupIpc.register();
 activity.register();
 people.register();
 
@@ -185,6 +184,7 @@ app.whenReady().then(() => {
 });
 
 async function disconnectAll() {
+  backupIpc.cancel();
   activeUpload?.abort();
   player.stop();
   activity.disconnect();

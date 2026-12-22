@@ -40,6 +40,7 @@ The operating system encrypts the saved token.
 On the same page you can also:
 
 - switch between Hungarian and English, because the app starts in Hungarian,
+- turn on the [automatic backup](backup.md),
 - turn on two-factor sign-in, so that the token alone is not enough,
 - create the admin account of the website, or change its name and password,
 - choose the look of the app.

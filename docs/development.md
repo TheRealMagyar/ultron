@@ -42,6 +42,7 @@ On a private repository this uses the free Actions minutes of the account, and m
 
 ```bash
 cd web && npm test                                       # website
+node test/backup.js                                       # backup and restore, needs Docker
 npm run test:launch -- "dist/linux-unpacked/home-server"   # packaged app
 ```
 
