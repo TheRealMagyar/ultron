@@ -45,6 +45,7 @@ i18n.add({
   'Rács': 'Grid',
   'Lista': 'List',
   'Mappa feltöltése': 'Upload folder',
+  'Mappa megosztása': 'Share folder',
   'Feltöltés': 'Upload',
   'Feltöltés…': 'Uploading…',
   'Név': 'Name',

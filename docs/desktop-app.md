@@ -43,3 +43,13 @@ On the same page you can also:
 - turn on two-factor sign-in, so that the token alone is not enough,
 - create the admin account of the website, or change its name and password,
 - choose the look of the app.
+
+## People and sharing
+
+The **People** page manages the users of the website: ranks, invites, password links, and everything that is shared.
+The share button on the **Files** and **Torrents** pages opens the same choices as on the website.
+
+- Set the public address of the website on the **Invites** tab first. Invites and links are made with it.
+- A link that anyone can open is made for single files. The app can copy its own links again, but only on the computer
+  that made them. Links made on the website can be copied there.
+- For videos, a link made on the website also has a preview picture in chat apps. One made in the app does not.

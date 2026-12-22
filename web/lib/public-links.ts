@@ -24,14 +24,17 @@ async function addressOf(token: string) {
   return `${(await siteUrl()).replace(/\/+$/, '')}${publicPage(token)}`;
 }
 
-/** The address of the file's link, or null. The link of an earlier file with the same name does not count. */
+/**
+ * The address of the file's link, or null. The link of an earlier file with the same name does not count.
+ * It is empty for a link made in the desktop app, which does not have the key for sealing the token.
+ */
 export async function findLink(bucket: string, path: string): Promise<string | null> {
   const [link] = await query<{ token: string; etag: string }>(
     'SELECT sealed_token AS token, etag FROM links WHERE bucket = $1 AND path = $2',
     [bucket, path],
   );
   if (!link || (await stat(bucket, path))?.etag !== link.etag) return null;
-  return addressOf(unseal(link.token, env.secret));
+  return link.token && addressOf(unseal(link.token, env.secret));
 }
 
 /** Creates the link, or null if there is no such file. A previous link of the place stops working. */

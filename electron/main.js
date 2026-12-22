@@ -15,6 +15,7 @@ const projectIpc = require('./project-ipc');
 const dbBrowser = require('./db-browser');
 const player = require('./player');
 const webAdmin = require('./web-admin');
+const people = require('./people');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -130,6 +131,7 @@ player.register();
 ask.register();
 twoFactorIpc.register();
 webAdmin.register();
+people.register();
 
 let activeUpload = null;
 

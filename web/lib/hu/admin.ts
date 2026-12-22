@@ -29,6 +29,7 @@ const texts: Record<string, string> = {
   'This link works only on your home network. Set the public https address on the Settings page to share it with others.': 'Ez a link csak az otthoni hálózaton működik. Ha másnak is küldenéd, a Beállítások oldalon add meg a nyilvános https címet.',
   'Create link': 'Link létrehozása',
   'Creating link…': 'Link készítése…',
+  'This file has a link made in the desktop app. You can copy it there.': 'Ehhez a fájlhoz az asztali alkalmazásban készült link, ott tudod kimásolni.',
   'Turn off link': 'Link kikapcsolása',
   'People with an account': 'Akiknek van fiókjuk',
   'View': 'Megtekintés',

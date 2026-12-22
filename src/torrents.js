@@ -261,6 +261,7 @@ const torrents = (() => {
         : actionButton('pause', 'Leállítás', () => act('stop', torrent.hash)),
     );
     if (done) buttons.append(actionButton('download', 'Letöltés erre a gépre', () => downloadTorrent(torrent)));
+    buttons.append(people.shareButton(() => ({ kind: 'torrent', path: torrent.hash }), torrent.name));
     buttons.append(actionButton('trash', 'Torrent és a letöltött fájlok törlése', () => removeTorrent(torrent), true));
     actions.append(buttons);
 
