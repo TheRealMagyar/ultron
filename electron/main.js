@@ -17,7 +17,6 @@ const player = require('./player');
 const webAdmin = require('./web-admin');
 const activity = require('./activity');
 const people = require('./people');
-const activity = require('./activity');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
