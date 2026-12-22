@@ -1,6 +1,7 @@
 const net = require('net');
 const tls = require('tls');
 const { pipeline } = require('stream');
+const cloudflare = require('./cloudflare');
 
 const DEFAULT_PORT = 8443;
 const TIMEOUT_MS = 10000;
@@ -8,10 +9,10 @@ const MAX_REPLY = 64 * 1024;
 
 const NETWORK_ERRORS = {
   ECONNREFUSED: 'A szerver elérhető, de ezen a porton nem fut az átjáró.',
-  EHOSTUNREACH: 'Ez a cím nem érhető el. Ellenőrizd az IP-címet, és hogy otthoni hálózaton vagy-e.',
-  ENETUNREACH: 'Ez a cím nem érhető el. Ellenőrizd az IP-címet, és hogy otthoni hálózaton vagy-e.',
-  ENOTFOUND: 'Ez a cím nem található. Ellenőrizd az IP-címet.',
-  ETIMEDOUT: 'A szerver nem válaszolt. Ellenőrizd az IP-címet, és hogy be van-e kapcsolva.',
+  EHOSTUNREACH: 'Ez a cím nem érhető el. Ellenőrizd a címet, és hogy van-e hálózati kapcsolat.',
+  ENETUNREACH: 'Ez a cím nem érhető el. Ellenőrizd a címet, és hogy van-e hálózati kapcsolat.',
+  ENOTFOUND: 'Ez a cím nem található. Ellenőrizd a címet.',
+  ETIMEDOUT: 'A szerver nem válaszolt. Ellenőrizd a címet, és hogy be van-e kapcsolva.',
 };
 
 const REPLY_ERRORS = {
@@ -34,14 +35,23 @@ function parseToken(token) {
   };
 }
 
+async function dial(host) {
+  try {
+    return await cloudflare.dial(host);
+  } catch (error) {
+    if (NETWORK_ERRORS[error.code]) throw new Error(NETWORK_ERRORS[error.code]);
+    throw error;
+  }
+}
+
 // Kapcsolatot nyit az átjáróhoz, és kéri a megadott szolgáltatást.
-function open({ host, port, token }, service, details = {}) {
+async function open({ host, port, token }, service, details = {}) {
   const { fingerprint, secret } = parseToken(token);
+  const route = port === cloudflare.PORT ? { socket: await dial(host) } : { host, port };
 
   return new Promise((resolve, reject) => {
     const socket = tls.connect({
-      host,
-      port,
+      ...route,
       minVersion: 'TLSv1.3',
       // Hitelesítő helyett a tokenben lévő ujjlenyomat azonosítja a szervert, lásd lent.
       rejectUnauthorized: false,
@@ -147,7 +157,11 @@ async function status(target) {
 
 async function connect(target) {
   disconnect();
-  const reply = await ask(target, 'info');
+  const reply = await ask(target, 'info').catch(async (error) => {
+    if (!error.needsLogin) throw error;
+    await cloudflare.login(target.host);
+    return ask(target, 'info');
+  });
 
   const services = {};
   for (const [name, details] of Object.entries(reply.services)) {

@@ -80,6 +80,7 @@ A tokent a Windows titkosítva tárolja, legközelebb nem kell beírni.
 
 - A token olyan, mint egy jelszó. Aki ismeri, eléri a fájljaidat és az adatbázisodat, és programot futtathat a szerveren a projektek elkülönített részében. Ne küldd el senkinek.
 - Ha kiszivárgott, kérj újat. Az átjáró kiadja az alkalmazásnak a MinIO és a PostgreSQL jelszavát is, ezért új token után ezek a régi token birtokosánál maradhatnak. Kívülről viszont az átjáró nélkül nem használhatók.
+- Saját domainnel otthonon kívülről is elérhető, nyitott port nélkül, Cloudflare Tunnelen át: `pi/home-server-domain.py`. Az alkalmazás címén a Cloudflare a token mellett e-mailes kódot is kér.
 - A szerveren két port nyílik meg a hálózat felé: a 8443 (átjáró) és a 9443 (Portainer). A többi szolgáltatás csak a szerveren belül érhető el.
 - **Ne nyisd meg ezeket a portokat a routeren az internet felé.** Távolról VPN-nel érd el az otthoni hálózatot.
 - A Portainer tanúsítványa önaláírt, ezért a böngésző az első megnyitáskor figyelmeztet.

@@ -1202,6 +1202,9 @@ const settings = {
   toggle: document.getElementById('gateway-toggle'),
   connected: false,
   chosen: false,
+  ports: {},
+  code: document.getElementById('settings-code'),
+  codeOpen: document.getElementById('settings-code-open'),
 };
 
 function settingsMode() {
@@ -1290,6 +1293,26 @@ async function connectGateway() {
   }
 }
 
+// Domainen át, a Cloudflare mögött más a port. A kézzel beírt portot nem írjuk át.
+function suggestPort() {
+  const { defaultPort, domainPort } = settings.ports;
+  if (![defaultPort, domainPort].includes(Number(settings.port.value))) return;
+  const host = settings.host.value.trim();
+  const isDomain = /\.[a-z]{2,}(\/|$)/i.test(host) && !/\.(local|lan|home|internal)(\/|$)/i.test(host);
+  settings.port.value = isDomain ? domainPort : defaultPort;
+}
+
+function showCodeSettings() {
+  settings.code.classList.toggle('hidden', Number(settings.port.value) !== settings.ports.domainPort);
+}
+
+settings.host.addEventListener('input', () => {
+  suggestPort();
+  showCodeSettings();
+});
+settings.port.addEventListener('input', showCodeSettings);
+settings.codeOpen.addEventListener('click', () => window.api.settings.openLoginCode());
+
 async function openSettings() {
   const current = await window.api.settings.get();
   if (!current.ok) {
@@ -1301,8 +1324,10 @@ async function openSettings() {
   const isSetUp = current.hasToken || settings.chosen || hasSaved || state.pgConnected || state.minioConnected;
   const mode = isSetUp ? current.mode : 'token';
   settings.modes.forEach((input) => { input.checked = input.value === mode; });
+  settings.ports = current;
   settings.host.value = current.host;
   settings.port.value = current.port || current.defaultPort;
+  showCodeSettings();
   settings.token.value = '';
   setMessage(settings.token, current.hasToken ? 'Mentve, nem kell beírni' : 'hs1_...', 'placeholder');
   setSettingsError();

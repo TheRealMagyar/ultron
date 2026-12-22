@@ -440,7 +440,7 @@
                 <legend>Hogyan érjem el a szervert?</legend>
                 <label class="checkbox">
                   <input type="radio" name="settings-mode" value="token" checked />
-                  Egy tokennel: IP-cím és token
+                  Egy tokennel: cím és token
                 </label>
                 <label class="checkbox">
                   <input type="radio" name="settings-mode" value="manual" />
@@ -450,7 +450,7 @@
               <div id="settings-token-fields">
                 <div class="settings-address">
                   <label>
-                    IP-cím
+                    IP-cím vagy domain
                     <input id="settings-host" type="text" placeholder="192.168.1.50" spellcheck="false" />
                   </label>
                   <label>
@@ -463,6 +463,10 @@
                   </label>
                 </div>
                 <p class="hint">Új tokent a szerveren ezzel kérhetsz: <code>sudo home-server-atjaro uj-token</code></p>
+                <div id="settings-code" class="hidden">
+                  <p class="hint">Domainen át a Cloudflare a token mellett e-mailes kódot is kérhet. Ezt a Cloudflare-fiókodban kapcsolhatod ki vagy be.</p>
+                  <button type="button" id="settings-code-open" class="btn">E-mailes kód beállítása</button>
+                </div>
               </div>
               <p id="settings-error" class="error hidden" role="alert"></p>
               <div class="settings-footer">

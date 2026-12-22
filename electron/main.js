@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, nativeTheme, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const db = require('./db');
@@ -6,6 +6,7 @@ const minio = require('./minio');
 const previews = require('./previews');
 const connections = require('./connections');
 const gateway = require('./gateway');
+const cloudflare = require('./cloudflare');
 const torrents = require('./torrents');
 const torrentIpc = require('./torrent-ipc');
 const projects = require('./projects');
@@ -200,19 +201,23 @@ async function connectService(service, label, connect) {
 
 ipcMain.handle('settings:get', () => {
   try {
-    return { ok: true, defaultPort: gateway.DEFAULT_PORT, ...connections.getSettings() };
+    return { ok: true, defaultPort: gateway.DEFAULT_PORT, domainPort: cloudflare.PORT, ...connections.getSettings() };
   } catch (error) {
     return toErrorPayload(error);
   }
 });
 
+// Az e-mailes kód csak a Cloudflare-fiókban kapcsolható, így egy kiszivárgott token ehhez nem elég.
+ipcMain.handle('settings:openLoginCode', () => shell.openExternal(cloudflare.CODE_SETTINGS));
+
 ipcMain.handle('settings:save', async (_event, settings) => {
   try {
-    const host = String(settings.host || '').trim();
+    // A böngészőből kimásolt cím is jó.
+    const host = String(settings.host || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     const port = Number(settings.port) || gateway.DEFAULT_PORT;
     const token = String(settings.token || '').replace(/\s+/g, '');
     if (settings.mode === 'token') {
-      if (!host) throw new Error('Add meg a szerver IP-címét.');
+      if (!host) throw new Error('Add meg a szerver címét.');
       if (token) gateway.parseToken(token);
     }
     const result = connections.saveSettings({ mode: settings.mode, host, port, token });

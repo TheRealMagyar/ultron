@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('api', {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     save: (settings) => ipcRenderer.invoke('settings:save', settings),
+    openLoginCode: () => ipcRenderer.invoke('settings:openLoginCode'),
   },
   gateway: {
     connect: () => ipcRenderer.invoke('gateway:connect'),
