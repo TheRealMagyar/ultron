@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
+import { record } from '@/lib/activity';
 import { Busy, checkPassword } from '@/lib/crypto';
 import { isDuplicate, query } from '@/lib/db';
 import { Limiter } from '@/lib/limit';
@@ -37,18 +38,26 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
   const name = text(form, 'username').normalize('NFC').slice(0, 100);
   const password = secret(form, 'password').slice(0, 200);
   const address = await clientAddress();
-  if (!loginsByAddress.allow(address)) return { error: t(TOO_MANY) };
+  if (!loginsByAddress.allow(address)) {
+    await record('login.blocked');
+    return { error: t(TOO_MANY) };
+  }
 
-  const [user] = await query<{ id: number; password_hash: string; disabled: boolean; two_factor: boolean }>(
-    'SELECT id, password_hash, disabled, totp_secret IS NOT NULL AS two_factor FROM users WHERE lower(username) = lower($1)',
+  const [user] = await query<{ id: number; username: string; password_hash: string; disabled: boolean; two_factor: boolean }>(
+    'SELECT id, username, password_hash, disabled, totp_secret IS NOT NULL AS two_factor FROM users WHERE lower(username) = lower($1)',
     [name],
   );
   // The id is the key, because several spellings can match the same name.
   const key = user ? String(user.id) : name.toLowerCase();
   const ownKey = `${key} ${address}`;
-  if (!loginsByNameAndAddress.allow(ownKey) || !loginsByName.allow(key)) return { error: t(TOO_MANY) };
+  if (!loginsByNameAndAddress.allow(ownKey) || !loginsByName.allow(key)) {
+    await record('login.blocked', { user });
+    return { error: t(TOO_MANY) };
+  }
   try {
     if (!await checkPassword(password, user?.password_hash ?? null) || !user || user.disabled) {
+      // The typed name is not kept if nobody has it, because people sometimes type their password there.
+      await record('login.failed', { user });
       return { error: t('Wrong username or password.') };
     }
   } catch (error) {
@@ -62,20 +71,31 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
     redirect('/login/code');
   }
   await startSession(user.id);
+  await record('login.ok', { user });
   redirect('/files');
+}
+
+async function nameOf(id: number) {
+  return (await query<{ id: number; username: string }>('SELECT id, username FROM users WHERE id = $1', [id]))[0];
 }
 
 export async function enterCode(_previous: Result, form: FormData): Promise<Result> {
   const t = await getT();
   const userId = await pendingLogin();
   if (!userId) redirect('/login');
-  if (!codesByUser.allow(String(userId)) || !await countTry()) return { error: t(TOO_MANY) };
+  const user = await nameOf(userId);
+  if (!codesByUser.allow(String(userId)) || !await countTry()) {
+    await record('login.blocked', { user });
+    return { error: t(TOO_MANY) };
+  }
   if (!await checkCode(userId, text(form, 'code').slice(0, 40))) {
+    await record('login.wrong-code', { user });
     return { error: t('This code is wrong or has expired. Wait for the next one and try again.') };
   }
   codesByUser.clear(String(userId));
   await endLogin();
   await startSession(userId);
+  await record('login.ok', { user });
   redirect('/files');
 }
 
@@ -104,6 +124,7 @@ export async function signUp(_previous: Result, form: FormData): Promise<Result>
     throw error;
   }
   await startSession(userId);
+  await record('user.registered', { user: { id: userId, username } });
   redirect('/files');
 }
 
@@ -141,9 +162,9 @@ export async function choosePassword(_previous: Result, form: FormData): Promise
   if (problem) return { error: t(problem) };
   if (password !== secret(form, 'again')) return { error: t('The two passwords do not match.') };
   try {
-    if (!await resetPassword(text(form, 'token'), password)) {
-      return { error: t('This link is no longer valid. Request a new one.') };
-    }
+    const userId = await resetPassword(text(form, 'token'), password);
+    if (userId === null) return { error: t('This link is no longer valid. Request a new one.') };
+    await record('password.reset', { user: await nameOf(userId) });
   } catch (error) {
     if (error instanceof Busy) return { error: t(BUSY) };
     throw error;

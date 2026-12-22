@@ -1,4 +1,5 @@
 import type { Readable } from 'node:stream';
+import { recordOpening } from '@/lib/activity';
 import { isMissing, read } from '@/lib/files';
 import { openLink } from '@/lib/public-links';
 import { notFound, serve } from '@/lib/serve';
@@ -20,6 +21,7 @@ export async function GET(request: Request, { params }: Props) {
   const file = await openLink((await params).token);
   if (!file) return notFound();
   if (streams >= MAX_STREAMS) return new Response('Too many downloads right now.', { status: 503, headers: { 'Retry-After': '30' } });
+  await recordOpening(request, 'link', { target: `${file.bucket}/${file.path}` });
   try {
     return await serve(request, {
       ...file,

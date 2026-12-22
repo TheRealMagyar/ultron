@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { isBucketName, isObjectPath } from '@/lib/access';
+import { record } from '@/lib/activity';
 import { getT } from '@/lib/look';
 import { createLink, findLink, removeLink, type Preview } from '@/lib/public-links';
 import type { Result } from '@/lib/result';
@@ -49,19 +50,21 @@ async function readPreview(form: FormData): Promise<Preview | null> {
 }
 
 export async function makeLink(bucket: string, path: string, form: FormData): Promise<Result<LinkState>> {
-  await requireAdmin();
+  const user = await requireAdmin();
   const t = await getT();
   if (!isFile(bucket, path) || !(form instanceof FormData)) return { error: t('This cannot be shared.') };
   const url = await createLink(bucket, path, await readPreview(form));
   if (!url) return { error: t('This file no longer exists.') };
+  await record('link.created', { user, target: `${bucket}/${path}` });
   revalidatePath('/admin', 'layout');
   return stateOf(url);
 }
 
 export async function stopLink(bucket: string, path: string): Promise<Result<LinkState>> {
-  await requireAdmin();
+  const user = await requireAdmin();
   if (!isFile(bucket, path)) return { error: (await getT())('This cannot be shared.') };
   await removeLink(bucket, path);
+  await record('link.removed', { user, target: `${bucket}/${path}` });
   revalidatePath('/admin', 'layout');
   return stateOf(null);
 }

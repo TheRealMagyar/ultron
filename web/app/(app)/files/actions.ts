@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { rightsFor } from '@/lib/access';
+import { record } from '@/lib/activity';
 import { query } from '@/lib/db';
 import { remove, stat } from '@/lib/files';
 import { getT } from '@/lib/look';
@@ -25,6 +26,7 @@ export async function deleteFile(bucket: string, path: string): Promise<Result> 
   // A file that later gets the same name must not be shared automatically.
   await query("DELETE FROM shares WHERE kind = 'file' AND bucket = $1 AND path = $2", [bucket, path]);
   await removeLink(bucket, path);
+  await record('file.deleted', { user, target: `${bucket}/${path}` });
   revalidatePath('/files');
   return {};
 }
