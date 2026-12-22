@@ -836,6 +836,25 @@ dialog h2 {
   max-width: 100%;
 }
 
+.lifetime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.lifetime .field {
+  margin: 0;
+}
+
+.lifetime :is(select, input) {
+  width: auto;
+}
+
+.lifetime input {
+  max-width: 90px;
+}
+
 /* Two-factor sign-in */
 
 .qr {

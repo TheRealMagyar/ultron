@@ -8,7 +8,7 @@ const DB_BROWSER_CALLS = [
 const PEOPLE_CALLS = [
   'overview', 'saveAddress', 'saveUser', 'setUserDisabled', 'deleteUser', 'endTwoFactor', 'resetLink', 'saveRank',
   'deleteRank', 'createInvite', 'revokeInvite', 'sharesOf', 'saveShares', 'removeShare', 'findLink', 'createLink',
-  'stopLink', 'removeLink',
+  'changeLink', 'stopLink', 'removeLink',
 ];
 
 contextBridge.exposeInMainWorld('api', {

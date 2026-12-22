@@ -3,8 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { isBucketName, isObjectPath } from '@/lib/access';
 import { record } from '@/lib/activity';
+import { isLifetime, type Lifetime } from '@/lib/expiry';
 import { getT } from '@/lib/look';
-import { createLink, findLink, removeLink, type Preview } from '@/lib/public-links';
+import { createLink, findLink, removeLink, setLifetime, type FoundLink, type Preview } from '@/lib/public-links';
 import type { Result } from '@/lib/result';
 import { requireAdmin } from '@/lib/session';
 import { hasSiteUrl, setSiteUrl, siteUrl } from '@/lib/settings';
@@ -29,8 +30,9 @@ async function learnSiteUrl() {
   if (!await hasSiteUrl()) await setSiteUrl(`https://${host}`);
 }
 
-async function stateOf(url: string | null): Promise<Result<LinkState>> {
-  return { data: { url, isPublic: (await siteUrl()).startsWith('https://') } };
+async function stateOf(link: FoundLink | null): Promise<Result<LinkState>> {
+  const expiresAt = link?.expiresAt?.toISOString() ?? null;
+  return { data: { url: link?.url ?? null, expiresAt, isPublic: (await siteUrl()).startsWith('https://') } };
 }
 
 export async function loadLink(bucket: string, path: string): Promise<Result<LinkState>> {
@@ -49,15 +51,28 @@ async function readPreview(form: FormData): Promise<Preview | null> {
   return poster.subarray(0, 3).equals(JPEG) ? { width, height, poster } : null;
 }
 
-export async function makeLink(bucket: string, path: string, form: FormData): Promise<Result<LinkState>> {
+export async function makeLink(bucket: string, path: string, lifetime: Lifetime, form: FormData): Promise<Result<LinkState>> {
   const user = await requireAdmin();
   const t = await getT();
   if (!isFile(bucket, path) || !(form instanceof FormData)) return { error: t('This cannot be shared.') };
-  const url = await createLink(bucket, path, await readPreview(form));
-  if (!url) return { error: t('This file no longer exists.') };
+  if (!isLifetime(lifetime)) return { error: t('A link can work for at most 365 days, or without a limit.') };
+  const link = await createLink(bucket, path, lifetime, await readPreview(form));
+  if (!link) return { error: t('This file no longer exists.') };
   await record('link.created', { user, target: `${bucket}/${path}` });
   revalidatePath('/admin', 'layout');
-  return stateOf(url);
+  return stateOf(link);
+}
+
+export async function changeLifetime(bucket: string, path: string, lifetime: Lifetime): Promise<Result<LinkState>> {
+  const user = await requireAdmin();
+  const t = await getT();
+  if (!isFile(bucket, path)) return { error: t('This cannot be shared.') };
+  if (!isLifetime(lifetime)) return { error: t('A link can work for at most 365 days, or without a limit.') };
+  const changed = await setLifetime(bucket, path, lifetime);
+  if (changed) await record('link.changed', { user, target: `${bucket}/${path}` });
+  revalidatePath('/admin', 'layout');
+  const state = await stateOf(await findLink(bucket, path));
+  return changed ? state : { ...state, error: t('This link has already expired. Create a new one.') };
 }
 
 export async function stopLink(bucket: string, path: string): Promise<Result<LinkState>> {

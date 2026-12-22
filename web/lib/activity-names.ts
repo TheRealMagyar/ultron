@@ -20,6 +20,7 @@ export const ACTIONS = {
   'link.viewed': 'Opened a public link',
   'link.downloaded': 'Downloaded with a public link',
   'link.created': 'Created a public link',
+  'link.changed': 'Changed when a public link expires',
   'link.removed': 'Turned off a public link',
   'share.changed': 'Changed sharing',
   'share.removed': 'Revoked a share',
@@ -47,7 +48,7 @@ export const WARNINGS: readonly string[] = ['login.failed', 'login.wrong-code', 
 export const GROUPS = {
   logins: { label: 'Sign-ins and accounts', actions: ['login.', 'logout', 'user.registered', 'password.', 'email.', 'two-factor.'] },
   files: { label: 'Files', actions: ['file.', 'torrent.', 'link.viewed', 'link.downloaded'] },
-  admin: { label: 'Admin changes', actions: ['link.created', 'link.removed', 'share.', 'invite.', 'user.', 'rank.', 'settings.'] },
+  admin: { label: 'Admin changes', actions: ['link.created', 'link.changed', 'link.removed', 'share.', 'invite.', 'user.', 'rank.', 'settings.'] },
 } as const;
 
 export type Group = keyof typeof GROUPS;

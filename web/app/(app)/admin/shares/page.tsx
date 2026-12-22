@@ -1,7 +1,8 @@
 import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { listShares } from '@/lib/admin';
-import { getT } from '@/lib/look';
+import { formatDate } from '@/lib/i18n';
+import { getLook, getT } from '@/lib/look';
 import { listLinks } from '@/lib/public-links';
 import { requireAdmin } from '@/lib/session';
 import { listTorrents } from '@/lib/torrents';
@@ -10,6 +11,7 @@ import { removePublicLink, removeShare } from '../actions';
 export default async function Page() {
   const admin = await requireAdmin();
   const t = await getT();
+  const { language } = await getLook();
   const [shares, links] = await Promise.all([listShares(), listLinks()]);
   // A share can be revoked even when the torrent client is not running.
   const torrents = shares.some((share) => share.kind === 'torrent')
@@ -25,7 +27,7 @@ export default async function Page() {
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>{t('What')}</th><th>{t('Who')}</th><th>{t('Can do')}</th><th /></tr>
+              <tr><th>{t('What')}</th><th>{t('Who')}</th><th>{t('Can do')}</th><th>{t('Expires')}</th><th /></tr>
             </thead>
             <tbody>
               {links.map((link) => (
@@ -33,6 +35,7 @@ export default async function Page() {
                   <td><Icon name="file" /> {`${link.bucket}/${link.path}`}</td>
                   <td><Icon name="share" /> {t('Anyone with the link')}</td>
                   <td>{t('View')}</td>
+                  <td>{link.expiresAt ? formatDate(link.expiresAt, language) : t('Never')}</td>
                   <td>
                     <ActionForm action={removePublicLink} submit={t('Revoke')} tone="danger" className="row-actions">
                       <input type="hidden" name="id" value={link.id} />
@@ -55,6 +58,7 @@ export default async function Page() {
                       share.delete && t('Delete'),
                     ].filter(Boolean).join(', ')}
                   </td>
+                  <td>–</td>
                   <td>
                     <ActionForm action={removeShare} submit={t('Revoke')} tone="danger" className="row-actions">
                       <input type="hidden" name="id" value={share.id} />

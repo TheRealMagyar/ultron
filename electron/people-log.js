@@ -45,7 +45,8 @@ const ENTRIES = {
     );
     return share ? [['share.removed', placeOf(share), share.subject]] : [];
   },
-  createLink: simple('link.created', (_client, target) => placeOf(target)),
+  createLink: simple('link.created', (_client, { target }) => placeOf(target)),
+  changeLink: simple('link.changed', (_client, { target }) => placeOf(target)),
   stopLink: simple('link.removed', (_client, target) => placeOf(target)),
   removeLink: simple('link.removed', nameOf('links', "bucket || '/' || path")),
 };

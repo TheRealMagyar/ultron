@@ -39,6 +39,7 @@ const texts: Record<string, string> = {
   'Opened a public link': 'Megnyitott egy nyilvános linket',
   'Downloaded with a public link': 'Letöltött egy nyilvános linkkel',
   'Created a public link': 'Nyilvános linket készített',
+  'Changed when a public link expires': 'Módosította egy nyilvános link lejáratát',
   'Turned off a public link': 'Kikapcsolt egy nyilvános linket',
   'Changed sharing': 'Módosított egy megosztást',
   'Revoked a share': 'Visszavont egy megosztást',

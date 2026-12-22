@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS links (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (bucket, path)
 );
+-- Without a time the link works until it is turned off.
+ALTER TABLE links ADD COLUMN IF NOT EXISTS expires_at timestamptz;
 
 CREATE TABLE IF NOT EXISTS settings (
   key text PRIMARY KEY,

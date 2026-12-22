@@ -194,6 +194,21 @@
   gap: 10px;
 }
 
+.people-lifetime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.people-lifetime :is(select, input) {
+  width: auto;
+}
+
+.people-lifetime input {
+  max-width: 90px;
+}
+
 .people-link .people-copy {
   width: 100%;
 }
