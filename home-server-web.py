@@ -269,7 +269,7 @@ def unpack():
 def site_works(port):
     for _ in range(60):
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/belepes", timeout=5) as reply:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/login", timeout=5) as reply:
                 return reply.status == 200
         except (OSError, urllib.error.URLError):
             time.sleep(2)
@@ -352,7 +352,7 @@ def admin_key(args):
         raise Failure(f"Már van admin, ezért a kulcs nem érvényes. Elfelejtett jelszóhoz: sudo {NAME} jelszo NÉV")
     settings = load_settings()
     print("Ezzel a kulccsal regisztrálj. Az első regisztráció után nem érvényes többé.\n")
-    print(f"  Cím:    {settings['SITE_URL']}/regisztracio")
+    print(f"  Cím:    {settings['SITE_URL']}/register")
     print(f"  Kulcs:  {settings['ADMIN_KEY']}")
 
 
@@ -368,7 +368,7 @@ RETURNING 1;
     if not found:
         raise Failure("Nincs ilyen nevű felhasználó.")
     print("Ezen a linken egy órán belül, egyszer adható meg új jelszó:\n")
-    print(f"  {load_settings()['SITE_URL']}/uj-jelszo?token={token}")
+    print(f"  {load_settings()['SITE_URL']}/reset?token={token}")
 
 
 def uninstall(_args):
