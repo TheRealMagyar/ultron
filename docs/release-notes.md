@@ -1,6 +1,6 @@
 Ultron turns a Raspberry Pi or another Linux machine into a private cloud for your files, databases, torrents and small programs.
 
-**New here?** Follow [Getting started](https://github.com/TheRealMagyar/home-server/blob/main/docs/getting-started.md). It goes through every step with pictures.
+**New here?** Follow [Getting started](https://github.com/TheRealMagyar/ultron/blob/main/docs/getting-started.md). It goes through every step with pictures.
 
 ## Downloads
 
