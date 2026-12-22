@@ -136,7 +136,7 @@ const texts: Record<string, string> = {
   'The username or password is too long.': 'Túl hosszú a felhasználónév vagy a jelszó.',
   'Enter the password too when you change the server or the username.': 'Új kiszolgálóhoz vagy felhasználóhoz a jelszót is add meg.',
   'Saved. Send a test email to make sure it works.': 'Mentve. Küldj egy próbalevelet, hogy biztosan működik-e.',
-  'Home Server test email': 'Home Server próbalevél',
+  'Ultron test email': 'Ultron próbalevél',
   'Sending email works.': 'Működik az e-mail-küldés.',
   'The email was not sent: {reason}': 'A levél nem ment el: {reason}',
   'Sent to: {email}': 'Elküldve ide: {email}',

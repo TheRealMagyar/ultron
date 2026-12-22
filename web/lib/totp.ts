@@ -32,7 +32,7 @@ export function stepOf(secret: Buffer, code: string, now = Date.now()): number |
 }
 
 export function setupAddress(secret: Buffer, username: string): string {
-  const issuer = 'Home Server';
+  const issuer = 'Ultron';
   const values = `secret=${toBase32(secret)}&issuer=${encodeURIComponent(issuer)}`;
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(username)}?${values}`;
 }

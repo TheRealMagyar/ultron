@@ -100,7 +100,7 @@ async function list({ group, search, before }) {
 async function record(action, target = null, detail = null) {
   try {
     await db.withDatabase(DATABASE, (client) => client.query(
-      "INSERT INTO activity (action, username, device, target, detail) VALUES ($1, 'Desktop app', 'Home Server', $2, $3)",
+      "INSERT INTO activity (action, username, device, target, detail) VALUES ($1, 'Desktop app', 'Ultron', $2, $3)",
       [action, target, detail],
     ));
   } catch (error) {

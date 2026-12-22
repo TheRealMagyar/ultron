@@ -138,7 +138,7 @@ async function mailReset(name: string) {
   );
   if (!user || !resetsByUser.allow(String(user.id))) return;
   const link = await createResetLink(user.id);
-  await sendMail(user.email, t('Home Server: new password'), t(
+  await sendMail(user.email, t('Ultron: new password'), t(
     'Hi {name}!\n\nYou can choose a new password with this link. It works once and is valid for one hour:\n\n{link}\n\nIf you did not ask for it, you can ignore this email. Your password has not changed.',
     { name: user.username, link },
   ));

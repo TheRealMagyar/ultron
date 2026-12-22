@@ -1,7 +1,7 @@
 {
   "name": "home-server-web",
   "version": "1.0.0",
-  "description": "Home Server website: users, ranks and shares",
+  "description": "Ultron website: users, ranks and shares",
   "scripts": {
     "test": "node --test test/*.test.ts",
     "dev": "node converter.mjs && next dev",

@@ -120,7 +120,7 @@ function startSharing() {
     server.once('error', (error) => {
       shareServer = null;
       reject(new Error(error.code === 'EADDRINUSE'
-        ? 'Már fut egy másik Home Server ablak, az szolgálja ki a többi AI-programot.'
+        ? 'Már fut egy másik Ultron ablak, az szolgálja ki a többi AI-programot.'
         : error.message));
     });
     server.listen(PIPE, resolve);

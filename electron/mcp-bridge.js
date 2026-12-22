@@ -1,5 +1,5 @@
 // Claude or another AI program starts this. A standard MCP server that passes every request on
-// to the open Home Server app. It knows no password or token.
+// to the open Ultron app. It knows no password or token.
 const fs = require('fs');
 const net = require('net');
 const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
@@ -7,7 +7,7 @@ const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio
 const { CallToolRequestSchema, ListToolsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 
 const [pipe, toolsPath] = process.argv.slice(2);
-const NOT_OPEN = 'The Home Server app is not open on this computer, or its Settings do not allow '
+const NOT_OPEN = 'The Ultron app is not open on this computer, or its Settings do not allow '
   + 'other AI programs to use it. Open it, then try again.';
 
 function ask(method, params) {

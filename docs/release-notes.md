@@ -1,4 +1,4 @@
-First version of Home Server.
+First version of Ultron.
 
 **Server:** copy `home-server-install.sh` to a fresh 64-bit Raspberry Pi OS, Debian or Ubuntu machine and run
 `sudo bash home-server-install.sh`.
@@ -7,7 +7,7 @@ First version of Home Server.
 
 | System | File |
 | --- | --- |
-| Windows 10 or 11 | `Home-Server-Setup-1.0.0.exe` |
+| Windows 10 or 11 | `Ultron-Setup-1.0.0.exe` |
 | macOS, Apple silicon | `mac-arm64.dmg` |
 | macOS, Intel | `mac-x64.dmg` |
 | Debian, Ubuntu | `linux-amd64.deb` |

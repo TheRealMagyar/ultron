@@ -6,7 +6,7 @@ import { getLook } from '@/lib/look';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Home Server',
+  title: 'Ultron',
   icons: { icon: '/logo.svg' },
   robots: { index: false, follow: false },
 };

@@ -32,7 +32,7 @@ function createWindow() {
     height: 820,
     minWidth: 960,
     minHeight: 640,
-    title: 'Home Server',
+    title: 'Ultron',
     backgroundColor: '#080d22',
     icon: path.join(__dirname, '..', 'src', 'assets', 'icon.png'),
     autoHideMenuBar: true,

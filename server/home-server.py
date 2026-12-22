@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Home Server, server version.
+"""Ultron, server version.
 
   sudo home-server check       can this machine be used (changes nothing)
   sudo home-server install     install, or update to the version of the package
@@ -192,7 +192,7 @@ def problems():
         return found
 
     if GATEWAY_CONFIG.exists():
-        found.append("This machine already has a Home Server gateway that was installed by hand.")
+        found.append("This machine already has an Ultron gateway that was installed by hand.")
     if succeeds("docker", "info"):
         names = run("docker", "ps", "-a", "--format", "{{.Names}}").split()
         taken = [name for name in names if "portainer" in name or name.startswith(f"{STACK}-")]

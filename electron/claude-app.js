@@ -10,7 +10,7 @@ const FILE = 'claude_desktop_config.json';
 // Electron runs the bridge as Node, so no separate Node.js is needed on the machine.
 function entry() {
   // An AppImage runs from a temporary folder with a different name each time, so Claude would not find the bridge.
-  if (process.env.APPIMAGE) throw new Error('Ehhez a .deb csomagból telepített Home Server kell, az AppImage változattal nem működik.');
+  if (process.env.APPIMAGE) throw new Error('Ehhez a .deb csomagból telepített Ultron kell, az AppImage változattal nem működik.');
   return {
     command: process.execPath,
     args: [path.join(__dirname, 'mcp-bridge.js'), mcp.PIPE, mcp.toolsPath()],

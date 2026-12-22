@@ -23,7 +23,7 @@ FILES = {
 }
 
 SCRIPT = """#!/usr/bin/env bash
-# Home Server, server version. Usage on the server machine:
+# Ultron, server version. Usage on the server machine:
 #   sudo bash home-server-install.sh
 set -euo pipefail
 

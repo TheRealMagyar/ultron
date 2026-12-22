@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: file.name,
       description,
-      siteName: 'Home Server',
+      siteName: 'Ultron',
       url: publicPage(token),
       images,
       ...(video ? { type: 'video.other', videos: [video] } : { type: 'website' }),

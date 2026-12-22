@@ -35,7 +35,7 @@ export function Sidebar({ admin }: { admin: boolean }) {
   };
   return (
     <aside className="sidebar">
-      <div className="brand"><img src="/logo.svg" alt="" width={34} height={34} /><strong>Home Server</strong></div>
+      <div className="brand"><img src="/logo.svg" alt="" width={34} height={34} /><strong>Ultron</strong></div>
       <nav className="main-nav" aria-label={t('Main menu')}>
         {TABS.map(link)}
         {admin && <><h2>{t('Manage')}</h2>{ADMIN_TABS.map(link)}</>}
