@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="db-browser.css" />
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
+    <link rel="stylesheet" href="two-factor.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -483,6 +484,18 @@
             </form>
           </section>
 
+          <section aria-labelledby="two-factor-title">
+            <h3 id="two-factor-title">Kétlépcsős belépés</h3>
+            <div class="card settings-card">
+              <p class="hint">Bekapcsolva a token mellé egy hatjegyű kód is kell a telefonod hitelesítő alkalmazásából, például a Google Authenticatorból. Így egy ellopott tokennel nem lehet belépni.</p>
+              <div class="settings-footer">
+                <p id="two-factor-state" class="two-factor-state" role="status"></p>
+                <button type="button" id="two-factor-toggle" class="btn" disabled>Bekapcsolás</button>
+              </div>
+              <p id="two-factor-error" class="error hidden" role="alert"></p>
+            </div>
+          </section>
+
           <section aria-labelledby="web-admin-title">
             <h3 id="web-admin-title">A weboldal admin fiókja</h3>
             <form id="web-admin-form" class="card settings-card connection-form" autocomplete="off" novalidate>
@@ -850,6 +863,32 @@
       </form>
     </dialog>
 
+    <dialog id="code-dialog" class="dialog code-dialog" aria-labelledby="code-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="code-title"></h2>
+        <div id="code-setup" class="code-setup">
+          <canvas id="code-qr" role="img" aria-label="QR-kód a hitelesítő alkalmazáshoz"></canvas>
+          <div>
+            <p>Nyisd meg a telefonodon a Google Authenticatort, koppints a plusz jelre, és olvasd be ezt a QR-kódot.</p>
+            <p class="hint">Ha nem tudod beolvasni, írd be kézzel ezt a kulcsot:</p>
+            <code id="code-key" translate="no"></code>
+          </div>
+        </div>
+        <label for="code-input">Hatjegyű kód az alkalmazásból</label>
+        <input id="code-input" type="text" inputmode="numeric" maxlength="7" autocomplete="one-time-code" spellcheck="false" />
+        <label id="code-remember-row" class="checkbox">
+          <input id="code-remember" type="checkbox" />
+          <span>Ezen a gépen 30 napig ne kérje újra</span>
+        </label>
+        <p id="code-error" class="error hidden" role="alert"></p>
+        <p class="hint code-lost">Elveszett a telefonod? A szerveren ezzel kapcsolhatod ki: <code>sudo home-server-gateway two-factor-off</code></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" id="code-submit" class="btn primary"></button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text" class="dialog-key"></p>
@@ -897,6 +936,7 @@
     <script src="projects.js"></script>
     <script src="db-browser.js"></script>
     <script src="ask.js"></script>
+    <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
     <script src="renderer.js"></script>
   </body>

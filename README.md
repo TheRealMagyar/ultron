@@ -77,7 +77,7 @@ and where it makes sense `check`, which only looks at whether the part can be in
 
 | Script | Installs | Further commands |
 | --- | --- | --- |
-| `home-server-gateway.py` | the gateway for the app | `new-token` |
+| `home-server-gateway.py` | the gateway for the app | `new-token`, `two-factor-off` |
 | `home-server-projects.py` | the Node.js project runner | |
 | `home-server-torrent.py` | qBittorrent and its storage manager | `manager` |
 | `home-server-web.py` | the website | `admin-key`, `password NAME` |
@@ -94,6 +94,10 @@ on the server also keep their original Hungarian names, so that existing install
 3. Click **Save and connect**.
 
 Windows stores the token encrypted, so you do not have to enter it again.
+
+On the **Settings** page you can also turn on two-factor sign-in. The app then asks for a six-digit code from an
+authenticator app, such as Google Authenticator, besides the token. The gateway on the server checks the code, so
+a stolen token is not enough. If you lose your phone, run `sudo home-server-gateway two-factor-off` on the server.
 
 If the website is installed too, you can create its admin account on the **Settings** page as well, and give it a new name or password there later.
 

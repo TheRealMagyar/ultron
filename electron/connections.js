@@ -160,6 +160,8 @@ function forgetCertificate(host, port) {
 
 // Without encryption, the token is kept only until the app is closed.
 let sessionToken = null;
+// The key that the gateway gave after a good two-factor code. It is saved only on a remembered computer.
+let sessionKey = null;
 
 function getSettings() {
   const { mode, gateway } = readStore();
@@ -180,11 +182,12 @@ function saveSettings({ mode, host, port, token }) {
     let encrypted = store.gateway?.token || null;
     if (token) {
       sessionToken = token;
+      sessionKey = null;
       encrypted = canEncrypt() ? safeStorage.encryptString(token).toString('base64') : null;
       tokenSkipped = !encrypted;
     }
     if (!encrypted && !sessionToken) throw new Error('Add meg a tokent.');
-    store.gateway = { host, port, token: encrypted };
+    store.gateway = { host, port, token: encrypted, session: token ? null : store.gateway?.session || null };
   }
   writeStore(store);
   return { tokenSkipped };
@@ -203,7 +206,24 @@ function getGateway() {
     }
   }
   if (!token) throw new Error('Add meg a tokent a Beállításokban.');
-  return { host: gateway.host, port: gateway.port, token };
+  return { host: gateway.host, port: gateway.port, token, session: getSession(gateway) };
+}
+
+function getSession(gateway) {
+  if (sessionKey || !gateway.session) return sessionKey;
+  try {
+    return safeStorage.decryptString(Buffer.from(gateway.session, 'base64'));
+  } catch {
+    // The gateway will ask for a code again.
+    return null;
+  }
+}
+
+function saveSession(key, remember) {
+  const store = readStore();
+  sessionKey = key;
+  store.gateway.session = key && remember && canEncrypt() ? safeStorage.encryptString(key).toString('base64') : null;
+  writeStore(store);
 }
 
 module.exports = {
@@ -211,6 +231,7 @@ module.exports = {
   getSettings,
   saveSettings,
   getGateway,
+  saveSession,
   list,
   save,
   remove,

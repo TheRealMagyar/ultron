@@ -6,6 +6,7 @@ const minio = require('./minio');
 const previews = require('./previews');
 const connections = require('./connections');
 const gateway = require('./gateway');
+const twoFactorIpc = require('./two-factor-ipc');
 const cloudflare = require('./cloudflare');
 const torrents = require('./torrents');
 const torrentIpc = require('./torrent-ipc');
@@ -124,6 +125,7 @@ projectIpc.register();
 dbBrowser.register();
 player.register();
 ask.register();
+twoFactorIpc.register();
 webAdmin.register();
 
 let activeUpload = null;
@@ -234,7 +236,7 @@ ipcMain.handle('gateway:connect', async () => {
   try {
     await disconnectAll();
     const target = connections.getGateway();
-    const services = await gateway.connect(target);
+    const { services, twoFactor } = await gateway.connect(target);
     const origin = { host: target.host, port: target.port };
 
     // The traffic between the local port of gateway.js and the server is encrypted.
@@ -258,6 +260,7 @@ ipcMain.handle('gateway:connect', async () => {
     return {
       ok: true,
       host: target.host,
+      twoFactor,
       mcp: mcp.connect(services.mcp),
       postgres,
       minio: storage,
@@ -265,7 +268,7 @@ ipcMain.handle('gateway:connect', async () => {
       project: projects.connect(services.projects),
     };
   } catch (error) {
-    return toErrorPayload(error);
+    return { ...toErrorPayload(error), needsCode: error.reply === 'code' };
   }
 });
 
@@ -273,7 +276,7 @@ ipcMain.handle('gateway:status', async () => {
   try {
     return { ok: true, status: await gateway.status(connections.getGateway()) };
   } catch (error) {
-    return { ...toErrorPayload(error), outdated: error.reply === 'unknown' };
+    return { ...toErrorPayload(error), outdated: error.reply === 'unknown', needsCode: error.reply === 'code' };
   }
 });
 

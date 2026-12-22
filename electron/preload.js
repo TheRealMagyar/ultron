@@ -26,6 +26,12 @@ contextBridge.exposeInMainWorld('api', {
     disconnect: () => ipcRenderer.invoke('gateway:disconnect'),
     status: () => ipcRenderer.invoke('gateway:status'),
   },
+  twoFactor: {
+    login: (code, remember) => ipcRenderer.invoke('twoFactor:login', { code, remember }),
+    setup: () => ipcRenderer.invoke('twoFactor:setup'),
+    enable: (code, remember) => ipcRenderer.invoke('twoFactor:enable', { code, remember }),
+    disable: (code) => ipcRenderer.invoke('twoFactor:disable', { code }),
+  },
   projects: {
     list: () => ipcRenderer.invoke('projects:list'),
     log: (id, after) => ipcRenderer.invoke('projects:log', { id, after }),
