@@ -2,7 +2,7 @@ const { t, setMessage } = i18n;
 const PLANET_COLORS = ['#ffb27a', '#b69cff', '#74e4ff', '#ff86b8', '#8ef0b4', '#ffe08a'];
 
 const state = {
-  service: 'minio',
+  service: 'home',
   pgConnected: false,
   minioConnected: false,
   currentBucket: null,
@@ -116,6 +116,7 @@ function switchService(service) {
     tab.classList.toggle('active', tab.dataset.service === service);
   });
 
+  dashboard.show(service === 'home');
   els.minioMain.classList.toggle('hidden', service !== 'minio');
   els.postgresMain.classList.toggle('hidden', service !== 'postgres');
   els.settingsMain.classList.toggle('hidden', service !== 'settings');
@@ -124,6 +125,7 @@ function switchService(service) {
   ask.show(service === 'ask');
   // In the Settings, the last list stays in the sidebar.
   if (service !== 'settings') {
+    dashboard.sidebar.classList.toggle('hidden', service !== 'home');
     els.minioSidebar.classList.toggle('hidden', service !== 'minio');
     els.postgresSidebar.classList.toggle('hidden', service !== 'postgres');
     torrents.sidebar.classList.toggle('hidden', service !== 'torrents');
@@ -1483,7 +1485,7 @@ setMinioConnected(false);
 clearPgResults();
 updateBrowserChrome();
 setView(state.view);
-switchService('minio');
+switchService('home');
 loadConnections('postgres');
 loadConnections('minio');
 startFromSettings();

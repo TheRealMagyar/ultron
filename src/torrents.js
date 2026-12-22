@@ -139,6 +139,7 @@ const torrents = (() => {
   const progressBar = byId('torrents-progress-bar');
 
   let connected = false;
+  let connection = null;
   let visible = false;
   let timer = null;
   let run = 0;
@@ -385,6 +386,7 @@ const torrents = (() => {
     run += 1;
     clearTimeout(timer);
     connected = Boolean(result?.ok);
+    connection = result || null;
     lastStatus = null;
     addButton.disabled = !connected;
     settingsButton.disabled = true;
@@ -550,5 +552,5 @@ const torrents = (() => {
   });
 
   setConnection();
-  return { main, sidebar, show, setConnection };
+  return { main, sidebar, show, setConnection, formatSpeed, formatRatio, get connection() { return connection; } };
 })();

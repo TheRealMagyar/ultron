@@ -20,6 +20,7 @@ address and the token that the installer prints, and invite others to the websit
 
 | | |
 | --- | --- |
+| **Home** | The numbers of every service at a glance, as planets around a black hole. |
 | **Files** | Upload, download and preview pictures, videos and whole folders, and play films in the app. |
 | **Database** | View and edit PostgreSQL tables, change their structure, run SQL queries. |
 | **Projects** | Run Node.js programs, such as Discord bots, separated from the rest of the server. |

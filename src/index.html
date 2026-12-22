@@ -16,12 +16,14 @@
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
+    <link rel="stylesheet" href="dashboard.css" />
     <script src="theme.js"></script>
   </head>
   <body>
     <canvas id="sky" class="sky" aria-hidden="true"></canvas>
     <canvas id="stars" class="sky" aria-hidden="true"></canvas>
     <canvas id="planet" class="sky" aria-hidden="true"></canvas>
+    <canvas id="space" class="sky" aria-hidden="true"></canvas>
     <header class="titlebar">
       <button type="button" id="window-minimize" data-icon="minimize" title="Kis méret" aria-label="Kis méret"></button>
       <button type="button" id="window-maximize" data-icon="maximize" title="Teljes méret" aria-label="Teljes méret"></button>
@@ -35,7 +37,8 @@
         </header>
 
         <nav class="main-nav" aria-label="Fő menü">
-          <button type="button" class="tab active" data-service="minio" data-icon="folder">Fájlok</button>
+          <button type="button" class="tab active" data-service="home" data-icon="home">Főoldal</button>
+          <button type="button" class="tab" data-service="minio" data-icon="folder">Fájlok</button>
           <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
           <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
@@ -43,7 +46,14 @@
           <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
         </nav>
 
-        <section id="minio-sidebar" class="list-panel">
+        <section id="home-sidebar" class="list-panel">
+          <div class="panel-head">
+            <h2>Figyelmet kér</h2>
+          </div>
+          <ul id="home-alerts" class="item-list home-alerts"></ul>
+        </section>
+
+        <section id="minio-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Tárolók</h2>
             <button type="button" id="minio-refresh-buckets" class="btn icon-only" data-icon="refresh" title="Tárolók frissítése" aria-label="Tárolók frissítése" disabled></button>
@@ -115,7 +125,20 @@
       </aside>
 
       <main class="main">
-        <section id="minio-main" class="service-main">
+        <section id="home-main" class="home-main" aria-label="Főoldal">
+          <div id="home-worlds"></div>
+          <button type="button" id="home-connect" class="btn primary home-connect hidden">Kapcsolódás beállítása</button>
+          <section id="home-panel" class="home-panel card" aria-labelledby="home-panel-title" inert>
+            <header>
+              <h2 id="home-panel-title"></h2>
+              <button type="button" id="home-panel-close" class="btn icon-only" data-icon="close" title="Vissza az űrbe" aria-label="Vissza az űrbe"></button>
+            </header>
+            <div id="home-panel-body" class="home-panel-body"></div>
+            <button type="button" id="home-panel-open" class="btn primary">Megnyitás</button>
+          </section>
+        </section>
+
+        <section id="minio-main" class="service-main hidden">
           <div class="toolbar">
             <nav id="minio-breadcrumb" class="breadcrumb" aria-label="Hely"></nav>
             <div class="toolbar-actions">
@@ -938,6 +961,8 @@
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
+    <script src="space.js"></script>
+    <script src="dashboard.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

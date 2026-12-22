@@ -1,0 +1,263 @@
+.in-space #sky,
+.in-space #stars,
+.in-space #planet {
+  visibility: hidden;
+}
+
+.home-main {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.home-main.close {
+  cursor: zoom-out;
+}
+
+/* A planet: the picture is drawn by space.js, this is its name and the area that can be clicked. */
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: zoom-in;
+}
+
+.world-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  display: grid;
+  width: max-content;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: center;
+  text-shadow: 0 0 4px var(--sky), 0 0 10px var(--sky), 0 1px 2px var(--sky);
+  transform: translateX(-50%);
+}
+
+.world-label.above {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
+.world-label strong {
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.world-value {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.world:hover strong,
+.world:focus-visible strong {
+  color: var(--accent);
+}
+
+.world.off .world-value {
+  color: var(--muted);
+}
+
+.world.warning .world-value {
+  color: var(--danger);
+}
+
+/* Without a usable graphics card the planets are simple discs. */
+
+.world-globe {
+  display: none;
+}
+
+body:not(.in-space) .world-globe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, var(--light), var(--dark) 78%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--light) 45%, transparent);
+}
+
+.world-minio { --light: #7cc4ff; --dark: #123a70; }
+.world-postgres { --light: #ffdf9e; --dark: #7a4a22; }
+.world-torrents { --light: #8ff4ff; --dark: #0a4a78; }
+.world-projects { --light: #ff9a5a; --dark: #3a1210; }
+.world-server { --light: #ffb48a; --dark: #7a2f1a; }
+
+.home-connect {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* The numbers of a planet */
+
+.home-panel {
+  position: absolute;
+  top: 50%;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(360px, 44%);
+  max-height: calc(100% - 96px);
+  padding: 18px 20px 20px;
+  background: color-mix(in srgb, var(--solid) 78%, transparent);
+  backdrop-filter: blur(14px);
+  cursor: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(28px, -50%);
+  transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s;
+}
+
+.home-panel.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition: opacity 0.5s 0.9s, transform 0.6s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+}
+
+.home-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-panel h2 {
+  font-size: 20px;
+}
+
+.home-panel h3 {
+  margin-top: 18px;
+  font-size: 14px;
+}
+
+.home-panel-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.home-panel-value {
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.home-panel-caption {
+  color: var(--muted);
+}
+
+.home-panel-body .hint {
+  margin-top: 4px;
+}
+
+.home-rows {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 14px;
+  margin: 16px 0 0;
+}
+
+.home-rows dt {
+  color: var(--muted);
+}
+
+.home-rows dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.home-meters {
+  display: grid;
+  gap: 11px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-meter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-meter-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-meter-name .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.home-meter-head strong {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-bar {
+  height: 5px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.home-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.home-meters .warning strong,
+.home-meters .warning .icon {
+  color: var(--danger);
+}
+
+.home-meters .warning .home-bar span {
+  background: var(--danger);
+}
+
+.home-alerts button {
+  height: auto;
+  min-height: 34px;
+}
+
+.home-alerts .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--danger);
+}
+
+.home-alerts button span:last-child {
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-panel,
+  .home-panel.open {
+    transition: none;
+  }
+}

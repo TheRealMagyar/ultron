@@ -101,6 +101,7 @@ const projects = (() => {
   const logLines = byId('projects-log-lines');
 
   let connected = false;
+  let connection = null;
   let visible = false;
   let uploading = false;
   let timer = null;
@@ -353,6 +354,7 @@ const projects = (() => {
     run += 1;
     clearTimeout(timer);
     connected = Boolean(result?.ok);
+    connection = result || null;
     list = [];
     openLog(null);
     uploadButton.disabled = !connected || uploading;
@@ -394,5 +396,5 @@ const projects = (() => {
   });
 
   setConnection();
-  return { sidebar, show, setConnection };
+  return { sidebar, show, setConnection, formatDuration, describePhase: (phase) => PHASES[phase] || 'Ismeretlen', get connection() { return connection; } };
 })();
