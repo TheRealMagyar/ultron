@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Icon } from '@/components/icon';
+import { record } from '@/lib/activity';
 import { read } from '@/lib/files';
 import { formatSize } from '@/lib/i18n';
 import { publicFile, publicPage, publicPoster, viewLink } from '@/lib/links';
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: file.name,
       description,
-      siteName: 'Home Server',
+      siteName: 'Ultron',
       url: publicPage(token),
       images,
       ...(video ? { type: 'video.other', videos: [video] } : { type: 'website' }),
@@ -70,6 +71,7 @@ export default async function SharedFilePage({ params }: Props) {
   const { token } = await params;
   const file = await openLink(token);
   if (!file) notFound();
+  await record('link.viewed', { target: `${file.bucket}/${file.path}` });
   const t = await getT();
   const { language } = await getLook();
   const media = mediaOf(file.name);

@@ -1,8 +1,17 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const DB_BROWSER_CALLS = [
   'overview', 'readPage', 'readColumns', 'readRow', 'insertRow', 'updateRow', 'deleteRow',
   'createTable', 'renameTable', 'dropTable', 'addColumn', 'renameColumn', 'dropColumn',
+  'readLinks', 'linkTargets', 'addLink', 'removeLink',
+];
+
+const DATABASE_CALLS = ['list', 'open', 'create', 'setPassword', 'setAddress', 'remove', 'copy'];
+
+const PEOPLE_CALLS = [
+  'overview', 'saveAddress', 'saveUser', 'setUserDisabled', 'deleteUser', 'endTwoFactor', 'resetLink', 'saveRank',
+  'deleteRank', 'createInvite', 'revokeInvite', 'sharesOf', 'saveShares', 'removeShare', 'findLink', 'createLink',
+  'changeLink', 'stopLink', 'removeLink',
 ];
 
 contextBridge.exposeInMainWorld('api', {
@@ -87,6 +96,19 @@ contextBridge.exposeInMainWorld('api', {
       ipcRenderer.on('player:cues', (_event, cues) => handler(cues));
     },
   },
+  converter: {
+    // The page gets its files from the file picker or by dropping, and only this can tell their path.
+    pathOf: (file) => webUtils.getPathForFile(file),
+    probe: (file) => ipcRenderer.invoke('converter:probe', file),
+    frame: (file, time) => ipcRenderer.invoke('converter:frame', { file, time }),
+    run: (job) => ipcRenderer.invoke('converter:run', job),
+    cancel: () => ipcRenderer.invoke('converter:cancel'),
+    read: (id) => ipcRenderer.invoke('converter:read', id),
+    save: (ids, title) => ipcRenderer.invoke('converter:save', { ids, title }),
+    onProgress: (handler) => {
+      ipcRenderer.on('converter:progress', (_event, progress) => handler(progress));
+    },
+  },
   previews: {
     getThumb: (item) => ipcRenderer.invoke('preview:getThumb', item),
     saveThumb: (item) => ipcRenderer.invoke('preview:saveThumb', item),
@@ -105,12 +127,43 @@ contextBridge.exposeInMainWorld('api', {
     forgetCertificate: (host, port) => ipcRenderer.invoke('db:forgetCertificate', { host, port }),
     listTables: () => ipcRenderer.invoke('db:listTables'),
   },
+  activity: {
+    list: (filter) => ipcRenderer.invoke('activity:list', filter),
+    getSettings: () => ipcRenderer.invoke('activity:getSettings'),
+    saveSettings: (values) => ipcRenderer.invoke('activity:saveSettings', values),
+    onOpen: (handler) => {
+      ipcRenderer.on('activity:open', () => handler());
+    },
+  },
   webAdmin: {
     get: () => ipcRenderer.invoke('webAdmin:get'),
     save: (values) => ipcRenderer.invoke('webAdmin:save', values),
   },
+  people: Object.fromEntries(PEOPLE_CALLS.map((name) => (
+    [name, (request) => ipcRenderer.invoke(`people:${name}`, request)]
+  ))),
+  backup: {
+    get: () => ipcRenderer.invoke('backup:get'),
+    save: (values) => ipcRenderer.invoke('backup:save', values),
+    chooseFolder: (title) => ipcRenderer.invoke('backup:chooseFolder', title),
+    estimate: (folder) => ipcRenderer.invoke('backup:estimate', folder),
+    start: (confirmed) => ipcRenderer.invoke('backup:start', confirmed),
+    cancel: () => ipcRenderer.invoke('backup:cancel'),
+    openFolder: () => ipcRenderer.invoke('backup:openFolder'),
+    contents: () => ipcRenderer.invoke('backup:contents'),
+    restoreDatabase: (request) => ipcRenderer.invoke('backup:restoreDatabase', request),
+    findMissing: () => ipcRenderer.invoke('backup:findMissing'),
+    restoreMissing: () => ipcRenderer.invoke('backup:restoreMissing'),
+    restoreDeleted: (file) => ipcRenderer.invoke('backup:restoreDeleted', file),
+    onChange: (handler) => {
+      ipcRenderer.on('backup:changed', (_event, state) => handler(state));
+    },
+  },
   dbBrowser: Object.fromEntries(DB_BROWSER_CALLS.map((name) => (
     [name, (request) => ipcRenderer.invoke(`dbBrowser:${name}`, request)]
+  ))),
+  databases: Object.fromEntries(DATABASE_CALLS.map((name) => (
+    [name, (request) => ipcRenderer.invoke(`databases:${name}`, request)]
   ))),
   minio: {
     connect: (config) => ipcRenderer.invoke('minio:connect', config),

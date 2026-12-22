@@ -5,6 +5,8 @@ out/
 .env
 .env.*
 .next/
+# Copied there by web/converter.mjs.
+web/public/converter/
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store

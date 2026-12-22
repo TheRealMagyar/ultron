@@ -188,6 +188,7 @@ async function statObject(bucketName, objectKey) {
     const stat = await ensureClient().statObject(bucketName, objectKey);
     return {
       size: stat.size,
+      etag: stat.etag,
       lastModified: stat.lastModified ? stat.lastModified.toISOString() : null,
     };
   } catch (error) {

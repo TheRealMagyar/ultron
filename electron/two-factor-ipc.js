@@ -3,7 +3,7 @@ const qrcode = require('qrcode-generator');
 const connections = require('./connections');
 const gateway = require('./gateway');
 
-const ISSUER = 'Home Server';
+const ISSUER = 'Ultron';
 
 function cleanCode(code) {
   const digits = String(code || '').replace(/\s+/g, '');

@@ -5,6 +5,8 @@ i18n.add({
   'Összesen': 'Total',
   'Letöltődik': 'Downloading',
   'Feltöltés sebessége': 'Upload speed',
+  'Visszatöltve': 'Uploaded',
+  'Ennyit töltöttél vissza ebből a torrentből': 'How much of this torrent you have uploaded back',
   'Letöltés sebessége': 'Download speed',
   'Szabad hely': 'Free space',
   'Beállítások': 'Settings',
@@ -139,6 +141,7 @@ const torrents = (() => {
   const progressBar = byId('torrents-progress-bar');
 
   let connected = false;
+  let connection = null;
   let visible = false;
   let timer = null;
   let run = 0;
@@ -261,14 +264,23 @@ const torrents = (() => {
         : actionButton('pause', 'Leállítás', () => act('stop', torrent.hash)),
     );
     if (done) buttons.append(actionButton('download', 'Letöltés erre a gépre', () => downloadTorrent(torrent)));
+    buttons.append(people.shareButton(() => ({ kind: 'torrent', path: torrent.hash }), torrent.name));
     buttons.append(actionButton('trash', 'Torrent és a letöltött fájlok törlése', () => removeTorrent(torrent), true));
     actions.append(buttons);
+
+    const uploaded = cell('number', formatBytes(torrent.uploaded));
+    uploaded.title = i18n.t('Ennyit töltöttél vissza ebből a torrentből');
+    if (torrent.uploadSpeed) {
+      const speed = document.createElement('small');
+      speed.textContent = formatSpeed(torrent.uploadSpeed);
+      uploaded.append(speed);
+    }
 
     row.append(
       name,
       cell('number', formatBytes(torrent.size)),
       state,
-      cell('number', formatSpeed(torrent.uploadSpeed)),
+      uploaded,
       cell('number', formatRatio(torrent.ratio)),
       cell('number', done ? formatDuration(torrent.seedingTime) : '–'),
       actions,
@@ -301,6 +313,8 @@ const torrents = (() => {
   }
 
   function formatRatio(ratio) {
+    // Nothing has been downloaded yet.
+    if (!Number.isFinite(ratio)) return '–';
     return ratio.toLocaleString(i18n.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
@@ -385,6 +399,7 @@ const torrents = (() => {
     run += 1;
     clearTimeout(timer);
     connected = Boolean(result?.ok);
+    connection = result || null;
     lastStatus = null;
     addButton.disabled = !connected;
     settingsButton.disabled = true;
@@ -550,5 +565,5 @@ const torrents = (() => {
   });
 
   setConnection();
-  return { main, sidebar, show, setConnection };
+  return { main, sidebar, show, setConnection, formatSpeed, formatRatio, get connection() { return connection; } };
 })();

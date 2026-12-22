@@ -39,6 +39,8 @@ const ERRORS = {
   23514: (error) => `Az érték nem felel meg a tábla szabályának: ${error.constraint}`,
   '2BP01': (error) => `Nem törölhető, mert más is használja. ${error.detail || error.message}`,
   42501: () => 'Ehhez az adatbázis felhasználójának nincs joga.',
+  42804: () => 'A két oszlop típusa nem egyezik, ezért nem köthetők össze.',
+  42830: () => 'A másik tábla oszlopában ismétlődhetnek értékek, ezért nem lehet hozzá kötni.',
   42701: () => 'Két oszlopnak nem lehet ugyanaz a neve.',
   '42P01': () => 'Ez a tábla már nem létezik. Frissítsd a táblák listáját.',
   '42P07': () => 'Ilyen nevű tábla már van.',
@@ -64,13 +66,15 @@ function explainQueryError(error) {
 }
 
 // One transaction: nothing is left half done after an error. Times come and go in the time zone of this machine.
-async function transaction(work) {
-  const pool = db.getPool();
+async function transaction(work, { reads = false } = {}) {
+  const pool = db.getBrowserPool();
   if (!pool) throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  const readOnly = db.isReadOnlyPool(pool);
+  if (readOnly && !reads) throw new Error(db.READ_ONLY);
   const client = await pool.connect();
   let broken = null;
   try {
-    await client.query('BEGIN');
+    await client.query(readOnly ? 'BEGIN READ ONLY' : 'BEGIN');
     await client.query(
       `SELECT set_config('TimeZone', $1, true), set_config('DateStyle', 'ISO', true),
               set_config('statement_timeout', $2, true), set_config('lock_timeout', $3, true)`,
@@ -194,7 +198,7 @@ function overview() {
         };
       }),
     };
-  });
+  }, { reads: true });
 }
 
 function readPage({ table, search, sort, offset }) {
@@ -240,11 +244,11 @@ function readPage({ table, search, sort, offset }) {
         values: row.slice(3).map((value) => (value?.length > CELL_LENGTH ? `${value.slice(0, CELL_LENGTH)}…` : value)),
       })),
     };
-  });
+  }, { reads: true });
 }
 
 function readColumnsOf({ table }) {
-  return transaction(async (client) => ({ columns: await readColumns(client, table) }));
+  return transaction(async (client) => ({ columns: await readColumns(client, table) }), { reads: true });
 }
 
 // Editing needs the whole, fresh row, because the list shows only the beginning of long values.
@@ -258,7 +262,7 @@ function readRow({ table, key }) {
     });
     if (rows.length !== 1) throw new Error(CHANGED_ROW);
     return { columns, values: rows[0] };
-  });
+  }, { reads: true });
 }
 
 function insertRow({ table, values }) {
@@ -305,6 +309,64 @@ function createTable({ name, withId, columns }) {
   });
 }
 
+// Links between tables. A column can point only to a column whose values are unique.
+
+const ON_DELETE = { restrict: 'NO ACTION', empty: 'SET NULL', cascade: 'CASCADE' };
+
+function readLinks({ table }) {
+  return transaction(async (client) => {
+    const { rows } = await client.query(`
+      SELECT c.conname AS name, c.confdeltype AS "onDelete",
+             fn.nspname AS "fromSchema", f.relname AS "fromTable",
+             tn.nspname AS "toSchema", t.relname AS "toTable",
+             (SELECT array_agg(a.attname::text ORDER BY k.n) FROM unnest(c.conkey) WITH ORDINALITY k(num, n)
+                JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.num) AS "fromColumns",
+             (SELECT array_agg(a.attname::text ORDER BY k.n) FROM unnest(c.confkey) WITH ORDINALITY k(num, n)
+                JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.num) AS "toColumns"
+        FROM pg_constraint c
+        JOIN pg_class f ON f.oid = c.conrelid JOIN pg_namespace fn ON fn.oid = f.relnamespace
+        JOIN pg_class t ON t.oid = c.confrelid JOIN pg_namespace tn ON tn.oid = t.relnamespace
+       WHERE c.contype = 'f' AND c.conparentid = 0
+         AND ((fn.nspname = $1 AND f.relname = $2) OR (tn.nspname = $1 AND t.relname = $2))
+       ORDER BY f.relname, c.conname`, [table.schema, table.name]);
+    return { links: rows };
+  }, { reads: true });
+}
+
+/** The columns that a link can point to: the ones with a primary key or a unique index of their own. */
+function linkTargets() {
+  return transaction(async (client) => {
+    const { rows } = await client.query(`
+      SELECT n.nspname AS schema, c.relname AS name, a.attname AS column,
+             format_type(a.atttypid, a.atttypmod) AS type, bool_or(i.indisprimary) AS "primaryKey"
+        FROM pg_index i
+        JOIN pg_class c ON c.oid = i.indrelid AND c.relkind IN ('r', 'p')
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0]
+       WHERE i.indisunique AND i.indisvalid AND i.indimmediate AND i.indnkeyatts = 1
+         AND i.indpred IS NULL AND i.indexprs IS NULL
+         AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
+       GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 5 DESC, 3`);
+    return { targets: rows };
+  }, { reads: true });
+}
+
+function addLink({ table, column, newColumn, target, onDelete }) {
+  if (!Object.hasOwn(ON_DELETE, onDelete)) throw new Error('Ismeretlen beállítás.');
+  return transaction(async (client) => {
+    const name = newColumn ? checkedName(newColumn) : column;
+    if (newColumn) {
+      const other = (await readColumns(client, target)).find((item) => item.name === target.column);
+      if (!other) throw new Error('A másik tábla közben megváltozott. Próbáld újra.');
+      // The type comes from the catalog of the server, so it is already in SQL form.
+      await client.query(`ALTER TABLE ${tableSql(table)} ADD COLUMN ${escapeIdentifier(name)} ${other.type}`);
+    }
+    await client.query(`ALTER TABLE ${tableSql(table)} ADD FOREIGN KEY (${escapeIdentifier(name)})
+      REFERENCES ${tableSql(target)} (${escapeIdentifier(target.column)}) ON DELETE ${ON_DELETE[onDelete]}`);
+    return {};
+  });
+}
+
 function alterTable(table, change) {
   return transaction(async (client) => {
     await client.query(`ALTER TABLE ${tableSql(table)} ${change}`);
@@ -327,6 +389,10 @@ const HANDLERS = {
     table,
     `RENAME COLUMN ${escapeIdentifier(column)} TO ${escapeIdentifier(checkedName(name))}`,
   ),
+  readLinks,
+  linkTargets,
+  addLink,
+  removeLink: ({ table, name }) => alterTable(table, `DROP CONSTRAINT ${escapeIdentifier(name)}`),
   // Without CASCADE: the server does not let you delete what something else depends on.
   dropColumn: ({ table, column }) => alterTable(table, `DROP COLUMN ${escapeIdentifier(column)}`),
   dropTable: ({ table }) => transaction(async (client) => {

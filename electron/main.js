@@ -13,8 +13,13 @@ const torrentIpc = require('./torrent-ipc');
 const projects = require('./projects');
 const projectIpc = require('./project-ipc');
 const dbBrowser = require('./db-browser');
+const databases = require('./databases');
 const player = require('./player');
+const converter = require('./converter');
 const webAdmin = require('./web-admin');
+const backupIpc = require('./backup-ipc');
+const people = require('./people');
+const activity = require('./activity');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -28,7 +33,7 @@ function createWindow() {
     height: 820,
     minWidth: 960,
     minHeight: 640,
-    title: 'Home Server',
+    title: 'Ultron',
     backgroundColor: '#080d22',
     icon: path.join(__dirname, '..', 'src', 'assets', 'icon.png'),
     autoHideMenuBar: true,
@@ -41,9 +46,6 @@ function createWindow() {
       sandbox: false,
     },
   });
-
-  // On macOS the system buttons would appear on top of our own ones.
-  if (process.platform === 'darwin') win.setWindowButtonVisibility(false);
 
   const sendMaximized = () => win.webContents.send('window:maximized', win.isMaximized());
   win.on('maximize', sendMaximized);
@@ -126,10 +128,15 @@ previews.register();
 torrentIpc.register();
 projectIpc.register();
 dbBrowser.register();
+databases.register();
 player.register();
+converter.register();
 ask.register();
 twoFactorIpc.register();
 webAdmin.register();
+backupIpc.register();
+activity.register();
+people.register();
 
 let activeUpload = null;
 
@@ -167,6 +174,7 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
   createWindow();
   ask.start();
+  activity.start();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -176,8 +184,10 @@ app.whenReady().then(() => {
 });
 
 async function disconnectAll() {
+  backupIpc.cancel();
   activeUpload?.abort();
   player.stop();
+  activity.disconnect();
   await db.disconnect().catch(() => {});
   minio.disconnect();
   torrentIpc.cancelDownload();

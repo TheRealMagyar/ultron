@@ -14,6 +14,7 @@ const piStatus = (() => {
   let timer = null;
   let run = 0;
   let redraw = null;
+  let latest = null;
 
   function describeTemperature(celsius) {
     if (celsius === null) return { value: t('Nem olvasható'), short: '–' };
@@ -35,7 +36,7 @@ const piStatus = (() => {
     const warning = percent >= BUSY_PERCENT;
     const note = [t('Az elmúlt tíz másodperc átlaga.')];
     if (warning) note.push(t('Tartósan magas terhelésnél minden lassabb lehet.'));
-    return { value, short: value, warning, note: note.join(' ') };
+    return { value, short: value, percent, warning, note: note.join(' ') };
   }
 
   function describeMemory(memory) {
@@ -45,6 +46,7 @@ const piStatus = (() => {
     const warning = percent >= BUSY_PERCENT;
     return {
       value,
+      percent,
       short: value,
       warning,
       note: t('{used} használatban a {total} memóriából.', {
@@ -60,6 +62,7 @@ const piStatus = (() => {
       value: t('{size} szabad', { size: formatBytes(free) }),
       short: `${percent}%`,
       unit: t(' foglalt'),
+      percent,
       warning,
       note: t('{used} foglalt a {total} méretű meghajtón ({percent}%).', {
         used: formatBytes(used), total: formatBytes(total), percent,
@@ -130,9 +133,8 @@ const piStatus = (() => {
     return row;
   }
 
-  function showStatus(status) {
-    redraw = () => showStatus(status);
-    const rows = [
+  function describe(status) {
+    return [
       { icon: 'temperature', label: t('Hőmérséklet'), ...describeTemperature(status.temperature) },
       // An older service on the Pi does not send these two yet.
       ...(status.cpu === undefined ? [] : [
@@ -142,6 +144,12 @@ const piStatus = (() => {
       { icon: 'storage', label: t('Tárhely'), ...describeStorage(status.storage) },
       { icon: 'power', label: t('Tápfeszültség'), ...describePower(status.power) },
     ];
+  }
+
+  function showStatus(status) {
+    redraw = () => showStatus(status);
+    latest = status;
+    const rows = describe(status);
     button.replaceChildren(...rows.map(createShortRow));
     button.setAttribute(
       'aria-label',
@@ -153,6 +161,7 @@ const piStatus = (() => {
 
   // Gets the texts in Hungarian and translates them when drawing.
   function showMessage(short, text) {
+    latest = null;
     redraw = () => showMessage(short, text);
     const row = element('span');
     row.append(element('span', 'label', t(short)));
@@ -202,5 +211,13 @@ const piStatus = (() => {
 
   window.addEventListener('languagechange-app', () => redraw?.());
 
-  return { button, details, start, stop };
+  return {
+    button,
+    details,
+    start,
+    stop,
+    // The rows of the last reading, for the home page.
+    get rows() { return latest && describe(latest); },
+    get message() { return latest ? '' : message.textContent; },
+  };
 })();

@@ -1,5 +1,7 @@
 # Server
 
+This is the reference. For the first installation, [Getting started](getting-started.md) is easier to follow.
+
 ## Requirements
 
 - 64-bit Raspberry Pi OS, Debian or Ubuntu, **freshly installed**, on ARM or x86.
@@ -69,6 +71,16 @@ sudo home-server domain --web cloud.example.com --app app.example.com
 In the app, enter that address and port 443. Afterwards, set the new https address on the settings page of the website,
 because invites, password links and public links use it.
 
+To give databases their own address too, add `--databases` with the domain:
+
+```bash
+sudo home-server domain --web cloud.example.com --app app.example.com --databases example.com
+```
+
+This creates a wildcard DNS record (`*.example.com`). Existing records keep working, and every other name of the domain
+leads to the gateway, which answers only at the addresses that were given to a database in the app. Name all the
+addresses again whenever you run the command, because it replaces the earlier list.
+
 ## Updating
 
 Run the newer `home-server-install.sh` the same way. The data, the token and the users are kept.
@@ -85,7 +97,8 @@ Run the newer `home-server-install.sh` the same way. The data, the token and the
 | `/srv/home-server-web` | the website and its settings |
 | `/etc/home-server` | passwords |
 
-**There is no built-in backup.** Keep a copy of irreplaceable files somewhere else too.
+The server itself makes no backup. Turn on the [backup in the app](backup.md), which copies the files and the databases
+to your computer.
 
 ## Installing single parts
 

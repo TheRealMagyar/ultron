@@ -49,15 +49,15 @@ i18n.add({
   'Mentve, nem kell beírni': 'Saved, no need to enter it',
   'Az adatbázis más AI-programokban': 'The database in other AI programs',
   'Más AI-programok is kérdezhetnek ezen a gépen': 'Other AI programs on this computer can ask too',
-  'Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg a Home Server nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.':
-    'When this is on, any program running in your user account can read the database while Home Server is open, for example the Claude desktop app. They get no password or token.',
+  'Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg az Ultron nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.':
+    'When this is on, any program running in your user account can read the database while Ultron is open, for example the Claude desktop app. They get no password or token.',
   'Hozzáadás a Claude-hoz': 'Add to Claude',
   'Beállítás másolása más programhoz': 'Copy settings for another program',
   'Hozzáadva. Lépj ki teljesen a Claude-ból, majd nyisd meg újra.': 'Added. Quit Claude completely, then open it again.',
   'A vágólapra másolva. Illeszd be a másik program MCP-beállításai közé.': 'Copied. Paste it into the MCP settings of the other program.',
   'Az adatbázis MCP-je most nem érhető el. Kapcsolódj a szerverhez a Beállításokban.': 'The database MCP cannot be reached right now. Connect to the server in the Settings.',
   'Az adatbázis MCP-je nem válaszolt.': 'The database MCP did not answer.',
-  'Már fut egy másik Home Server ablak, az szolgálja ki a többi AI-programot.': 'Another Home Server window is already running and serves the other AI programs.',
+  'Már fut egy másik Ultron ablak, az szolgálja ki a többi AI-programot.': 'Another Ultron window is already running and serves the other AI programs.',
   'Az AI beállításait tároló fájl sérült.': 'The file with the AI settings is damaged.',
   'Az AI címe nem érvényes. Így kezdődjön: http:// vagy https://': 'The AI address is not valid. It must start with http:// or https://',
   'Ismeretlen modell.': 'Unknown model.',
@@ -80,7 +80,7 @@ i18n.add({
   'Előbb várd meg az előző választ.': 'Wait for the previous answer first.',
   'Írj be egy kérdést.': 'Type a question.',
   'Nem találom a Claude asztali alkalmazást ezen a gépen.': 'The Claude desktop app was not found on this computer.',
-  'Ehhez a .deb csomagból telepített Home Server kell, az AppImage változattal nem működik.': 'This needs the Home Server installed from the .deb package, it does not work with the AppImage.',
+  'Ehhez a .deb csomagból telepített Ultron kell, az AppImage változattal nem működik.': 'This needs the Ultron installed from the .deb package, it does not work with the AppImage.',
   'A Claude beállításfájlja hibás, ezért nem nyúltam hozzá: {file}': 'The Claude settings file is damaged, so it was left alone: {file}',
 });
 

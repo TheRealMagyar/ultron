@@ -1,0 +1,129 @@
+.backup-folder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.backup-folder code {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.backup-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 14px;
+}
+
+.backup-fields label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.backup-buckets {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.backup-buckets legend {
+  padding: 0 0 6px;
+}
+
+.backup-buckets .checkbox {
+  padding: 3px 0;
+}
+
+.backup-buckets .checkbox small {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+.backup-buckets > .hint {
+  margin-top: 7px;
+}
+
+#backup-section .settings-footer {
+  flex-wrap: wrap;
+}
+
+#backup-section .settings-footer .btn:first-child {
+  margin-right: auto;
+}
+
+.backup-dialog section + section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.backup-dialog h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.backup-dialog .checkbox {
+  margin-top: 12px;
+}
+
+.backup-dialog .checkbox + .hint {
+  margin: 3px 0 10px;
+  padding-left: 25px;
+}
+
+.backup-missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.backup-missing .btn {
+  flex: none;
+}
+
+.backup-dialog .search {
+  width: 100%;
+}
+
+.backup-deleted {
+  max-height: 190px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.backup-deleted li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.backup-deleted li.empty {
+  color: var(--muted);
+}
+
+.backup-deleted div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.backup-deleted small {
+  display: block;
+  color: var(--muted);
+}
+
+.backup-dialog-notice {
+  margin: 12px 0 0;
+  color: var(--success);
+  overflow-wrap: anywhere;
+}

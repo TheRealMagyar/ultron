@@ -13,6 +13,7 @@ const BINARY = /\.(node|so|dll|dylib|exe)(\.\d+)*$/;
 
 const run = (command, options, cwd) => execFileSync(command, options, { cwd, stdio: 'inherit' });
 
+run(process.execPath, [path.join(ROOT, 'converter.mjs')], ROOT);
 rmSync(path.join(ROOT, '.next'), { recursive: true, force: true });
 run(process.execPath, [path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'], ROOT);
 

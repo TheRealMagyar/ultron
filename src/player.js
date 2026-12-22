@@ -18,7 +18,7 @@ i18n.add({
   'Film megnyitása…': 'Opening the film…',
   'A kép átalakítása menet közben zajlik, ez jobban terheli a gépet.': 'The picture is being converted while playing, which uses more of this computer.',
   'Megszakadt a lejátszás. Ellenőrizd a kapcsolatot, majd indítsd újra a filmet.': 'Playback was interrupted. Check the connection, then start the film again.',
-  'A lejátszáshoz hiányzik az ffmpeg. Futtasd az npm install parancsot az alkalmazás mappájában.': 'Playback needs ffmpeg, which is missing. Run npm install in the app folder.',
+  'Hiányzik az ffmpeg. Futtasd az npm install parancsot az alkalmazás mappájában.': 'ffmpeg is missing. Run npm install in the app folder.',
   'A torrentek lejátszásához frissíteni kell a Pi-n futó szolgáltatást.': 'To play torrents, the service on the Pi needs an update.',
   'Ebben a torrentben nincs lejátszható videó.': 'There is no playable video in this torrent.',
   'Ez a fájl nem játszható le. Lehet, hogy sérült.': 'This file cannot be played. It may be damaged.',

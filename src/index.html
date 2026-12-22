@@ -7,21 +7,28 @@
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob:; media-src blob:; connect-src http://127.0.0.1:*"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Home Server</title>
+    <title>Ultron</title>
     <link rel="icon" href="assets/logo.svg" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="torrents.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="db-browser.css" />
+    <link rel="stylesheet" href="databases.css" />
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
+    <link rel="stylesheet" href="backup.css" />
+    <link rel="stylesheet" href="activity.css" />
+    <link rel="stylesheet" href="people.css" />
+    <link rel="stylesheet" href="dashboard.css" />
+    <link rel="stylesheet" href="converter.css" />
     <script src="theme.js"></script>
   </head>
   <body>
     <canvas id="sky" class="sky" aria-hidden="true"></canvas>
     <canvas id="stars" class="sky" aria-hidden="true"></canvas>
     <canvas id="planet" class="sky" aria-hidden="true"></canvas>
+    <canvas id="space" class="sky" aria-hidden="true"></canvas>
     <header class="titlebar">
       <button type="button" id="window-minimize" data-icon="minimize" title="Kis méret" aria-label="Kis méret"></button>
       <button type="button" id="window-maximize" data-icon="maximize" title="Teljes méret" aria-label="Teljes méret"></button>
@@ -31,19 +38,30 @@
       <aside class="sidebar">
         <header class="brand">
           <img src="assets/logo.svg" alt="" width="42" height="42" />
-          <h1>Home Server</h1>
+          <h1>Ultron</h1>
         </header>
 
         <nav class="main-nav" aria-label="Fő menü">
-          <button type="button" class="tab active" data-service="minio" data-icon="folder">Fájlok</button>
+          <button type="button" class="tab active" data-service="home" data-icon="home">Főoldal</button>
+          <button type="button" class="tab" data-service="minio" data-icon="folder">Fájlok</button>
           <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
+          <button type="button" class="tab" data-service="people" data-icon="people">Emberek</button>
           <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
+          <button type="button" class="tab" data-service="converter" data-icon="convert">Konverter</button>
           <button type="button" class="tab" data-service="ask" data-icon="ask">Kérdezz</button>
+          <button type="button" class="tab" data-service="activity" data-icon="list">Napló</button>
           <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
         </nav>
 
-        <section id="minio-sidebar" class="list-panel">
+        <section id="home-sidebar" class="list-panel">
+          <div class="panel-head">
+            <h2>Figyelmet kér</h2>
+          </div>
+          <ul id="home-alerts" class="item-list home-alerts"></ul>
+        </section>
+
+        <section id="minio-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Tárolók</h2>
             <button type="button" id="minio-refresh-buckets" class="btn icon-only" data-icon="refresh" title="Tárolók frissítése" aria-label="Tárolók frissítése" disabled></button>
@@ -56,7 +74,7 @@
 
         <section id="postgres-sidebar" class="list-panel hidden">
           <div class="panel-head">
-            <h2>Táblák</h2>
+            <h2 id="pg-tables-title">Táblák</h2>
             <button type="button" id="pg-refresh-tables" class="btn icon-only" data-icon="refresh" title="Táblák frissítése" aria-label="Táblák frissítése" disabled></button>
             <button type="button" id="pg-create-table" class="btn icon-only" data-icon="plus" title="Új tábla" aria-label="Új tábla" disabled></button>
           </div>
@@ -91,6 +109,20 @@
           </dl>
         </section>
 
+        <section id="people-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Összesen</h2>
+          </div>
+          <dl class="torrents-totals">
+            <dt>Felhasználók</dt>
+            <dd id="people-users">–</dd>
+            <dt>Élő meghívók</dt>
+            <dd id="people-invites">–</dd>
+            <dt>Megosztások</dt>
+            <dd id="people-shares">–</dd>
+          </dl>
+        </section>
+
         <section id="projects-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Összesen</h2>
@@ -100,6 +132,30 @@
             <dd id="projects-running">–</dd>
             <dt>Memória</dt>
             <dd id="projects-memory">–</dd>
+          </dl>
+        </section>
+
+        <section id="activity-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Mutatás</h2>
+          </div>
+          <ul class="item-list">
+            <li><button type="button" data-group="" class="active">Minden</button></li>
+            <li><button type="button" data-group="logins">Belépések és fiókok</button></li>
+            <li><button type="button" data-group="files">Fájlok</button></li>
+            <li><button type="button" data-group="admin">Admin műveletek</button></li>
+          </ul>
+        </section>
+
+        <section id="converter-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Ezeket ismeri</h2>
+          </div>
+          <dl class="converter-types">
+            <dt>Videó</dt>
+            <dd translate="no">MP4, MOV, MKV, WebM, AVI, WMV, GIF, MPG, TS, FLV, 3GP</dd>
+            <dt>Kép</dt>
+            <dd translate="no">JPG, PNG, WebP, HEIC, AVIF, BMP, TIFF, ICO</dd>
           </dl>
         </section>
 
@@ -115,7 +171,20 @@
       </aside>
 
       <main class="main">
-        <section id="minio-main" class="service-main">
+        <section id="home-main" class="home-main" aria-label="Főoldal">
+          <div id="home-worlds"></div>
+          <button type="button" id="home-connect" class="btn primary home-connect hidden">Kapcsolódás beállítása</button>
+          <section id="home-panel" class="home-panel card" aria-labelledby="home-panel-title" inert>
+            <header>
+              <h2 id="home-panel-title"></h2>
+              <button type="button" id="home-panel-close" class="btn icon-only" data-icon="close" title="Vissza az űrbe" aria-label="Vissza az űrbe"></button>
+            </header>
+            <div id="home-panel-body" class="home-panel-body"></div>
+            <button type="button" id="home-panel-open" class="btn primary">Megnyitás</button>
+          </section>
+        </section>
+
+        <section id="minio-main" class="service-main hidden">
           <div class="toolbar">
             <nav id="minio-breadcrumb" class="breadcrumb" aria-label="Hely"></nav>
             <div class="toolbar-actions">
@@ -128,6 +197,7 @@
                 <button type="button" data-view="grid" data-icon="grid" title="Rács" aria-label="Rács"></button>
                 <button type="button" data-view="list" data-icon="list" title="Lista" aria-label="Lista"></button>
               </div>
+              <button type="button" id="minio-share" class="btn icon-only" data-icon="share" title="Mappa megosztása" aria-label="Mappa megosztása" disabled></button>
               <button type="button" id="minio-upload-folder" class="btn" data-icon="folder" disabled>Mappa feltöltése</button>
               <button type="button" id="minio-upload" class="btn primary" data-icon="upload" disabled><span id="minio-upload-label">Feltöltés</span></button>
             </div>
@@ -172,7 +242,9 @@
                 <button type="button" data-db-view="data">Táblák</button>
                 <button type="button" data-db-view="structure">Szerkezet</button>
                 <button type="button" data-db-view="sql">Lekérdezés</button>
+                <button type="button" data-db-view="connect">Csatlakozás</button>
               </div>
+              <button type="button" id="databases-create" class="btn primary" data-icon="plus"><span>Új adatbázis</span></button>
               <button type="button" id="db-create" class="btn primary" data-icon="plus"><span>Új tábla</span></button>
             </div>
           </div>
@@ -180,6 +252,9 @@
           <div id="db-error" class="error hidden" role="alert"></div>
           <p id="db-empty" class="empty-state">Nincs kapcsolat az adatbázissal.</p>
           <button type="button" class="btn primary connect-cta" data-connect="postgres">Kapcsolódás beállítása</button>
+
+          <div id="databases-list" class="db-overview hidden"></div>
+          <div id="databases-connect" class="databases-connect hidden"></div>
 
           <div id="db-overview" class="db-overview hidden"></div>
 
@@ -208,6 +283,7 @@
               <button type="button" id="db-rename-table" class="btn"><span>Tábla átnevezése</span></button>
               <button type="button" id="db-drop-table" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
               <span class="spacer"></span>
+              <button type="button" id="db-add-link" class="btn" data-icon="link"><span>Összekötés másik táblával</span></button>
               <button type="button" id="db-add-column" class="btn primary" data-icon="plus"><span>Új oszlop</span></button>
             </div>
             <div class="db-structure-wrap card">
@@ -224,6 +300,7 @@
                 <tbody id="db-columns"></tbody>
               </table>
             </div>
+            <ul id="db-links" class="db-links card hidden" aria-label="Kapcsolatok más táblákkal"></ul>
           </div>
 
           <div id="db-sql" class="db-pane hidden">
@@ -303,7 +380,7 @@
                   <th class="col-name">Név</th>
                   <th class="col-size">Méret</th>
                   <th class="col-state">Állapot</th>
-                  <th class="col-speed">Feltöltés</th>
+                  <th class="col-speed">Visszatöltve</th>
                   <th class="col-ratio">Arány</th>
                   <th class="col-time">Seedelve</th>
                   <th class="col-actions"><span class="visually-hidden">Műveletek</span></th>
@@ -322,6 +399,27 @@
             </div>
             <progress id="torrents-progress-bar" max="1" aria-labelledby="torrents-progress-text"></progress>
           </div>
+        </section>
+
+        <section id="people-main" class="service-main people-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Emberek</h2></div>
+            <div class="toolbar-actions">
+              <span id="people-notice" class="hint" role="status"></span>
+              <div class="segmented" role="group" aria-label="Nézet az emberekhez">
+                <button type="button" data-people-view="users">Felhasználók</button>
+                <button type="button" data-people-view="ranks">Rangok</button>
+                <button type="button" data-people-view="invites">Meghívók</button>
+                <button type="button" data-people-view="shares">Megosztások</button>
+              </div>
+              <button type="button" id="people-create" class="btn primary" data-icon="plus" disabled><span></span></button>
+            </div>
+          </div>
+
+          <div id="people-error" class="error hidden" role="alert"></div>
+          <p id="people-empty" class="empty-state"></p>
+          <button type="button" id="people-connect" class="btn primary people-connect">Kapcsolódás beállítása</button>
+          <div id="people-content" class="people-content"></div>
         </section>
 
         <section id="ask-main" class="service-main ask-main hidden">
@@ -389,6 +487,181 @@
               <button type="button" id="projects-progress-cancel" class="btn tiny">Megszakítás</button>
             </div>
             <progress id="projects-progress-bar" max="1" aria-labelledby="projects-progress-text"></progress>
+          </div>
+        </section>
+
+        <section id="activity-main" class="service-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Napló</h2></div>
+            <div class="toolbar-actions">
+              <label class="search" data-icon="search"><input id="activity-search" type="search" maxlength="100" placeholder="Felhasználó, IP-cím vagy fájl" aria-label="Felhasználó, IP-cím vagy fájl" disabled /></label>
+              <button type="button" id="activity-refresh" class="btn icon-only" data-icon="refresh" title="Napló frissítése" aria-label="Napló frissítése" disabled></button>
+            </div>
+          </div>
+          <p class="hint">Ki mit csinált a weboldalon. A bejegyzések 90 nap után törlődnek.</p>
+          <div id="activity-error" class="error hidden" role="alert"></div>
+          <div class="activity-list">
+            <table id="activity-table" class="activity-table card hidden">
+              <thead>
+                <tr><th>Mikor</th><th>Ki</th><th>Mi történt</th><th>IP-cím</th><th>Eszköz</th></tr>
+              </thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+            <p id="activity-empty" class="empty-state"></p>
+            <button type="button" id="activity-older" class="btn activity-older hidden">Régebbiek</button>
+            <button type="button" id="activity-connect" class="btn primary activity-connect">Kapcsolódás beállítása</button>
+          </div>
+        </section>
+
+        <section id="converter-main" class="service-main converter-page hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Konverter</h2></div>
+            <div class="toolbar-actions">
+              <button type="button" id="converter-other" class="btn hidden" data-icon="upload"><span>Fájl kiválasztása</span></button>
+              <input id="converter-picker" type="file" multiple hidden />
+            </div>
+          </div>
+
+          <div id="converter-error" class="error hidden" role="alert"></div>
+
+          <div id="converter-drop" class="converter-drop">
+            <h3>Húzz ide egy videót vagy képeket</h3>
+            <p class="hint">Videóból GIF, WebP vagy MP4 lesz, képből bármelyik ismert képformátum. A fájlok nem hagyják el ezt a gépet.</p>
+            <button type="button" id="converter-choose" class="btn primary" data-icon="upload"><span>Fájl kiválasztása</span></button>
+          </div>
+
+          <div id="converter-work" class="converter-work hidden">
+            <div class="converter-source">
+              <div id="converter-stage" class="card converter-stage">
+                <video id="converter-video" controls muted playsinline></video>
+                <img id="converter-still" class="hidden" alt="" />
+                <p id="converter-unplayable" class="hint hidden">Ezt a videót az ablak nem tudja lejátszani, de átalakítani lehet. A kép a kijelölés szélét mutatja.</p>
+                <div id="converter-timeline" class="converter-timeline">
+                  <input id="converter-from" type="range" min="0" step="0.01" aria-label="Kijelölt rész kezdete" />
+                  <input id="converter-to" type="range" min="0" step="0.01" aria-label="Kijelölt rész vége" />
+                </div>
+                <div class="converter-times">
+                  <label>Kezdete<input id="converter-from-time" type="text" spellcheck="false" /></label>
+                  <button type="button" id="converter-from-here" class="btn ghost">Itt kezdődjön</button>
+                  <label>Vége<input id="converter-to-time" type="text" spellcheck="false" /></label>
+                  <button type="button" id="converter-to-here" class="btn ghost">Itt legyen vége</button>
+                  <div>
+                    <span id="converter-length" class="meta"></span>
+                    <button type="button" id="converter-play" class="btn ghost" data-icon="play"><span>Kijelölt rész lejátszása</span></button>
+                  </div>
+                </div>
+              </div>
+              <ul id="converter-files" class="card converter-files hidden"></ul>
+
+              <section id="converter-result" class="card converter-result hidden" aria-labelledby="converter-result-title">
+                <div class="converter-result-head">
+                  <div>
+                    <h3 id="converter-result-title">Eredmény</h3>
+                    <p id="converter-result-name" class="meta"></p>
+                  </div>
+                  <button type="button" id="converter-save" class="btn primary" data-icon="download"><span>Mentés</span></button>
+                </div>
+                <div id="converter-result-media" class="converter-result-media"></div>
+                <p id="converter-result-hint" class="hint">Kisebb méret, kevesebb képkocka vagy rövidebb rész kisebb fájlt ad.</p>
+              </section>
+            </div>
+
+            <form id="converter-form" class="card converter-form connection-form" autocomplete="off" novalidate>
+              <fieldset id="converter-settings">
+                <div>
+                  <span class="converter-label">Mi legyen belőle?</span>
+                  <div class="segmented converter-formats" role="radiogroup" aria-label="Mi legyen belőle?" translate="no">
+                    <label class="hidden"><input type="radio" name="converter-format" value="gif" data-kinds="video" />GIF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="mp4" data-kinds="video" />MP4</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="jpg" data-kinds="image" />JPG</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="png" data-kinds="image" />PNG</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="webp" data-kinds="video image" />WebP</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="avif" data-kinds="image" />AVIF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="bmp" data-kinds="image" />BMP</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="tiff" data-kinds="image" />TIFF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="ico" data-kinds="image" />ICO</label>
+                  </div>
+                </div>
+                <div id="converter-preset-row">
+                  <span class="converter-label">Fájlméret</span>
+                  <div class="segmented converter-formats" role="radiogroup" aria-label="Fájlméret">
+                    <label><input type="radio" name="converter-preset" value="small" /><span>Kicsi</span></label>
+                    <label><input type="radio" name="converter-preset" value="medium" /><span>Közepes</span></label>
+                    <label><input type="radio" name="converter-preset" value="best" /><span>Szép</span></label>
+                  </div>
+                </div>
+                <label id="converter-size-row">
+                  Leghosszabb oldal
+                  <select id="converter-size">
+                    <option value="0">Eredeti</option>
+                    <option value="3840">3840 px</option>
+                    <option value="2560">2560 px</option>
+                    <option value="1920">1920 px</option>
+                    <option value="1280">1280 px</option>
+                    <option value="960">960 px</option>
+                    <option value="720">720 px</option>
+                    <option value="480">480 px</option>
+                    <option value="320">320 px</option>
+                    <option value="256">256 px</option>
+                    <option value="240">240 px</option>
+                    <option value="128">128 px</option>
+                    <option value="64">64 px</option>
+                    <option value="48">48 px</option>
+                    <option value="32">32 px</option>
+                    <option value="16">16 px</option>
+                  </select>
+                </label>
+                <label id="converter-fps-row">
+                  Képkocka másodpercenként
+                  <select id="converter-fps">
+                    <option value="0">Eredeti</option>
+                    <option value="30">30</option>
+                    <option value="25">25</option>
+                    <option value="20">20</option>
+                    <option value="15">15</option>
+                    <option value="12">12</option>
+                    <option value="10">10</option>
+                    <option value="8">8</option>
+                    <option value="5">5</option>
+                  </select>
+                </label>
+                <label id="converter-colors-row">
+                  Színek száma
+                  <select id="converter-colors">
+                    <option value="256">256</option>
+                    <option value="128">128</option>
+                    <option value="64">64</option>
+                    <option value="32">32</option>
+                    <option value="16">16</option>
+                    <option value="8">8</option>
+                  </select>
+                </label>
+                <label id="converter-dither-row">
+                  Színátmenetek
+                  <select id="converter-dither">
+                    <option value="fine">Finom (nagyobb fájl)</option>
+                    <option value="pattern">Pontozott</option>
+                    <option value="none">Csíkos (legkisebb fájl)</option>
+                  </select>
+                </label>
+                <label id="converter-quality-row">
+                  <span class="converter-quality-head"><span>Minőség</span><output id="converter-quality-value"></output></span>
+                  <input id="converter-quality" type="range" min="1" max="100" />
+                </label>
+                <label id="converter-sound-row" class="checkbox">
+                  <input id="converter-sound" type="checkbox" />
+                  <span>Hang megtartása</span>
+                </label>
+              </fieldset>
+              <button type="submit" id="converter-convert" class="btn primary" data-icon="convert"><span>Átalakítás</span></button>
+              <div id="converter-progress" class="converter-progress hidden">
+                <strong id="converter-progress-text" role="status"></strong>
+                <progress id="converter-bar" max="1" aria-labelledby="converter-progress-text"></progress>
+                <button type="button" id="converter-cancel" class="btn ghost">Megszakítás</button>
+              </div>
+              <button type="button" id="converter-save-all" class="btn hidden" data-icon="download"><span>Mind mentése</span></button>
+              <p id="converter-saved" class="hint converter-saved hidden" role="status"></p>
+            </form>
           </div>
         </section>
 
@@ -484,6 +757,60 @@
             </form>
           </section>
 
+          <section id="backup-section" aria-labelledby="backup-title">
+            <h3 id="backup-title">Automatikus mentés</h3>
+            <div class="card settings-card">
+              <p class="hint">Az adatbázisokat és a feltöltött fájlokat erre a gépre másolja, amikor az alkalmazás nyitva van és kapcsolódik. A torrentek, a Node.js projektek és a szerver saját beállításai nincsenek benne.</p>
+              <div class="status-panel">
+                <div id="backup-dot" class="status-dot offline"></div>
+                <div class="status-copy">
+                  <strong id="backup-state"></strong>
+                  <p id="backup-detail" role="status"></p>
+                </div>
+                <button type="button" id="backup-toggle" class="btn"></button>
+              </div>
+              <div id="backup-progress" class="hidden">
+                <progress id="backup-progress-bar" max="1" aria-labelledby="backup-state"></progress>
+              </div>
+              <div class="backup-folder">
+                <span>Mentés helye</span>
+                <code id="backup-folder" translate="no"></code>
+                <button type="button" id="backup-choose" class="btn">Másik hely</button>
+              </div>
+              <div class="backup-fields">
+                <label>
+                  Milyen gyakran
+                  <select id="backup-days">
+                    <option value="1">Naponta</option>
+                    <option value="3">Háromnaponta</option>
+                    <option value="7">Hetente</option>
+                  </select>
+                </label>
+                <label>
+                  Törölt és felülírt fájlok megőrzése
+                  <select id="backup-keep">
+                    <option value="7">Egy hétig</option>
+                    <option value="30">30 napig</option>
+                    <option value="90">90 napig</option>
+                    <option value="365">Egy évig</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset class="backup-buckets">
+                <legend>Mit mentsen?</legend>
+                <div id="backup-buckets"></div>
+                <p id="backup-space" class="hint"></p>
+              </fieldset>
+              <p id="backup-error" class="error hidden" role="alert"></p>
+              <p id="backup-notice" class="hint hidden" role="status"></p>
+              <div class="settings-footer">
+                <button type="button" id="backup-open" class="btn" data-icon="folder">Mappa megnyitása</button>
+                <button type="button" id="backup-restore" class="btn">Visszaállítás…</button>
+                <button type="button" id="backup-start" class="btn primary">Mentés most</button>
+              </div>
+            </div>
+          </section>
+
           <section aria-labelledby="two-factor-title">
             <h3 id="two-factor-title">Kétlépcsős belépés</h3>
             <div class="card settings-card">
@@ -493,6 +820,21 @@
                 <button type="button" id="two-factor-toggle" class="btn" disabled>Bekapcsolás</button>
               </div>
               <p id="two-factor-error" class="error hidden" role="alert"></p>
+            </div>
+          </section>
+
+          <section aria-labelledby="notify-title">
+            <h3 id="notify-title">Értesítések</h3>
+            <div class="card settings-card activity-settings">
+              <label class="checkbox">
+                <input id="notify-logins" type="checkbox" />
+                <span>Ha valaki belép vagy regisztrál a weboldalon</span>
+              </label>
+              <label class="checkbox">
+                <input id="notify-uploads" type="checkbox" />
+                <span>Ha valaki feltölt valamit a weboldalon</span>
+              </label>
+              <p class="hint">Túl sok hibás belépési próbáról is szól. Csak akkor jön értesítés, ha fut ez az alkalmazás. Ami közben történt, arról a következő indításkor kapsz összefoglalót.</p>
             </div>
           </section>
 
@@ -583,7 +925,7 @@
                 <input id="ask-share" type="checkbox" />
                 <span>Más AI-programok is kérdezhetnek ezen a gépen</span>
               </label>
-              <p class="hint">Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg a Home Server nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.</p>
+              <p class="hint">Bekapcsolva a felhasználói fiókodban futó bármelyik program olvashatja az adatbázist, amíg az Ultron nyitva van, például a Claude asztali alkalmazása. Jelszót és tokent nem kapnak.</p>
               <div class="ask-actions">
                 <button type="button" id="ask-add-claude" class="btn">Hozzáadás a Claude-hoz</button>
                 <button type="button" id="ask-copy-config" class="btn">Beállítás másolása más programhoz</button>
@@ -825,6 +1167,76 @@
       </form>
     </dialog>
 
+    <dialog id="db-link-dialog" class="dialog" aria-labelledby="db-link-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-link-title">Összekötés másik táblával</h2>
+        <div class="databases-form">
+          <div>
+            <label for="db-link-target">Mire mutasson?</label>
+            <select id="db-link-target"></select>
+          </div>
+          <div>
+            <label for="db-link-column">Melyik oszlop mutasson rá?</label>
+            <select id="db-link-column"></select>
+          </div>
+          <div id="db-link-name-field">
+            <label for="db-link-name">Az új oszlop neve</label>
+            <input id="db-link-name" type="text" maxlength="63" spellcheck="false" />
+          </div>
+          <div>
+            <label for="db-link-delete">Mi legyen, ha a másik sort törlik?</label>
+            <select id="db-link-delete">
+              <option value="restrict">Ne lehessen törölni, amíg ide mutat valami</option>
+              <option value="empty">Itt az oszlop legyen üres</option>
+              <option value="cascade">Itt is törlődjenek a rá mutató sorok</option>
+            </select>
+          </div>
+        </div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" class="btn primary">Összekötés</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="databases-dialog" class="dialog" aria-labelledby="databases-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="databases-title">Új adatbázis</h2>
+        <div class="databases-form">
+          <div data-field="name">
+            <label for="databases-name">Az adatbázis neve</label>
+            <input id="databases-name" type="text" maxlength="63" spellcheck="false" placeholder="webshop" />
+          </div>
+          <div data-field="user">
+            <label for="databases-user">Felhasználó</label>
+            <input id="databases-user" type="text" maxlength="63" spellcheck="false" />
+          </div>
+          <div data-field="password">
+            <label for="databases-password">Jelszó</label>
+            <div class="databases-with-button">
+              <input id="databases-password" type="text" maxlength="200" spellcheck="false" />
+              <button type="button" id="databases-generate" class="btn icon-only" data-icon="refresh" title="Új véletlen jelszó" aria-label="Új véletlen jelszó"></button>
+            </div>
+            <p class="hint">Másold ki, mert később nem nézhető meg, csak újat lehet beállítani.</p>
+          </div>
+          <div data-field="address">
+            <label for="databases-address">Cím az interneten (nem kötelező)</label>
+            <div class="databases-address">
+              <input id="databases-address" type="text" maxlength="63" spellcheck="false" placeholder="database" />
+              <span id="databases-domain"></span>
+            </div>
+            <p id="databases-address-hint" class="hint"></p>
+          </div>
+        </div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" id="databases-submit" class="btn primary">Létrehozás</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="db-row-dialog" class="dialog" aria-labelledby="db-row-title">
       <form autocomplete="off" novalidate>
         <h2 id="db-row-title">Új sor</h2>
@@ -852,13 +1264,13 @@
 
     <dialog id="db-drop-dialog" class="dialog" aria-labelledby="db-drop-title">
       <form autocomplete="off" novalidate>
-        <h2 id="db-drop-title">Tábla végleges törlése</h2>
+        <h2 id="db-drop-title"></h2>
         <label id="db-drop-text" for="db-drop-input"></label>
         <input id="db-drop-input" type="text" spellcheck="false" />
         <p class="error hidden" role="alert"></p>
         <div class="dialog-actions">
           <button type="button" class="btn dialog-cancel">Mégse</button>
-          <button type="submit" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
+          <button type="submit" class="btn danger" data-icon="trash"><span>Végleges törlés</span></button>
         </div>
       </form>
     </dialog>
@@ -887,6 +1299,63 @@
           <button type="submit" id="code-submit" class="btn primary"></button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="people-dialog" class="dialog" aria-labelledby="people-dialog-title">
+      <form id="people-form" autocomplete="off" novalidate>
+        <h2 id="people-dialog-title"></h2>
+        <div id="people-dialog-body"></div>
+        <p id="people-dialog-error" class="error hidden" role="alert"></p>
+        <div id="people-dialog-actions" class="dialog-actions"></div>
+      </form>
+    </dialog>
+
+    <dialog id="backup-dialog" class="dialog backup-dialog" aria-labelledby="backup-dialog-title">
+      <h2 id="backup-dialog-title">Visszaállítás mentésből</h2>
+      <section aria-labelledby="backup-databases-title">
+        <h3 id="backup-databases-title">Adatbázis</h3>
+        <div class="backup-fields">
+          <label>
+            Adatbázis
+            <select id="backup-database" translate="no"></select>
+          </label>
+          <label>
+            Mentés ideje
+            <select id="backup-stamp" translate="no"></select>
+          </label>
+        </div>
+        <label class="checkbox">
+          <input id="backup-replace" type="checkbox" />
+          <span>Lépjen a mostani helyére</span>
+        </label>
+        <p id="backup-replace-hint" class="hint"></p>
+        <button type="button" id="backup-restore-database" class="btn">Adatbázis visszaállítása</button>
+      </section>
+      <section aria-labelledby="backup-files-title">
+        <h3 id="backup-files-title">Fájlok</h3>
+        <div class="backup-missing">
+          <p id="backup-missing" class="hint" role="status"></p>
+          <button type="button" id="backup-restore-missing" class="btn">Hiányzó fájlok visszatöltése</button>
+        </div>
+        <label class="search" data-icon="search">
+          <input id="backup-search" type="search" placeholder="Törölt vagy felülírt fájl keresése" aria-label="Törölt vagy felülírt fájl keresése" spellcheck="false" />
+        </label>
+        <ul id="backup-deleted" class="backup-deleted"></ul>
+      </section>
+      <p id="backup-dialog-error" class="error hidden" role="alert"></p>
+      <p id="backup-dialog-notice" class="backup-dialog-notice hidden" role="status"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel">Bezárás</button>
+      </div>
+    </dialog>
+
+    <dialog id="backup-question" class="dialog" aria-labelledby="backup-question-title">
+      <h2 id="backup-question-title">Biztosan mentsem ezt az állapotot?</h2>
+      <p id="backup-question-text"></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn dialog-cancel" autofocus>Mégse</button>
+        <button type="button" id="backup-question-yes" class="btn danger">Mentés így is</button>
+      </div>
     </dialog>
 
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
@@ -934,10 +1403,17 @@
     <script src="player.js"></script>
     <script src="torrents.js"></script>
     <script src="projects.js"></script>
+    <script src="converter.js"></script>
+    <script src="databases.js"></script>
     <script src="db-browser.js"></script>
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
+    <script src="backup.js"></script>
+    <script src="people.js"></script>
+    <script src="space.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="activity.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

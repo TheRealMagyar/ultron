@@ -22,6 +22,6 @@ test('setup address', () => {
   assert.equal(toBase32(SECRET), 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
   assert.equal(
     setupAddress(SECRET, 'Péter'),
-    'otpauth://totp/Home%20Server:P%C3%A9ter?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Home%20Server',
+    'otpauth://totp/Ultron:P%C3%A9ter?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Ultron',
   );
 });

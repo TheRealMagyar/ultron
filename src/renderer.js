@@ -2,7 +2,7 @@ const { t, setMessage } = i18n;
 const PLANET_COLORS = ['#ffb27a', '#b69cff', '#74e4ff', '#ff86b8', '#8ef0b4', '#ffe08a'];
 
 const state = {
-  service: 'minio',
+  service: 'home',
   pgConnected: false,
   minioConnected: false,
   currentBucket: null,
@@ -65,6 +65,7 @@ const els = {
   viewButtons: [...document.querySelectorAll('[data-view]')],
   minioUp: document.getElementById('minio-up'),
   minioRefreshObjects: document.getElementById('minio-refresh-objects'),
+  minioShare: document.getElementById('minio-share'),
   minioUpload: document.getElementById('minio-upload'),
   minioUploadLabel: document.getElementById('minio-upload-label'),
   minioUploadFolder: document.getElementById('minio-upload-folder'),
@@ -116,19 +117,27 @@ function switchService(service) {
     tab.classList.toggle('active', tab.dataset.service === service);
   });
 
+  dashboard.show(service === 'home');
   els.minioMain.classList.toggle('hidden', service !== 'minio');
   els.postgresMain.classList.toggle('hidden', service !== 'postgres');
   els.settingsMain.classList.toggle('hidden', service !== 'settings');
   torrents.show(service === 'torrents');
   projects.show(service === 'projects');
+  converter.show(service === 'converter');
+  people.show(service === 'people');
   ask.show(service === 'ask');
+  activity.show(service === 'activity');
   // In the Settings, the last list stays in the sidebar.
   if (service !== 'settings') {
+    dashboard.sidebar.classList.toggle('hidden', service !== 'home');
     els.minioSidebar.classList.toggle('hidden', service !== 'minio');
     els.postgresSidebar.classList.toggle('hidden', service !== 'postgres');
     torrents.sidebar.classList.toggle('hidden', service !== 'torrents');
     projects.sidebar.classList.toggle('hidden', service !== 'projects');
+    converter.sidebar.classList.toggle('hidden', service !== 'converter');
+    people.sidebar.classList.toggle('hidden', service !== 'people');
     ask.sidebar.classList.toggle('hidden', service !== 'ask');
+    activity.sidebar.classList.toggle('hidden', service !== 'activity');
   }
 }
 
@@ -156,6 +165,8 @@ function setPgConnected(isConnected, detail = '') {
   els.pgStatusDot.classList.toggle('offline', !isConnected);
   dbBrowser.setConnected(isConnected);
   webAdmin.setConnection(isConnected);
+  activity.setConnected(isConnected);
+  people.setConnection(isConnected);
   setMessage(els.pgStatusTitle, isConnected ? 'Kapcsolódva' : 'Nincs kapcsolat');
   setMessage(els.pgStatusDetail, detail || (isConnected
     ? 'Az adatbázis elérhető.'
@@ -166,6 +177,7 @@ function setPgConnected(isConnected, detail = '') {
     state.currentTable = null;
   }
   updateSummary();
+  backup.setConnection(state.pgConnected && state.minioConnected);
 }
 
 function setMinioConnected(isConnected, detail = '') {
@@ -194,6 +206,7 @@ function setMinioConnected(isConnected, detail = '') {
   }
   updateBrowserChrome();
   updateSummary();
+  backup.setConnection(state.pgConnected && state.minioConnected);
 }
 
 function showEmpty(message) {
@@ -243,6 +256,7 @@ function updateBrowserChrome() {
   els.minioUp.disabled = !hasBucket || !state.currentPrefix;
   els.minioRefreshObjects.disabled = !hasBucket;
   els.minioSearch.disabled = !hasBucket;
+  els.minioShare.disabled = !hasBucket;
   // Can be clicked without a bucket too: then one is created first.
   const canUpload = hasBucket || state.bucketsLoaded;
   els.minioUpload.disabled = !canUpload || state.uploading;
@@ -454,6 +468,10 @@ function createThumb(obj) {
   return previews.createThumb(obj) || player.createThumb(state.currentBucket, obj) || fileIcon(obj.name);
 }
 
+function shareObject(obj) {
+  people.share({ kind: 'file', bucket: state.currentBucket, path: obj.key }, obj.name);
+}
+
 function createObjectActions(obj) {
   const actions = document.createElement('div');
   actions.className = 'row-actions';
@@ -471,6 +489,7 @@ function createObjectActions(obj) {
     actions.appendChild(button);
   };
   add('download', t('Letöltés'), '', () => downloadObject(obj));
+  add('share', t('Megosztás'), '', () => shareObject(obj));
   add('trash', t('Törlés'), 'danger', () => deleteObject(obj));
   return actions;
 }
@@ -485,6 +504,18 @@ function createFolderButton(obj) {
   button.append(createIcon('folder'), name);
   button.addEventListener('click', () => openFolder(obj.key));
   return button;
+}
+
+function createFolderShare(obj) {
+  const { currentBucket: bucket } = state;
+  return people.shareButton(() => ({ kind: 'file', bucket, path: obj.key }), obj.name);
+}
+
+function createFolderItem(obj) {
+  const item = document.createElement('div');
+  item.className = 'folder-item';
+  item.append(createFolderButton(obj), createFolderShare(obj));
+  return item;
 }
 
 function createFileCard(obj) {
@@ -518,6 +549,10 @@ function createObjectRow(obj) {
 
   if (isFolder) {
     nameTd.appendChild(createFolderButton(obj));
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    actions.append(createFolderShare(obj));
+    actionsTd.appendChild(actions);
     tr.classList.add('clickable');
     tr.addEventListener('click', (event) => {
       if (!event.target.closest('button')) openFolder(obj.key);
@@ -560,7 +595,7 @@ function renderObjects() {
     els.minioObjectsBody.append(...objects.map(createObjectRow));
     return;
   }
-  els.minioFolders.append(...objects.filter((obj) => obj.type === 'folder').map(createFolderButton));
+  els.minioFolders.append(...objects.filter((obj) => obj.type === 'folder').map(createFolderItem));
   els.minioGrid.append(...objects.filter((obj) => obj.type !== 'folder').map(createFileCard));
 }
 
@@ -1459,6 +1494,10 @@ els.conflictButtons.forEach((button) => {
 
 els.minioRefreshObjects.addEventListener('click', () => refreshObjects());
 
+els.minioShare.addEventListener('click', () => {
+  const { currentBucket: bucket, currentPrefix: path } = state;
+  people.share({ kind: 'file', bucket, path }, `${bucket}/${path}`);
+});
 els.minioUp.addEventListener('click', () => openFolder(parentPrefix(state.currentPrefix)));
 els.minioSearch.addEventListener('input', () => {
   if (state.objects.length) renderObjects();
@@ -1483,7 +1522,7 @@ setMinioConnected(false);
 clearPgResults();
 updateBrowserChrome();
 setView(state.view);
-switchService('minio');
+switchService('home');
 loadConnections('postgres');
 loadConnections('minio');
 startFromSettings();

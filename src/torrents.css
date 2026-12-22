@@ -134,10 +134,10 @@
 .torrents-table .col-name { width: auto; }
 .torrents-table .col-size { width: 88px; }
 .torrents-table .col-state { width: 152px; }
-.torrents-table .col-speed { width: 100px; }
+.torrents-table .col-speed { width: 112px; }
 .torrents-table .col-ratio { width: 68px; }
 .torrents-table .col-time { width: 92px; }
-.torrents-table .col-actions { width: 186px; }
+.torrents-table .col-actions { width: 226px; }
 
 .torrent-name span {
   display: block;

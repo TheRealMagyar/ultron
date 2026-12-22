@@ -2,11 +2,12 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { record } from '@/lib/activity';
 import { Busy, hashPassword } from '@/lib/crypto';
 import { isDuplicate, query } from '@/lib/db';
 import { getT } from '@/lib/look';
 import { text, type Result } from '@/lib/result';
-import { endOtherSessions, endSession, requireUser } from '@/lib/session';
+import { currentUser, endOtherSessions, endSession, requireUser } from '@/lib/session';
 import { cleanEmail, passwordProblem } from '@/lib/validate';
 import { wrongPassword } from './password';
 
@@ -25,6 +26,7 @@ export async function changePassword(_previous: Result, form: FormData): Promise
     throw error;
   }
   await endOtherSessions(user.id);
+  await record('password.changed', { user });
   return { ok: t('Your new password is set. You need to sign in again on your other devices.') };
 }
 
@@ -44,6 +46,7 @@ export async function changeEmail(_previous: Result, form: FormData): Promise<Re
   }
   // Links sent to the old address must stop working.
   await query('DELETE FROM resets WHERE user_id = $1', [user.id]);
+  await record('email.changed', { user });
   return { ok: t(email ? 'Email address saved.' : 'Email address removed.') };
 }
 
@@ -59,6 +62,8 @@ export async function saveLook(_previous: Result, form: FormData): Promise<Resul
 }
 
 export async function signOut() {
+  const user = await currentUser();
   await endSession();
+  if (user) await record('logout', { user });
   redirect('/login');
 }

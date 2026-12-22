@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Reach the Home Server on your own domain through a Cloudflare Tunnel.
+"""Reach your server on your own domain through a Cloudflare Tunnel.
 
   sudo python3 home-server-domain.py install --web ADDRESS
   sudo python3 home-server-domain.py install --web ADDRESS --app ADDRESS
+  sudo python3 home-server-domain.py install --web ADDRESS --databases DOMAIN
   sudo home-server-domain status                is it running, and what does it publish
   sudo home-server-domain uninstall             the address no longer leads to the server
 
@@ -13,6 +14,10 @@ the server connects outwards to Cloudflare.
 The address of the app (--app) opens only if Cloudflare Access already asks for an email code
 there, because the token of the gateway gives access to all data. The owner of the domain can
 switch the code off or on later in the Cloudflare account, nothing has to change on the server.
+
+With --databases every name of the domain that has no DNS record of its own leads to the gateway,
+which answers only at the addresses that were given to a database in the app. Existing records
+stay as they are.
 """
 
 import argparse
@@ -38,6 +43,7 @@ LOGIN = ROOT / "belepes"
 
 WEB_PORT = 8088
 APP_PORT = 8443
+DATABASES_PORT = 8445
 ALIASES = {"telepites": "install", "allapot": "status", "eltavolitas": "uninstall"}
 METRICS = "127.0.0.1:20241"
 # The user of the cloudflared container.
@@ -96,10 +102,12 @@ def write(path, text, mode, owner=0):
 # --- Tunnel ---------------------------------------------------------------------
 
 
-def ingress(web, app):
+def ingress(web, app, databases):
     rules = [{"hostname": web, "service": f"http://127.0.0.1:{WEB_PORT}"}]
     if app:
         rules.append({"hostname": app, "service": f"tcp://127.0.0.1:{APP_PORT}"})
+    if databases:
+        rules.append({"hostname": f"*.{databases}", "service": f"http://127.0.0.1:{DATABASES_PORT}"})
     return [*rules, {"service": "http_status:404"}]
 
 
@@ -200,7 +208,8 @@ def install(args):
     ROOT.mkdir(mode=0o755, exist_ok=True)
 
     old = published()
-    names = [name for name in (args.web, args.app) if name]
+    wildcard = f"*.{args.databases}" if args.databases else None
+    names = [name for name in (args.web, args.app, wildcard) if name]
     fresh = [name for name in names if name not in old]
     try:
         if fresh or not CREDENTIALS.exists():
@@ -211,7 +220,7 @@ def install(args):
         for name in fresh:
             cloudflared("route", "dns", tunnel_id(), name)
         # A new app address only gives an error page until it is clear that the code protects it.
-        start(ingress(args.web, args.app if args.app in old else None))
+        start(ingress(args.web, args.app if args.app in old else None, args.databases))
     finally:
         # This can manage every tunnel of the Cloudflare account, so it does not stay on the server.
         shutil.rmtree(LOGIN, ignore_errors=True)
@@ -220,7 +229,7 @@ def install(args):
         if not asks_for_code(args.app):
             raise Failure(f"The website is online, but Cloudflare does not ask for a code at {args.app}, "
                           "so the address of the app was not opened.")
-        start(ingress(args.web, args.app))
+        start(ingress(args.web, args.app, args.databases))
 
     source = Path(__file__).resolve()
     if source != PROGRAM:
@@ -229,6 +238,8 @@ def install(args):
     print(f"\nThe address of the website: https://{args.web}")
     if args.app:
         print(f"In the app, the address is {args.app} and the port is 443.")
+    if args.databases:
+        print(f"Databases can get an address in the app, for example database.{args.databases}")
 
 
 def status(_args):
@@ -254,11 +265,13 @@ def hostname(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Reach the Home Server on your own domain")
+    parser = argparse.ArgumentParser(description="Reach your server on your own domain")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     setup = commands.add_parser("install", help="install or update")
     setup.add_argument("--web", type=hostname, required=True, help="address of the website")
     setup.add_argument("--app", type=hostname, help="address of the desktop app")
+    setup.add_argument("--databases", type=hostname, metavar="DOMAIN",
+                       help="domain whose free names can be given to databases in the app")
     setup.set_defaults(action=install)
     commands.add_parser("status", help="is it running, and what does it publish").set_defaults(action=status)
     commands.add_parser("uninstall", help="stop the tunnel").set_defaults(action=uninstall)

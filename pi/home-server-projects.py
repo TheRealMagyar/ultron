@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs Node.js projects on the Raspberry Pi for the Home Server app.
+"""Runs Node.js projects on the Raspberry Pi for the Ultron app.
 
   sudo python3 home-server-projects.py check      only check whether it can be installed
   sudo python3 home-server-projects.py install    install or update
@@ -103,7 +103,7 @@ networks:
 """
 
 UNIT_TEXT = f"""[Unit]
-Description=Home Server project runner
+Description=Ultron project runner
 After=docker.service network-online.target
 Wants=network-online.target
 Requires=docker.service
@@ -293,7 +293,7 @@ def check():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Runs Node.js projects for Home Server")
+    parser = argparse.ArgumentParser(description="Runs Node.js projects for Ultron")
     actions = {"check": check, "install": install, "status": status, "uninstall": uninstall, "start": start}
     # The old Hungarian command names keep working.
     parser.add_argument("command", choices=actions, metavar="COMMAND", type=lambda name: ALIASES.get(name, name),

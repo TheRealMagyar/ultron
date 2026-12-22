@@ -64,7 +64,7 @@ const texts: Record<string, string> = {
   'This invite code is not valid, has expired or was already used.': 'Ez a meghívókód nem érvényes, lejárt, vagy már felhasználták.',
   'This email address is already in use.': 'Ez az e-mail-cím már foglalt.',
   'This username is taken.': 'Ez a felhasználónév már foglalt.',
-  'Home Server: new password': 'Home Server: új jelszó',
+  'Ultron: new password': 'Ultron: új jelszó',
   'Hi {name}!\n\nYou can choose a new password with this link. It works once and is valid for one hour:\n\n{link}\n\nIf you did not ask for it, you can ignore this email. Your password has not changed.':
     'Szia {name}!\n\nEzen a linken adhatsz meg új jelszót. Egyszer használható, és egy óráig érvényes:\n\n{link}\n\nHa nem te kérted, nincs teendőd, a jelszavad nem változott.',
   'Enter your username or email address.': 'Írd be a felhasználóneved vagy az e-mail-címed.',

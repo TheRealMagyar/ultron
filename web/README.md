@@ -1,4 +1,4 @@
-# Home Server website
+# Ultron website
 
 A website for the home server. People can register only with an invite code. The admin decides which buckets, folders, files and torrents each person sees, and what they may do with them.
 
@@ -33,7 +33,11 @@ The site itself speaks unencrypted HTTP, so **do not open a port for it on the r
 
 ## Public links
 
-In the share window of a file, the admin can create a link that lets anyone view and download that one file without an account. Chat apps such as Discord show a preview of it. The link belongs to that one file: if the file is deleted or replaced, the link stops working. Set the public https address on the Settings page first, because the links use it.
+In the share window of a file, the admin can create a link that lets anyone view and download that one file without an account. Chat apps such as Discord show a preview of it. The link belongs to that one file: if the file is deleted or replaced, the link stops working.
+
+The admin chooses how long a link works: an hour, a day, 7 or 30 days, any time up to a year, or without a limit. The time can be changed later without changing the address. An expired link answers like one that never existed, and is deleted from the database within a minute. A download that is already running when the link expires is allowed to finish.
+
+Set the public https address on the Settings page first, because the links use it.
 
 ## Two-factor sign-in
 
@@ -42,6 +46,12 @@ Everyone can turn it on for themselves on the **My account** page, with Google A
 ```bash
 sudo home-server-web two-factor-off NAME
 ```
+
+## Activity log
+
+Admins see on the **Activity** page who signed in, opened, downloaded, uploaded or shared something, when and from which IP address. Entries are deleted after 90 days (`KEEP_DAYS` in `lib/activity-cleanup.ts`), because IP addresses are personal data. The sign-up page tells people about the log. Opening the same file again within 10 minutes is not a new entry. If a name typed at sign-in belongs to nobody, the name is not logged, because it could be a mistyped password.
+
+Behind Cloudflare, the address comes from its `CF-Connecting-IP` header. It is trusted only when the request came from this machine, which is where the tunnel runs.
 
 ## Development
 

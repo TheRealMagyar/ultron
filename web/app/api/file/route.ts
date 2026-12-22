@@ -1,4 +1,5 @@
 import { hasDots, rightsFor } from '@/lib/access';
+import { recordOpening } from '@/lib/activity';
 import { isMissing, read, stat } from '@/lib/files';
 import { notFound, serve } from '@/lib/serve';
 import { accessOf, currentUser } from '@/lib/session';
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
   try {
     const found = await stat(bucket, path);
     if (!found) return notFound();
+    await recordOpening(request, 'file', { user, target: `${bucket}/${path}` });
     return await serve(request, {
       ...found,
       name: path.slice(path.lastIndexOf('/') + 1),

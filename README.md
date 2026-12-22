@@ -2,17 +2,17 @@
 
 <img src="src/assets/logo.svg" width="88" alt="">
 
-# Home Server
+# Ultron
 
 **Your own cloud at home. One command sets up the server, one app connects to it.**
 
-[Install the server](docs/server.md) · [Get the app](docs/desktop-app.md) · [Website](web/README.md) · [Security](docs/security.md) · [Development](docs/development.md)
+[**Getting started**](docs/getting-started.md) · [**Tour with pictures**](docs/tour.md) · [**Download**](../../releases/latest) · [Security](docs/security.md)
 
 </div>
 
-![The home screen of the Home Server app](docs/home-screen.png)
+[![The home page of the app](docs/media/home.jpg)](docs/tour.md)
 
-Home Server turns a Raspberry Pi or another Linux machine into a private cloud for your files, databases, torrents and
+Ultron turns a Raspberry Pi or another Linux machine into a private cloud for your files, databases, torrents and
 small programs. The server package installs and configures everything. You then connect the desktop app with the IP
 address and the token that the installer prints, and invite others to the website if you like.
 
@@ -20,45 +20,63 @@ address and the token that the installer prints, and invite others to the websit
 
 | | |
 | --- | --- |
+| **Home** | The numbers of every service at a glance, as planets around a black hole. |
 | **Files** | Upload, download and preview pictures, videos and whole folders, and play films in the app. |
-| **Database** | View and edit PostgreSQL tables, change their structure, run SQL queries. |
+| **Database** | Create PostgreSQL databases for your own applications, each with its own user and optional internet address. View, edit and link tables, run SQL queries. |
 | **Projects** | Run Node.js programs, such as Discord bots, separated from the rest of the server. |
 | **Torrents** | Download to the server and seed from it. |
+| **Converter** | Cut a video and turn it into a GIF, WebP or MP4, or convert pictures between formats. It runs on your own computer, on the website in the browser. |
 | **Ask** | Ask questions about your database with Claude or another AI. The AI can only read. |
-| **Website** | Invited users, ranks, sharing for each folder and file, and public links. |
+| **Website** | Invited users, ranks, sharing for each folder and file, and public links that expire. |
+| **Backup** | Daily copies of the files and databases on your computer, and restoring them. |
 | **Status** | Temperature, load, storage and supply voltage of the server. |
 | **Two-factor sign-in** | A code from an authenticator app, for the desktop app and for the website. |
 | **Own domain** | Reach the server from anywhere through a Cloudflare Tunnel, without opening a port. |
 
+## See it in action
+
+| | |
+| --- | --- |
+| **One command installs the server** | **The app connects with one token** |
+| ![Installing the server](docs/media/install.gif) | ![Connecting the app](docs/media/connect.gif) |
+| **Upload files** | **Share a file with a link that expires** |
+| ![Uploading files](docs/media/files.gif) | ![Creating a public link](docs/media/share.gif) |
+
+More in the [tour](docs/tour.md). Everything in the pictures is made up.
+
 ## Quick start
 
-**1. Set up the server.** Copy `home-server-install.sh` to a freshly installed 64-bit Raspberry Pi OS, Debian or
-Ubuntu machine, and run it:
+New to this? [Getting started](docs/getting-started.md) goes through every step, from the empty Raspberry Pi.
+
+**1. Set up the server.** Download `home-server-install.sh` from the [latest release](../../releases/latest), and copy
+it to a freshly installed 64-bit Raspberry Pi OS, Debian or Ubuntu machine:
 
 ```bash
 scp home-server-install.sh USER@SERVER-IP:
+```
+
+Then one command installs and configures everything:
+
+```bash
 ssh -t USER@SERVER-IP "sudo bash home-server-install.sh"
 ```
 
-At the end it prints the IP address and the token for the app, and the address and the registration key for the website.
-Details: [Server](docs/server.md).
+At the end it prints the **IP address** and the **token** for the app.
 
-**2. Install the app** on your computer:
+**2. Install the app** from the same release:
 
 | System | File |
 | --- | --- |
-| Windows 10 or 11 | `Home-Server-Setup-<version>.exe` |
-| macOS, Apple silicon | `Home-Server-<version>-mac-arm64.dmg` |
-| macOS, Intel | `Home-Server-<version>-mac-x64.dmg` |
-| Debian, Ubuntu | `Home-Server-<version>-linux-amd64.deb` |
-| Other Linux | `Home-Server-<version>-linux-x86_64.AppImage` |
+| Windows 10 or 11 | `Ultron-Setup-<version>.exe` |
+| macOS, Apple silicon | `Ultron-<version>-mac-arm64.dmg` |
+| macOS, Intel | `Ultron-<version>-mac-x64.dmg` |
+| Debian, Ubuntu | `Ultron-<version>-linux-amd64.deb` |
+| Other Linux | `Ultron-<version>-linux-x86_64.AppImage` |
 
 The installers are not signed, so Windows and macOS warn you the first time. [Desktop app](docs/desktop-app.md) shows
 what to do then.
 
 **3. Connect.** In the app, open **Settings**, enter the IP address and the token, and click **Save and connect**.
-
-There is no published release yet. Until then, [build the files yourself](docs/development.md#building-the-downloads).
 
 ## Architecture
 
@@ -87,8 +105,12 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 
 | Page | Contents |
 | --- | --- |
+| [Getting started](docs/getting-started.md) | The whole setup step by step, from the empty Raspberry Pi to the first upload |
+| [Tour](docs/tour.md) | What the app can do, with pictures |
+| [Troubleshooting](docs/troubleshooting.md) | Common problems and what to do |
 | [Server](docs/server.md) | Requirements, installation, commands, updates, where the data is |
 | [Desktop app](docs/desktop-app.md) | Installation on each system, connecting, limits |
+| [Backup](docs/backup.md) | What is saved, where it goes, restoring after a fault |
 | [Website](web/README.md) | Users, invites, public links, two-factor sign-in |
 | [Security](docs/security.md) | What protects the server and what to watch out for |
 | [Development](docs/development.md) | Running, building and testing, structure of the repository |
@@ -97,4 +119,5 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 
 - Pictures of the Earth and its clouds: [three-globe](https://github.com/vasturiano/three-globe). Picture of Mars: USGS Viking mosaic, OpenPlanetary.
 - Font: Chakra Petch, SIL Open Font License ([license](src/fonts/OFL.txt)).
-- Playback: [ffmpeg](https://ffmpeg.org), included in the app under the GPL license.
+- Playback and converter: [ffmpeg](https://ffmpeg.org), included in the app and on the website under the GPL license.
+- HEIC pictures: [libheif](https://github.com/strukturag/libheif), under the LGPL license.

@@ -1,15 +1,16 @@
 # Builds every download and starts the app once on each system.
-# Run it by hand on the Actions page. With "release" on, the files go into a draft release,
-# which only people with write access can see until someone publishes it.
+# It also installs the server on fresh systems, so a release holds only files that were tried.
+# Run it by hand on the Actions page, and choose there whether the files go into a release.
 name: Build
 
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: Put the files into a draft release
-        type: boolean
-        default: false
+        description: Release
+        type: choice
+        options: [none, draft, published]
+        default: none
 
 permissions:
   contents: read
@@ -20,9 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: windows-x64, runner: windows-latest, program: dist/win-unpacked/Home Server.exe }
-          - { name: macos-arm64, runner: macos-latest, program: dist/mac-arm64/Home Server.app/Contents/MacOS/Home Server }
-          - { name: macos-x64, runner: macos-15-intel, program: dist/mac/Home Server.app/Contents/MacOS/Home Server }
+          - { name: windows-x64, runner: windows-latest, program: dist/win-unpacked/Ultron.exe }
+          - { name: macos-arm64, runner: macos-latest, program: dist/mac-arm64/Ultron.app/Contents/MacOS/Ultron }
+          - { name: macos-x64, runner: macos-15-intel, program: dist/mac/Ultron.app/Contents/MacOS/Ultron }
           - { name: linux-x64, runner: ubuntu-latest, program: dist/linux-unpacked/home-server }
     name: App (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
@@ -80,10 +81,57 @@ jobs:
           retention-days: 7
           path: dist/home-server-install.sh
 
+  server-install:
+    needs: server
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Raspberry Pi OS is built on these two versions of Debian.
+          - { name: debian-13-arm64, image: "debian:13", runner: ubuntu-24.04-arm }
+          - { name: debian-12-arm64, image: "debian:12", runner: ubuntu-24.04-arm }
+          - { name: ubuntu-24.04-x64, image: "ubuntu:24.04", runner: ubuntu-24.04 }
+    name: Server installation (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: server
+          path: dist
+      # The torrent client needs 35 GB. It is left out of the test if there is less.
+      - name: Free some space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
+          df -h /
+      # A container with its own systemd and Docker stands in for a freshly installed machine.
+      - name: Start a fresh machine
+        run: |
+          docker build -t machine - <<'EOF'
+          FROM ${{ matrix.image }}
+          RUN apt-get update && apt-get install -y --no-install-recommends systemd systemd-sysv dbus iproute2 procps kmod
+          CMD ["/sbin/init"]
+          EOF
+          docker run -d --name machine --hostname raspberrypi --privileged --cgroupns host \
+            -v /sys/fs/cgroup:/sys/fs/cgroup:rw -v /lib/modules:/lib/modules:ro \
+            -v docker:/var/lib/docker -v containerd:/var/lib/containerd -v srv:/srv \
+            -v "$PWD:/repo:ro" machine
+          sleep 10
+          # Services with LoadCredential= need this, a real machine boots with it.
+          docker exec machine mount --make-rshared /
+      - name: Install, update, remove and reinstall
+        run: |
+          free=$(docker exec machine df --output=avail -BG /srv | tail -1 | tr -dc 0-9)
+          echo "$free GB free"
+          options=()
+          if (( free < 38 )); then options=(--without-torrent); fi
+          docker exec machine bash /repo/test/server-install.sh /repo/dist/home-server-install.sh "${options[@]}"
+
   release:
-    name: Draft release
-    if: inputs.release
-    needs: [app, server]
+    name: Release (${{ inputs.release }})
+    if: inputs.release != 'none'
+    needs: [app, server, server-install]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,5 +148,5 @@ jobs:
           rm -f files/screenshot.png
           (cd files && sha256sum -- * > SHA256SUMS.txt)
           version="v$(node -p "require('./package.json').version")"
-          gh release create "$version" files/* --draft --target "$GITHUB_SHA" \
-            --title "Home Server $version" --notes-file docs/release-notes.md
+          gh release create "$version" files/* ${{ inputs.release == 'draft' && '--draft' || '--latest' }} --target "$GITHUB_SHA" \
+            --title "Ultron $version" --notes-file docs/release-notes.md

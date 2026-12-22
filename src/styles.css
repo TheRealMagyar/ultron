@@ -77,6 +77,26 @@ body {
   font-family: var(--font);
   font-size: 14px;
   line-height: 1.45;
+  user-select: none;
+}
+
+/* Labels cannot be selected by accident, only what is worth copying. */
+input,
+textarea,
+pre,
+td,
+.dialog-key,
+.file-name,
+.ask-settings-fields .hint,
+.pi-details dd,
+[role="alert"],
+[role="status"] {
+  user-select: text;
+}
+
+button,
+.row-actions {
+  user-select: none;
 }
 
 h1,
@@ -277,6 +297,12 @@ textarea {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar > :not(.list-panel),
+.list-panel > :not(.item-list) {
+  flex: none;
 }
 
 .panel-head {
@@ -292,6 +318,9 @@ textarea {
   font-family: var(--font);
   font-size: 13px;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .panel-head .btn {
@@ -1016,7 +1045,7 @@ tbody tr:hover {
 }
 
 .objects-table .col-actions {
-  width: 112px;
+  width: 152px;
 }
 
 .objects-table .folder {
@@ -1635,6 +1664,30 @@ progress::-webkit-progress-value {
 }
 
 /* In a low window, the list needs the space. */
+@media (max-height: 900px) {
+  .tab {
+    height: 34px;
+  }
+}
+
+@media (max-height: 780px) {
+  .main-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tab {
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .tab .icon {
+    width: 17px;
+    height: 17px;
+  }
+}
+
 @media (max-height: 740px) {
   .pi-status {
     display: flex;
