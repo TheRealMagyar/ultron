@@ -1,4 +1,4 @@
-// Runs Node.js projects: it lives in the "projektek" container and the Home Server app controls it.
+// Runs Node.js projects: it lives in the "projektek" container and the Ultron app controls it.
 //
 // Each project runs as its own user, so it cannot see the files of the others or the secret.
 // This program runs as root and therefore never writes into a project folder directly:

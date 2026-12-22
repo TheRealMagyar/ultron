@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Torrent client (qBittorrent) on the Raspberry Pi for the Home Server app.
+"""Torrent client (qBittorrent) on the Raspberry Pi for the Ultron app.
 
   sudo python3 home-server-torrent.py check      only check whether it can be installed
   sudo python3 home-server-torrent.py install    install
@@ -105,7 +105,7 @@ services:
 
 # It cannot have its own view of the folders (ProtectSystem and the like), because it mounts on the host.
 UNIT_TEXT = f"""[Unit]
-Description=Home Server torrent storage manager
+Description=Ultron torrent storage manager
 After=docker.service local-fs.target
 RequiresMountsFor={ROOT}
 
@@ -559,7 +559,7 @@ def check():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Torrent client for Home Server")
+    parser = argparse.ArgumentParser(description="Torrent client for Ultron")
     actions = {"check": check, "install": install, "manager": update_manager,
                "status": status, "uninstall": uninstall, "run": serve}
     # The old Hungarian command names keep working.

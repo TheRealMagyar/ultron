@@ -15,7 +15,7 @@ start of the app. Nothing has to be installed on the server. The copying is limi
 
 ## Where it goes
 
-The default is the `Home Server Backup` folder in your user folder. You can choose another drive.
+The default is the `Ultron Backup` folder in your user folder. You can choose another drive.
 
 | Folder | Contents |
 | --- | --- |

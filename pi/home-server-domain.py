@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reach the Home Server on your own domain through a Cloudflare Tunnel.
+"""Reach your server on your own domain through a Cloudflare Tunnel.
 
   sudo python3 home-server-domain.py install --web ADDRESS
   sudo python3 home-server-domain.py install --web ADDRESS --app ADDRESS
@@ -265,7 +265,7 @@ def hostname(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Reach the Home Server on your own domain")
+    parser = argparse.ArgumentParser(description="Reach your server on your own domain")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     setup = commands.add_parser("install", help="install or update")
     setup.add_argument("--web", type=hostname, required=True, help="address of the website")

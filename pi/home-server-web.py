@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The Home Server website on the Raspberry Pi.
+"""The Ultron website on the Raspberry Pi.
 
   sudo python3 home-server-web.py check       only check whether it can be installed
   sudo python3 home-server-web.py install     install or update
@@ -425,7 +425,7 @@ def port_number(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="The Home Server website")
+    parser = argparse.ArgumentParser(description="The Ultron website")
     parser.add_argument("--postgres-container", default="home_db-postgres-1")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
     for name, action, text in (("check", check, "only check whether it can be installed"),

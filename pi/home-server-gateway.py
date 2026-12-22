@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Home Server gateway for the Raspberry Pi.
+"""Ultron gateway for the Raspberry Pi.
 
-Makes the PostgreSQL and MinIO running on the Pi available to the Home Server
+Makes the PostgreSQL and MinIO running on the Pi available to the Ultron
 app through one encrypted port, with one token.
 
   sudo python3 home-server-gateway.py install   install or update
@@ -88,7 +88,7 @@ LOW_VOLTAGE_NOW = 1 << 0
 SLOWED_NOW = 1 << 1 | 1 << 2 | 1 << 3
 
 UNIT_TEXT = f"""[Unit]
-Description=Home Server gateway
+Description=Ultron gateway
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -1061,7 +1061,7 @@ def port_number(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Home Server gateway")
+    parser = argparse.ArgumentParser(description="Ultron gateway")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
 
     setup = commands.add_parser("install", help="install or update")
