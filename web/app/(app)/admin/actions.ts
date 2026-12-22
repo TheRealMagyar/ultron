@@ -24,12 +24,12 @@ function whole(value: string, min: number, max: number): number | null {
 
 const idOf = (form: FormData, name = 'id') => whole(text(form, name), 1, 2 ** 31 - 1);
 const refresh = () => revalidatePath('/admin', 'layout');
-const missing = (t: Translate): Result => ({ error: t('Ez már nem létezik. Töltsd újra az oldalt.') });
+const missing = (t: Translate): Result => ({ error: t('This no longer exists. Reload the page.') });
 const isForeignKey = (error: unknown) => (error as { code?: string } | null)?.code === FOREIGN_KEY;
 
-// --- Megosztások ---------------------------------------------------------------
+// --- Shares --------------------------------------------------------------------
 
-/** A böngészőből bármi érkezhet, ezért a típusban ígért alakot itt ellenőrizzük. */
+/** The browser can send anything, so the shape promised by the type is checked here. */
 function checkTarget(value: unknown): ShareTarget | null {
   const target = value as Partial<Record<'kind' | 'bucket' | 'path' | 'hash', unknown>> | null;
   if (target?.kind === 'torrent') {
@@ -63,7 +63,7 @@ export async function loadShares(target: ShareTarget): Promise<Result<ShareSubje
   await requireAdmin();
   const t = await getT();
   const checked = checkTarget(target);
-  if (!checked) return { error: t('Ez nem osztható meg.') };
+  if (!checked) return { error: t('This cannot be shared.') };
   return { data: await sharesOf(checked) };
 }
 
@@ -72,18 +72,18 @@ export async function saveShares(target: ShareTarget, rows: ShareRow[]): Promise
   const t = await getT();
   const checked = checkTarget(target);
   const list = checkRows(rows);
-  if (!checked || !list) return { error: t('Ez nem osztható meg.') };
+  if (!checked || !list) return { error: t('This cannot be shared.') };
   try {
     await replaceShares(checked, list);
   } catch (error) {
-    // Közben törölték a felhasználót vagy a rangot, vagy másik ablakból is mentettek.
+    // The user or rank was deleted in the meantime, or another window saved too.
     if (isForeignKey(error) || isDuplicate(error)) {
-      return { error: t('Közben megváltozott valami. Nyisd meg újra ezt az ablakot.') };
+      return { error: t('Something changed in the meantime. Open this window again.') };
     }
     throw error;
   }
   refresh();
-  return { ok: t('Mentve.') };
+  return { ok: t('Saved.') };
 }
 
 export async function removeShare(_previous: Result, form: FormData): Promise<Result> {
@@ -93,18 +93,18 @@ export async function removeShare(_previous: Result, form: FormData): Promise<Re
   return {};
 }
 
-// --- Felhasználók --------------------------------------------------------------
+// --- Users ---------------------------------------------------------------------
 
 async function changeUser(t: Translate, work: Parameters<typeof changeAdmins>[0]): Promise<Result> {
   try {
     await changeAdmins(work);
   } catch (error) {
-    if (error instanceof LastAdmin) return { error: t('Ő az utolsó működő admin, ezért ez most nem lehet.') };
+    if (error instanceof LastAdmin) return { error: t('This is the last active admin, so this is not possible now.') };
     if (isForeignKey(error)) return missing(t);
     throw error;
   }
   refresh();
-  return { ok: t('Mentve.') };
+  return { ok: t('Saved.') };
 }
 
 export async function setUserRank(_previous: Result, form: FormData): Promise<Result> {
@@ -144,17 +144,17 @@ export async function setUserEmail(_previous: Result, form: FormData): Promise<R
   const t = await getT();
   const value = text(form, 'email');
   const email = value ? cleanEmail(value) : null;
-  if (value && !email) return { error: t('Ez nem érvényes e-mail-cím.') };
+  if (value && !email) return { error: t('This is not a valid email address.') };
   try {
     await query('UPDATE users SET email = $2 WHERE id = $1', [idOf(form), email]);
-    // A régi címre küldött linkek ne működjenek tovább.
+    // Links sent to the old address must stop working.
     await query('DELETE FROM resets WHERE user_id = $1', [idOf(form)]);
   } catch (error) {
-    if (isDuplicate(error)) return { error: t('Ezt az e-mail-címet már más használja.') };
+    if (isDuplicate(error)) return { error: t('This email address is already in use.') };
     throw error;
   }
   refresh();
-  return { ok: t('Mentve.') };
+  return { ok: t('Saved.') };
 }
 
 export async function makeResetLink(_previous: Result<string>, form: FormData): Promise<Result<string>> {
@@ -162,18 +162,18 @@ export async function makeResetLink(_previous: Result<string>, form: FormData): 
   const t = await getT();
   const id = idOf(form);
   const [user] = await query<{ disabled: boolean }>('SELECT disabled FROM users WHERE id = $1', [id]);
-  if (!id || !user) return { error: t('Ez már nem létezik. Töltsd újra az oldalt.') };
-  if (user.disabled) return { error: t('Előbb engedélyezd a felhasználót.') };
+  if (!id || !user) return { error: t('This no longer exists. Reload the page.') };
+  if (user.disabled) return { error: t('Enable the user first.') };
   return { data: await createResetLink(id) };
 }
 
-// --- Rangok --------------------------------------------------------------------
+// --- Ranks ---------------------------------------------------------------------
 
 export async function saveRank(_previous: Result, form: FormData): Promise<Result> {
   await requireAdmin();
   const t = await getT();
   const name = text(form, 'name');
-  if (!name || name.length > 40) return { error: t('A rang neve 1–40 karakter lehet.') };
+  if (!name || name.length > 40) return { error: t('A rank name can be 1–40 characters.') };
   const rights = [...RIGHTS, 'torrents'].map((right) => form.get(right) === 'on');
   try {
     if (form.has('id')) {
@@ -189,11 +189,11 @@ export async function saveRank(_previous: Result, form: FormData): Promise<Resul
       ]);
     }
   } catch (error) {
-    if (isDuplicate(error)) return { error: t('Már van ilyen nevű rang.') };
+    if (isDuplicate(error)) return { error: t('A rank with this name already exists.') };
     throw error;
   }
   refresh();
-  return { ok: t('Mentve.') };
+  return { ok: t('Saved.') };
 }
 
 export async function deleteRank(_previous: Result, form: FormData): Promise<Result> {
@@ -203,7 +203,7 @@ export async function deleteRank(_previous: Result, form: FormData): Promise<Res
     await query('DELETE FROM ranks WHERE id = $1 AND NOT admin', [idOf(form)]);
   } catch (error) {
     if (isForeignKey(error)) {
-      return { error: t('Ez a rang használatban van. Előbb adj más rangot a felhasználóinak, és vond vissza a meghívóit.') };
+      return { error: t('This rank is in use. First give its users another rank and revoke its invites.') };
     }
     throw error;
   }
@@ -211,7 +211,7 @@ export async function deleteRank(_previous: Result, form: FormData): Promise<Res
   return {};
 }
 
-// --- Meghívók ------------------------------------------------------------------
+// --- Invites -------------------------------------------------------------------
 
 export type NewInvite = { code: string; link: string };
 
@@ -221,9 +221,9 @@ export async function createInvite(_previous: Result<NewInvite>, form: FormData)
   const note = text(form, 'note');
   const uses = whole(text(form, 'uses'), 1, MAX_USES);
   const days = whole(text(form, 'days'), 1, MAX_DAYS);
-  if (note.length > 100) return { error: t('A megjegyzés legfeljebb 100 karakter lehet.') };
-  if (!uses) return { error: t('Egy kód 1–{max} emberhez adható.', { max: MAX_USES }) };
-  if (!days) return { error: t('Egy kód 1–{max} napig lehet érvényes.', { max: MAX_DAYS }) };
+  if (note.length > 100) return { error: t('A note can be at most 100 characters.') };
+  if (!uses) return { error: t('A code can be for 1–{max} people.', { max: MAX_USES }) };
+  if (!days) return { error: t('A code can be valid for 1–{max} days.', { max: MAX_DAYS }) };
 
   const code = newInviteCode();
   try {
@@ -233,7 +233,7 @@ export async function createInvite(_previous: Result<NewInvite>, form: FormData)
       [hashToken(code), note, idOf(form, 'rank') ?? 0, uses, days],
     );
   } catch (error) {
-    if (isForeignKey(error)) return { error: t('Ez a rang már nem létezik. Töltsd újra az oldalt.') };
+    if (isForeignKey(error)) return { error: t('This rank no longer exists. Reload the page.') };
     throw error;
   }
   refresh();
@@ -247,18 +247,18 @@ export async function revokeInvite(_previous: Result, form: FormData): Promise<R
   return {};
 }
 
-// --- Beállítások ---------------------------------------------------------------
+// --- Settings ------------------------------------------------------------------
 
 export async function saveSiteUrl(_previous: Result, form: FormData): Promise<Result> {
   await requireAdmin();
   const t = await getT();
   const url = URL.parse(text(form, 'url'));
   if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-    return { error: t('Teljes cím kell, például https://otthon.pelda.hu') };
+    return { error: t('Enter a full address, for example https://home.example.com') };
   }
   await setSiteUrl(url.origin);
   refresh();
-  return { ok: t('Mentve.') };
+  return { ok: t('Saved.') };
 }
 
 export async function saveMailSettings(_previous: Result, form: FormData): Promise<Result> {
@@ -268,34 +268,34 @@ export async function saveMailSettings(_previous: Result, form: FormData): Promi
   const port = whole(text(form, 'port'), 1, 65535);
   const user = text(form, 'user');
   const from = cleanEmail(text(form, 'from'));
-  // A jelszó elején vagy végén a szóköz is számíthat, ezért nem vágjuk le.
+  // A space at the start or end of the password may matter, so it is kept.
   const password = form.get('password');
-  if (!/^[a-z0-9.-]{1,253}$/i.test(host)) return { error: t('Ez nem érvényes kiszolgálónév.') };
-  if (!port) return { error: t('A port 1 és 65535 közötti szám.') };
-  if (!from) return { error: t('A feladó nem érvényes e-mail-cím.') };
+  if (!/^[a-z0-9.-]{1,253}$/i.test(host)) return { error: t('This is not a valid server name.') };
+  if (!port) return { error: t('The port is a number between 1 and 65535.') };
+  if (!from) return { error: t('The sender is not a valid email address.') };
   if (user.length > 200 || typeof password !== 'string' || password.length > 500) {
-    return { error: t('Túl hosszú a felhasználónév vagy a jelszó.') };
+    return { error: t('The username or password is too long.') };
   }
   const previous = await mailSettings();
-  // Más kiszolgálónak ne küldjük el a korábbihoz tartozó jelszót.
+  // Do not send the previous server's password to another server.
   if (user && !password && (!previous?.sealedPassword || previous.host !== host || previous.user !== user)) {
-    return { error: t('Új kiszolgálóhoz vagy felhasználóhoz a jelszót is add meg.') };
+    return { error: t('Enter the password too when you change the server or the username.') };
   }
   await saveMail({ host, port, user, from }, password);
   refresh();
-  return { ok: t('Mentve. Küldj egy próbalevelet, hogy biztosan működik-e.') };
+  return { ok: t('Saved. Send a test email to make sure it works.') };
 }
 
 export async function sendTestMail(_previous: Result): Promise<Result> {
   const admin = await requireAdmin();
   const t = await getT();
-  if (!admin.email) return { error: t('Előbb add meg a saját e-mail-címedet a Fiókom oldalon.') };
+  if (!admin.email) return { error: t('First set your own email address on the My account page.') };
   try {
-    await sendMail(admin.email, t('Home Server próbalevél'), t('Működik az e-mail-küldés.'));
+    await sendMail(admin.email, t('Home Server test email'), t('Sending email works.'));
   } catch (error) {
-    return { error: t('A levél nem ment el: {reason}', { reason: (error as Error).message }) };
+    return { error: t('The email was not sent: {reason}', { reason: (error as Error).message }) };
   }
-  return { ok: t('Elküldve ide: {email}', { email: admin.email }) };
+  return { ok: t('Sent to: {email}', { email: admin.email }) };
 }
 
 export async function removeMailSettings(_previous: Result): Promise<Result> {

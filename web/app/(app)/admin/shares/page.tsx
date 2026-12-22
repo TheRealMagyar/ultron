@@ -10,7 +10,7 @@ export default async function Page() {
   const admin = await requireAdmin();
   const t = await getT();
   const shares = await listShares();
-  // Ha a torrent kliens nem fut, a megosztás attól még visszavonható.
+  // A share can be revoked even when the torrent client is not running.
   const torrents = shares.some((share) => share.kind === 'torrent')
     ? await listTorrents({ rank: admin.rank, files: [], torrents: [] }).catch(() => [])
     : [];
@@ -18,13 +18,13 @@ export default async function Page() {
 
   return (
     <section className="page">
-      <header className="page-head"><h1>{t('Megosztások')}</h1></header>
-      <p className="hint">{t('Új megosztást a Fájlok és a Torrentek oldalon, a megosztás gombbal adhatsz.')}</p>
-      {shares.length === 0 ? <p className="empty">{t('Még semmi sincs megosztva.')}</p> : (
+      <header className="page-head"><h1>{t('Shares')}</h1></header>
+      <p className="hint">{t('To share something, use the share button on the Files and Torrents pages.')}</p>
+      {shares.length === 0 ? <p className="empty">{t('Nothing is shared yet.')}</p> : (
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>{t('Mi')}</th><th>{t('Kinek')}</th><th>{t('Mit tehet')}</th><th /></tr>
+              <tr><th>{t('What')}</th><th>{t('Who')}</th><th>{t('Can do')}</th><th /></tr>
             </thead>
             <tbody>
               {shares.map((share) => (
@@ -36,14 +36,14 @@ export default async function Page() {
                   <td><Icon name={share.subjectKind} /> {share.subject}</td>
                   <td>
                     {[
-                      t('Látja'),
-                      share.download && t('Letöltés'),
-                      share.upload && t('Feltöltés'),
-                      share.delete && t('Törlés'),
+                      t('Can see'),
+                      share.download && t('Download'),
+                      share.upload && t('Upload'),
+                      share.delete && t('Delete'),
                     ].filter(Boolean).join(', ')}
                   </td>
                   <td>
-                    <ActionForm action={removeShare} submit={t('Visszavonás')} tone="danger" className="row-actions">
+                    <ActionForm action={removeShare} submit={t('Revoke')} tone="danger" className="row-actions">
                       <input type="hidden" name="id" value={share.id} />
                     </ActionForm>
                   </td>

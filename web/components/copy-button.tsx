@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Icon } from './icon';
 import { useT } from './language';
 
-// A vágólap API-ja csak HTTPS-en él, az otthoni hálózaton viszont HTTP van.
+// The clipboard API works only over HTTPS, while the home network uses HTTP.
 function copyOldWay(text: string) {
   const area = document.createElement('textarea');
   area.value = text;
@@ -29,7 +29,7 @@ export function CopyButton({ text }: { text: string }) {
   }
   return (
     <button type="button" className="btn tiny" onClick={copy}>
-      <Icon name={copied ? 'check' : 'copy'} />{t(copied ? 'Másolva' : 'Másolás')}
+      <Icon name={copied ? 'check' : 'copy'} />{t(copied ? 'Copied' : 'Copy')}
     </button>
   );
 }

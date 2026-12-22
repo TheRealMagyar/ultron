@@ -9,7 +9,7 @@ import { accessOf, requireUser } from '@/lib/session';
 import { listTorrents, torrentsInstalled, TorrentsUnavailable } from '@/lib/torrents';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT())('Torrentek') };
+  return { title: (await getT())('Torrents') };
 }
 
 export default async function TorrentsPage() {
@@ -26,14 +26,14 @@ export default async function TorrentsPage() {
 
   return (
     <div className="page">
-      <header className="page-head"><h1>{t('Torrentek')}</h1></header>
-      {!torrents && <p className="empty">{t('A torrent kliens most nem érhető el. Próbáld újra később.')}</p>}
+      <header className="page-head"><h1>{t('Torrents')}</h1></header>
+      {!torrents && <p className="empty">{t('The torrent client is not available right now. Try again later.')}</p>}
       {torrents?.length === 0 && (
         <p className="empty">
-          {!access.rank.admin && t('Még nem osztottak meg veled torrentet.')}
+          {!access.rank.admin && t('No torrents have been shared with you yet.')}
           {access.rank.admin && (torrentsInstalled()
-            ? t('Még nincs torrent. Az asztali alkalmazás Torrentek oldalán adhatsz hozzá.')
-            : t('A torrent kliens nincs telepítve a szerveren.'))}
+            ? t('No torrents yet. You can add one on the Torrents page of the desktop app.')
+            : t('The torrent client is not installed on the server.'))}
         </p>
       )}
       {torrents && torrents.length > 0 && (
@@ -42,7 +42,7 @@ export default async function TorrentsPage() {
             <li className="row" key={torrent.hash}>
               <Link className="row-main" href={torrentLink(torrent.hash)}><Icon name="torrent" /><span>{torrent.name}</span></Link>
               <small className="meta">{formatSize(torrent.size, language)}</small>
-              {torrent.progress < 1 && <span className="badge">{t('Letöltés alatt: {percent}', { percent: percent(torrent.progress) })}</span>}
+              {torrent.progress < 1 && <span className="badge">{t('Downloading: {percent}', { percent: percent(torrent.progress) })}</span>}
               <div className="row-actions">
                 {access.rank.admin && <ShareButton target={{ kind: 'torrent', hash: torrent.hash }} title={torrent.name} />}
               </div>

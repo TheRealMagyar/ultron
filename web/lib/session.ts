@@ -19,7 +19,7 @@ export async function startSession(userId: number) {
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    // Domain mögött a proxy jelzi a HTTPS-t. Az otthoni hálózaton IP-címmel egyelőre HTTP van.
+    // Behind a domain the proxy reports HTTPS. On the home network, by IP address, it is still HTTP.
     secure: (await headers()).get('x-forwarded-proto') === 'https',
     path: '/',
     maxAge: DAYS * 24 * 3600,
@@ -33,7 +33,7 @@ export async function endSession() {
   store.delete(COOKIE);
 }
 
-/** A jelszó megváltozott: minden más bejelentkezés és függő jelszólink érvénytelen. */
+/** The password has changed: every other session and pending password link becomes invalid. */
 export async function endOtherSessions(userId: number) {
   const token = (await cookies()).get(COOKIE)?.value ?? '';
   await query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, hashToken(token)]);

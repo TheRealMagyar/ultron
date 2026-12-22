@@ -7,8 +7,8 @@ import { revokeInvite } from '../actions';
 import { InviteForm } from './invite-form';
 
 function stateOf(invite: InviteRow) {
-  if (invite.uses >= invite.maxUses) return 'Felhasználva';
-  return invite.expired ? 'Lejárt' : 'Él';
+  if (invite.uses >= invite.maxUses) return 'Used up';
+  return invite.expired ? 'Expired' : 'Active';
 }
 
 export default async function Page() {
@@ -19,18 +19,18 @@ export default async function Page() {
 
   return (
     <section className="page">
-      <header className="page-head"><h1>{t('Meghívók')}</h1></header>
+      <header className="page-head"><h1>{t('Invites')}</h1></header>
       <article className="card">
-        <h2>{t('Új meghívó')}</h2>
+        <h2>{t('New invite')}</h2>
         <InviteForm ranks={ranks.map(({ id, name, admin }) => ({ id, name, admin }))} />
       </article>
-      {invites.length === 0 ? <p className="empty">{t('Még nincs meghívó.')}</p> : (
+      {invites.length === 0 ? <p className="empty">{t('No invites yet.')}</p> : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>{t('Megjegyzés')}</th><th>{t('Rang')}</th><th>{t('Felhasználás')}</th>
-                <th>{t('Lejárat')}</th><th>{t('Állapot')}</th><th />
+                <th>{t('Note')}</th><th>{t('Rank')}</th><th>{t('Used')}</th>
+                <th>{t('Expires')}</th><th>{t('State')}</th><th />
               </tr>
             </thead>
             <tbody>
@@ -46,8 +46,8 @@ export default async function Page() {
                     <td>
                       <ActionForm
                         action={revokeInvite}
-                        submit={state === 'Él' ? t('Visszavonás') : t('Törlés a listából')}
-                        tone={state === 'Él' ? 'danger' : 'plain'}
+                        submit={state === 'Active' ? t('Revoke') : t('Remove from list')}
+                        tone={state === 'Active' ? 'danger' : 'plain'}
                         className="row-actions"
                       >
                         <input type="hidden" name="id" value={invite.id} />

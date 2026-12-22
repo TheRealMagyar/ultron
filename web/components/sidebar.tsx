@@ -7,17 +7,17 @@ import { useT } from './language';
 type Tab = { href: string; icon: IconName; label: string };
 
 const TABS: Tab[] = [
-  { href: '/files', icon: 'folder', label: 'Fájlok' },
-  { href: '/torrents', icon: 'torrent', label: 'Torrentek' },
-  { href: '/account', icon: 'user', label: 'Fiókom' },
+  { href: '/files', icon: 'folder', label: 'Files' },
+  { href: '/torrents', icon: 'torrent', label: 'Torrents' },
+  { href: '/account', icon: 'user', label: 'My account' },
 ];
 
 const ADMIN_TABS: Tab[] = [
-  { href: '/admin/shares', icon: 'share', label: 'Megosztások' },
-  { href: '/admin/users', icon: 'user', label: 'Felhasználók' },
-  { href: '/admin/ranks', icon: 'rank', label: 'Rangok' },
-  { href: '/admin/invites', icon: 'key', label: 'Meghívók' },
-  { href: '/admin/settings', icon: 'settings', label: 'Beállítások' },
+  { href: '/admin/shares', icon: 'share', label: 'Shares' },
+  { href: '/admin/users', icon: 'user', label: 'Users' },
+  { href: '/admin/ranks', icon: 'rank', label: 'Ranks' },
+  { href: '/admin/invites', icon: 'key', label: 'Invites' },
+  { href: '/admin/settings', icon: 'settings', label: 'Settings' },
 ];
 
 export function Sidebar({ admin }: { admin: boolean }) {
@@ -34,9 +34,9 @@ export function Sidebar({ admin }: { admin: boolean }) {
   return (
     <aside className="sidebar">
       <div className="brand"><img src="/logo.svg" alt="" width={34} height={34} /><strong>Home Server</strong></div>
-      <nav className="main-nav" aria-label={t('Fő menü')}>
+      <nav className="main-nav" aria-label={t('Main menu')}>
         {TABS.map(link)}
-        {admin && <><h2>{t('Kezelés')}</h2>{ADMIN_TABS.map(link)}</>}
+        {admin && <><h2>{t('Manage')}</h2>{ADMIN_TABS.map(link)}</>}
       </nav>
     </aside>
   );

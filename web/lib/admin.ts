@@ -9,7 +9,7 @@ export type ShareTarget =
 
 export type SubjectKind = 'rank' | 'user';
 export type ShareRow = Rights & { kind: SubjectKind; id: number; see: boolean };
-/** allowed: amit a rang enged, inherited: ami máshonnan (szülőmappából vagy a rangtól) már megvan. */
+/** allowed: what the rank permits, inherited: what already comes from elsewhere (a parent folder or the rank). */
 export type ShareSubject = ShareRow & { name: string; allowed: Rights & { see: boolean }; inherited: Rights & { see: boolean } };
 
 export type RankRow = Rank & { users: number; invites: number };
@@ -51,10 +51,10 @@ export const listShares = () => query<SharedItem>(
    ORDER BY s.kind, s.bucket, s.path, "subjectKind", subject`,
 );
 
-/** Olyan módosítás, amely után is maradnia kell legalább egy működő adminnak. */
+/** A change after which at least one active admin has to remain. */
 export function changeAdmins(work: (client: PoolClient) => Promise<unknown>): Promise<void> {
   return transaction(async (client) => {
-    // Két egyszerre érkező módosítás egymás után fusson le, különben mindkettő a másik adminra számítana.
+    // Two simultaneous changes must run one after the other, or each would count on the other admin.
     await client.query('SELECT id FROM ranks WHERE admin FOR UPDATE');
     await work(client);
     const { rowCount } = await client.query(
@@ -72,7 +72,7 @@ type StoredShare = Rights & { path: string; rankId: number | null; userId: numbe
 
 export async function sharesOf(target: ShareTarget): Promise<ShareSubject[]> {
   const place = placeOf(target);
-  // Az erre a helyre szóló megosztás, és minden olyan mappáé, amelyik tartalmazza.
+  // The share for this place, and for every folder that contains it.
   const shares = await query<StoredShare>(
     `SELECT path, rank_id AS "rankId", user_id AS "userId", download, upload, delete FROM shares
      WHERE kind = $1 AND bucket = $2
@@ -108,7 +108,7 @@ export async function sharesOf(target: ShareTarget): Promise<ShareSubject[]> {
   ];
 }
 
-/** Lecseréli a hely összes megosztását a megadottakra. */
+/** Replaces all shares of the place with the given ones. */
 export async function replaceShares(target: ShareTarget, rows: ShareRow[]) {
   const place = placeOf(target);
   const isFolder = target.kind === 'file' && (target.path === '' || target.path.endsWith('/'));

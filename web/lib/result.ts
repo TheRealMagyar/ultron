@@ -1,4 +1,4 @@
-// A szerverműveletek egységes válasza, már lefordított szöveggel.
+// The common reply of the server actions, with the text already translated.
 export type Result<Data = unknown> = { ok?: string; error?: string; data?: Data };
 export type FormAction<Data = unknown> = (previous: Result<Data>, form: FormData) => Promise<Result<Data>>;
 

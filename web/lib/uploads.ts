@@ -6,15 +6,15 @@ import { numberedPath } from './access';
 import { client, stat } from './files';
 import { PART_SIZE } from './links';
 
-// A böngésző darabokban küldi a fájlt: a Cloudflare 100 MB-nál nagyobb kérést nem enged át,
-// és így egy megszakadt darabot elég újraküldeni. A darabokat a MinIO rakja össze.
+// The browser sends a file in parts: Cloudflare refuses requests over 100 MB,
+// and this way only an interrupted part has to be sent again. MinIO assembles the parts.
 
-// Ennyi helynek mindig maradnia kell, hogy az adatbázis és a rendszer ne álljon le.
+// This much space must always stay free, so that the database and the system keep running.
 const KEEP_FREE = 5 * 1024 ** 3;
-// Minden érkező darab a memóriában van, ezért kevés feltöltés mehet egyszerre.
+// Every arriving part is held in memory, so only a few uploads may run at once.
 const MAX_UPLOADS = 6;
 const MAX_UPLOADS_PER_USER = 2;
-// Aki bezárta a lapot, ne foglalja a helyet.
+// Someone who closed the page must not keep a slot.
 const IDLE_MS = 2 * 60_000;
 
 type Upload = {
@@ -39,14 +39,14 @@ const uploads = store.homeServerUploads ??= new Map<string, Upload>();
 const partsOf = (size: number) => Math.max(1, Math.ceil(size / PART_SIZE));
 const partLength = (size: number, part: number) => Math.min(PART_SIZE, size - (part - 1) * PART_SIZE);
 
-/** A futó feltöltések hátralévő részét is levonja, különben együtt túltölthetnék a lemezt. */
+/** Also subtracts what the running uploads still need, or together they could overfill the disk. */
 async function hasSpace(): Promise<boolean> {
   const { bavail, bsize } = await statfs('/');
   const expected = [...uploads.values()].reduce((sum, { size, etags }) => sum + size - etags.size * PART_SIZE, 0);
   return bavail * bsize - expected >= KEEP_FREE;
 }
 
-/** Megkezdi a feltöltést. Meglévő fájlt sosem ír felül: ilyenkor sorszámozott nevet ad. */
+/** Starts an upload. It never overwrites an existing file: a taken name gets a number. */
 export async function begin(userId: number, bucket: string, wanted: string, size: number) {
   for (const [id, upload] of uploads) {
     if (!upload.busy && Date.now() - upload.lastUsed > IDLE_MS) await cancel(upload.userId, id);
@@ -85,7 +85,7 @@ function find(userId: number, id: string): Upload {
   return upload;
 }
 
-/** Hol tart a feltöltés, a jog újbóli ellenőrzéséhez. */
+/** Where the upload goes, for checking the right again. */
 export function placeOf(userId: number, id: string) {
   const { bucket, path } = find(userId, id);
   return { bucket, path };
@@ -103,7 +103,7 @@ async function receive(body: ReadableStream<Uint8Array> | null, length: number):
   return Buffer.concat(chunks);
 }
 
-/** Egy feltöltésnek egyszerre csak egy darabja jöhet. Egy darab újra is küldhető. */
+/** An upload can receive one part at a time. A part can be sent again. */
 async function exclusively<Value>(upload: Upload, work: () => Promise<Value>): Promise<Value> {
   if (upload.busy) throw new TooMany();
   upload.busy = true;
@@ -147,6 +147,6 @@ export async function finish(userId: number, id: string): Promise<string> {
 export async function cancel(userId: number, id: string) {
   const upload = find(userId, id);
   uploads.delete(id);
-  // Ha ez nem sikerül, a MinIO egy nap után magától törli a félbemaradt darabokat.
+  // If this fails, MinIO deletes unfinished parts by itself after a day.
   await client().abortMultipartUpload(upload.bucket, upload.path, upload.multipartId).catch(() => {});
 }

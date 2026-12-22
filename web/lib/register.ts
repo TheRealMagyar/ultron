@@ -9,7 +9,7 @@ const isAdminKey = (code: string) => env.adminKey !== null && sameText(cleanCode
 
 const USABLE = 'code_hash = $1 AND uses < max_uses AND expires_at > now()';
 
-/** Csak érvényes kóddal számolunk jelszót, mert az a Pi-n drága. */
+/** The password is hashed only for a valid code, because hashing is expensive on the Pi. */
 async function looksUsable(code: string) {
   if (isAdminKey(code)) return true;
   return (await query(`SELECT FROM invites WHERE ${USABLE}`, [hashToken(cleanCode(code))])).length > 0;
@@ -21,7 +21,7 @@ export async function register(code: string, username: string, password: string,
   return transaction(async (client) => {
     let rankId: number | undefined;
     if (isAdminKey(code)) {
-      // A zárolás miatt két egyszerre érkező kérésből is csak az egyik lehet admin.
+      // The lock makes sure that only one of two simultaneous requests can become admin.
       const { rows: [rank] } = await client.query<{ id: number }>('SELECT id FROM ranks WHERE admin ORDER BY id LIMIT 1 FOR UPDATE');
       const { rowCount } = await client.query('SELECT FROM users u JOIN ranks r ON r.id = u.rank_id WHERE r.admin LIMIT 1');
       if (!rowCount) rankId = rank?.id;

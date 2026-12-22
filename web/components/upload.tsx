@@ -11,10 +11,10 @@ type Reply = { status: number; id?: string; path?: string; error?: string };
 
 const ATTEMPTS = 4;
 const ERRORS: Record<string, string> = {
-  name: 'Ez a fájlnév nem használható.',
-  space: 'Nincs elég szabad hely a szerveren.',
-  busy: 'Most túl sok feltöltés fut egyszerre. Próbáld újra később.',
-  interrupted: 'A feltöltés megszakadt.',
+  name: 'This file name cannot be used.',
+  space: 'There is not enough free space on the server.',
+  busy: 'Too many uploads are running right now. Try again later.',
+  interrupted: 'The upload was interrupted.',
 };
 
 export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
@@ -32,13 +32,13 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
 
   const change = (id: number, values: Partial<Item>) => setItems((list) => list.map((item) => (item.id === id ? { ...item, ...values } : item)));
 
-  // A keepalive miatt a lap bezárásakor is elmegy, így a szerveren nem marad félbehagyott feltöltés.
+  // Because of keepalive this is sent even while the page closes, so no unfinished upload stays on the server.
   function abandon() {
     if (current.current) void fetch(uploadLink({ id: current.current }), { method: 'DELETE', keepalive: true }).catch(() => {});
     current.current = '';
   }
 
-  // fetch helyett XHR, mert csak ez jelzi, mennyi ment már fel.
+  // XHR instead of fetch, because only XHR reports how much has been sent.
   const call = (method: string, values: Record<string, string>, body?: Blob, onSent?: (sent: number) => void) => (
     new Promise<Reply>((resolve) => {
       const xhr = new XMLHttpRequest();
@@ -49,7 +49,7 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
         try {
           reply = JSON.parse(xhr.responseText);
         } catch {
-          // A hibaoldal nem JSON.
+          // An error page is not JSON.
         }
         resolve({ ...reply, status: xhr.status });
       };
@@ -58,7 +58,7 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
     })
   );
 
-  // Hálózati vagy szerverhibánál a darab újra próbálható, elutasításnál nincs értelme.
+  // After a network or server error the part can be retried; after a refusal there is no point.
   async function sendPart(id: string, part: number, item: Item): Promise<Reply> {
     const start = (part - 1) * PART_SIZE;
     const body = item.file.slice(start, start + PART_SIZE);
@@ -74,9 +74,9 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
   async function send(item: Item): Promise<Partial<Item>> {
     stopped.current = false;
     const failed = (reply: Reply): Partial<Item> => {
-      if (stopped.current) return { state: 'failed', note: t('Megszakítva.') };
-      if (reply.status === 0) return { state: 'failed', note: t('Megszakadt a kapcsolat a szerverrel.') };
-      const text = reply.status === 404 ? 'Ide nem tölthetsz fel.' : ERRORS[reply.error ?? ''] ?? 'A feltöltés nem sikerült.';
+      if (stopped.current) return { state: 'failed', note: t('Cancelled.') };
+      if (reply.status === 0) return { state: 'failed', note: t('The connection to the server was lost.') };
+      const text = reply.status === 404 ? 'You may not upload here.' : ERRORS[reply.error ?? ''] ?? 'The upload failed.';
       return { state: 'failed', note: t(text) };
     };
 
@@ -98,7 +98,7 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
     current.current = '';
     const saved = reply.path.slice(folder.length);
     const renamed = saved !== item.file.name.normalize('NFC');
-    return { state: 'done', sent: item.file.size, note: renamed ? t('Már volt ilyen nevű, ezért ez lett a neve: {name}', { name: saved }) : t('Kész') };
+    return { state: 'done', sent: item.file.size, note: renamed ? t('That name was taken, so it was saved as: {name}', { name: saved }) : t('Done') };
   }
 
   async function add(files: File[]) {
@@ -131,7 +131,7 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
   function drop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
-    // A böngésző az áthúzott mappát is fájlként adja át, de tartalma nincs.
+    // The browser also passes a dropped folder as a file, but it has no content.
     const files = [...event.dataTransfer.items]
       .filter((item) => item.kind === 'file' && !item.webkitGetAsEntry()?.isDirectory)
       .map((item) => item.getAsFile())
@@ -147,8 +147,8 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
       onDrop={drop}
     >
       <div className="toolbar">
-        <button type="button" className="btn primary" onClick={() => input.current?.click()}><Icon name="upload" />{t('Feltöltés')}</button>
-        <span className="hint">{t('Ide is húzhatod a fájlokat.')}</span>
+        <button type="button" className="btn primary" onClick={() => input.current?.click()}><Icon name="upload" />{t('Upload')}</button>
+        <span className="hint">{t('You can also drop files here.')}</span>
         <input
           ref={input}
           type="file"
@@ -168,11 +168,11 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
               {item.state === 'sending' && (
                 <progress className="progress" value={item.sent} max={item.file.size || 1} aria-label={item.file.name} />
               )}
-              {item.state === 'waiting' && <small className="meta">{t('Várakozik')}</small>}
+              {item.state === 'waiting' && <small className="meta">{t('Waiting')}</small>}
               {item.note && <small className={item.state === 'failed' ? 'message error' : 'meta'} role="status">{item.note}</small>}
               <div className="row-actions">
                 {item.state !== 'done' && (
-                  <button type="button" className="btn icon-only ghost" title={t('Mégse')} aria-label={t('Mégse')} onClick={() => cancel(item)}>
+                  <button type="button" className="btn icon-only ghost" title={t('Cancel')} aria-label={t('Cancel')} onClick={() => cancel(item)}>
                     <Icon name="close" />
                   </button>
                 )}

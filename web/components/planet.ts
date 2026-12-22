@@ -1,4 +1,4 @@
-// A háttér bolygója, az asztali alkalmazás src/planet.js fájljából. A felszíne valódi műholdkép.
+// The planet in the background, from the desktop app's src/planet.js. Its surface is a real satellite image.
 const PLANETS = {
   earth: { map: 'earth', clouds: 'clouds', air: [0.36, 0.68, 1], pole: 2.05, start: 0.35, gain: 1.15 },
   mars: { map: 'mars', clouds: null, air: [1, 0.56, 0.34], pole: 2.5, start: 0.72, gain: 0.95 },
@@ -30,7 +30,7 @@ const vec3 LIGHT = normalize(vec3(-0.5, 0.72, 0.48));
 
 vec3 surface(sampler2D image, float longitude, float latitude, float offset) {
   vec2 uv = vec2(longitude / (2.0 * PI) + 0.5 + offset, 0.5 - latitude / PI);
-  // A 180. hosszúsági kör ugrása különben csíkot hagyna a képen.
+  // Otherwise the jump at the 180th meridian would leave a line in the picture.
   vec2 dx = dFdx(uv);
   vec2 dy = dFdy(uv);
   dx.x -= round(dx.x);
@@ -61,7 +61,7 @@ void main() {
   color = vec4(mix(air * halo, body, inside), max(inside, halo));
 }`;
 
-// Telefonon a kisebb kép is éles, és töredéke a letöltendő adat.
+// The smaller picture is still sharp on a phone, at a fraction of the download.
 const SMALL_SCREEN = 800;
 
 async function loadImage(image: string) {
@@ -95,7 +95,7 @@ function createTexture(gl: WebGL2RenderingContext, unit: number, image: ImageBit
   if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 }
 
-/** A gömb, vagy null, ha a böngésző nem tudja kirajzolni. */
+/** The globe, or null if the browser cannot draw it. */
 export async function createGlobe(canvas: HTMLCanvasElement, name: PlanetName): Promise<Globe | null> {
   const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
   const program = gl && createProgram(gl);

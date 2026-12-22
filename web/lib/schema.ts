@@ -1,4 +1,4 @@
-// Minden induláskor lefut, ezért csak azt hozza létre, ami hiányzik.
+// Runs on every start, so it only creates what is missing.
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS ranks (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS resets (
   expires_at timestamptz NOT NULL
 );
 
--- Fájlnál a bucket és a path a hely, torrentnél a bucket üres, a path pedig a torrent azonosítója.
+-- For a file, bucket and path give the place. For a torrent, bucket is empty and path is the torrent's id.
 CREATE TABLE IF NOT EXISTS shares (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   kind text NOT NULL CHECK (kind IN ('file', 'torrent')),
@@ -75,7 +75,7 @@ SELECT * FROM (VALUES
   ('Downloader', false, true, false, false, true)
 ) AS initial WHERE NOT EXISTS (SELECT FROM ranks);
 
--- Az első változat magyar rangnevei egyszer kapnak angol nevet. Utána az admin bárhogy átnevezheti őket.
+-- The Hungarian rank names of the first version are renamed to English once. After that the admin can rename them freely.
 DO $$ BEGIN
   INSERT INTO settings VALUES ('english-ranks', 'true') ON CONFLICT DO NOTHING;
   IF FOUND THEN

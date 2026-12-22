@@ -12,7 +12,7 @@ type Source = {
   open: (start: number, length: number) => Promise<Readable> | Readable;
 };
 
-/** Ami nincs, és amihez nincs joga, ugyanezt a választ kapja, így nem derül ki, mi létezik. */
+/** Missing and forbidden items get this same reply, so it does not reveal what exists. */
 export const notFound = () => new Response('File not found.', {
   status: 404,
   headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
@@ -31,7 +31,7 @@ export async function serve(request: Request, { name, size, etag, modified, open
   const headers = new Headers({
     'Content-Type': viewType ?? (mime.lookup(name) || 'application/octet-stream'),
     'Content-Disposition': disposition(viewType ? 'inline' : 'attachment', name),
-    // A feltöltött fájl idegentől is jöhet, ezért sosem futhat benne kód az oldal nevében.
+    // An uploaded file may come from a stranger, so code in it must never run in the name of the site.
     'Content-Security-Policy': "sandbox; default-src 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-cache, no-transform',
@@ -40,7 +40,7 @@ export async function serve(request: Request, { name, size, etag, modified, open
     ETag: tag,
   });
 
-  // Ha a fájl közben megváltozott, a folytatás hibás fájlt adna, ezért ilyenkor elölről küldjük.
+  // If the file has changed, resuming would give a broken file, so it is sent from the start.
   const resumable = [null, tag].includes(request.headers.get('if-range'));
   const range = resumable ? parseRange(request.headers.get('range'), size) : null;
   if (range === 'invalid') {

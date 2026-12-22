@@ -10,18 +10,18 @@ import { accessOf, requireUser } from '@/lib/session';
 export async function deleteFile(bucket: string, path: string): Promise<Result> {
   const user = await requireUser();
   const t = await getT();
-  const missing = { error: t('Ez a fájl már nincs meg, vagy nem törölheted.') };
-  // A paraméterek a böngészőből jönnek, a típusuk sem biztos.
+  const missing = { error: t('This file no longer exists, or you may not delete it.') };
+  // The parameters come from the browser, so even their types are not certain.
   if (typeof bucket !== 'string' || typeof path !== 'string' || !bucket || !path || path.endsWith('/')) return missing;
   if (!rightsFor(await accessOf(user), bucket, path).delete) return missing;
   try {
     if (!await stat(bucket, path)) return missing;
     await remove(bucket, path);
   } catch (error) {
-    console.error('Törlés:', (error as Error).message);
-    return { error: t('A törlés nem sikerült.') };
+    console.error('Delete:', (error as Error).message);
+    return { error: t('The file could not be deleted.') };
   }
-  // Ha később azonos nevű fájl kerül ide, az ne legyen magától megosztva.
+  // A file that later gets the same name must not be shared automatically.
   await query("DELETE FROM shares WHERE kind = 'file' AND bucket = $1 AND path = $2", [bucket, path]);
   revalidatePath('/files');
   return {};

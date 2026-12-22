@@ -1,41 +1,44 @@
-# Home Server – webes kezelőfelület
+# Home Server website
 
-Weboldal az otthoni szerverhez. Regisztrálni csak meghívókóddal lehet. Az admin dönti el, hogy ki melyik tárolót, mappát, fájlt és torrentet látja, és mit tehet velük.
+A website for the home server. People can register only with an invite code. The admin decides which buckets, folders, files and torrents each person sees, and what they may do with them.
 
-Next.js és TypeScript. A felhasználók a meglévő PostgreSQL-ben, külön adatbázisban (`home_server_web`) vannak, a fájlok a MinIO-ban.
+Built with Next.js and TypeScript. The users are in the existing PostgreSQL, in a separate database (`home_server_web`), and the files are in MinIO.
 
-## Telepítés a Pi-re
+## Installing on the Pi
 
-Előbb a `home-server-atjaro` kell. A saját gépeden:
+`home-server-atjaro` (the gateway) has to be installed first. On your own computer:
 
 ```powershell
 cd web
 npm install
-npm run csomag        # dist/home-server-web.tgz
+npm run package       # dist/home-server-web.tgz
 cd ..
-scp dist/home-server-web.tgz pi/home-server-web.py FELHASZNALO@SZERVER-IP:
-ssh -t FELHASZNALO@SZERVER-IP "sudo python3 home-server-web.py telepites"
-ssh -t FELHASZNALO@SZERVER-IP "sudo home-server-web admin-kulcs"
+scp dist/home-server-web.tgz pi/home-server-web.py USER@SERVER-IP:
+ssh -t USER@SERVER-IP "sudo python3 home-server-web.py install"
 ```
 
-Az utolsó parancs kiírja a címet és a kulcsot, amellyel az első admin regisztrál. A kulcsot ne küldd el senkinek. Frissítés ugyanígy: ha az új változat nem indul el, az előző áll vissza.
+You can create the admin account in the desktop app: **Settings → Website admin account**. Without the app, `sudo home-server-web admin-key` prints the address and the key for registering the first admin. Do not send the key to anyone.
 
-| Parancs a szerveren | Mit csinál? |
+Update the same way: if the new version does not start, the previous one is put back.
+
+| Command on the server | What it does |
 | --- | --- |
-| `sudo home-server-web admin-kulcs` | Az első admin kulcsa, amíg nincs admin. |
-| `sudo home-server-web jelszo NÉV` | Egy óráig érvényes, egyszer használható link új jelszóhoz. |
-| `sudo home-server-web eltavolitas` | Leállítja az oldalt. A felhasználók és a jogok megmaradnak. |
+| `sudo home-server-web admin-key` | The key of the first admin, while there is no admin. |
+| `sudo home-server-web password NAME` | A single-use link for a new password, valid for one hour. |
+| `sudo home-server-web uninstall` | Stops the site. The users and their rights are kept. |
 
 ## Domain
 
-Az oldal most titkosítatlan HTTP-n fut, ezért **csak otthoni hálózaton használd, és ne nyiss hozzá portot a routeren**. Interneten csak HTTPS-t adó proxy mögött legyen elérhető. A proxy állítsa be az `X-Forwarded-Proto: https` fejlécet, az új címet pedig az admin beállításaiban kell megadni, mert az kerül a kiküldött linkekbe.
+The site itself speaks unencrypted HTTP, so **do not open a port for it on the router**. On the internet it may only be reachable behind a proxy that adds HTTPS, such as the Cloudflare Tunnel of `pi/home-server-domain.py`. The proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto: https`. Enter the new address in the admin settings, because the links in emails and invites use it.
 
-## Fejlesztés
+## Development
 
-A szükséges környezeti változók a `lib/env.ts` fájlban vannak, helyben egy `.env.local` fájlba írhatók (nem kerül a Gitbe).
+The required environment variables are in `lib/env.ts`. Locally you can put them in a `.env.local` file, which does not go into Git.
 
 ```powershell
 npm install
 npm run dev     # http://localhost:3000
 npm test
 ```
+
+The texts in the code are English. The Hungarian translations are in `lib/hu/`.

@@ -1,4 +1,4 @@
-// Elkészíti a weboldal telepíthető csomagját: dist/home-server-web.tgz
+// Builds the installable package of the website: dist/home-server-web.tgz
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -21,21 +21,21 @@ mkdirSync(DIST, { recursive: true });
 cpSync(BUILT, TARGET, {
   recursive: true,
   dereference: true,
-  // Helyi beállítás vagy jelszó ne kerülhessen a csomagba.
+  // Local settings or passwords must not get into the package.
   filter: (source) => !path.basename(source).startsWith('.env'),
 });
 cpSync(path.join(ROOT, '.next', 'static'), path.join(TARGET, '.next', 'static'), { recursive: true });
 if (existsSync(path.join(ROOT, 'public'))) cpSync(path.join(ROOT, 'public'), path.join(TARGET, 'public'), { recursive: true });
 cpSync(path.join(ROOT, 'indit.mjs'), path.join(TARGET, 'indit.mjs'));
 
-// A csomag Windowson készül és ARM-os Linuxon fut, ezért gépfüggő fájl nem lehet benne.
+// The package is built on Windows and runs on ARM Linux, so it must not hold platform-specific files.
 const binaries = readdirSync(TARGET, { recursive: true }).filter((name) => BINARY.test(name));
 if (binaries.length) {
   rmSync(TARGET, { recursive: true, force: true });
-  throw new Error(`Gépfüggő fájl került a csomagba:\n${binaries.join('\n')}`);
+  throw new Error(`Platform-specific files got into the package:\n${binaries.join('\n')}`);
 }
 
-// Csak relatív név: a meghajtó betűjelét egyes tar változatok távoli gépnek vennék.
+// Relative names only: some versions of tar would take the drive letter for a remote host.
 run('tar', ['-czf', PACKAGE, FOLDER], DIST);
 rmSync(TARGET, { recursive: true, force: true });
-console.log(`Kész: dist/${PACKAGE} (${Math.round(statSync(path.join(DIST, PACKAGE)).size / 1024)} KB)`);
+console.log(`Done: dist/${PACKAGE} (${Math.round(statSync(path.join(DIST, PACKAGE)).size / 1024)} KB)`);

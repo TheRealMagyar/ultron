@@ -1,16 +1,16 @@
-// A kulcs mindig a magyar szöveg, mint az asztali alkalmazásban. A fordítások az en/ mappában vannak.
-import admin from './en/admin';
-import auth from './en/auth';
-import files from './en/files';
+// The key is always the English text. The Hungarian translations are in hu/.
+import admin from './hu/admin';
+import auth from './hu/auth';
+import files from './hu/files';
 
 export type Language = 'hu' | 'en';
 export type Values = Record<string, string | number>;
 export type Translate = (text: string, values?: Values) => string;
 
-const english: Record<string, string> = { ...auth, ...files, ...admin };
+const hungarian: Record<string, string> = { ...auth, ...files, ...admin };
 
 export function translator(language: Language): Translate {
-  return (text, values) => (language === 'en' ? english[text] ?? text : text)
+  return (text, values) => (language === 'hu' ? hungarian[text] ?? text : text)
     .replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match));
 }
 

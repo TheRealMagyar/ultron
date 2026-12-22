@@ -29,7 +29,7 @@ export async function listFolder(access: Access, bucket: string, folder: string)
   const entries: Entry[] = [];
   for await (const item of client().listObjectsV2(bucket, folder, false)) {
     const path: string = item.prefix ?? item.name;
-    // Az üres mappákat egy azonos nevű, üres objektum jelöli.
+    // An empty folder is marked by an empty object of the same name.
     if (path === folder || !canSee(access, bucket, path)) continue;
     entries.push({
       type: item.prefix ? 'folder' : 'file',

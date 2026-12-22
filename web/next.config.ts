@@ -4,8 +4,8 @@ const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   outputFileTracingRoot: import.meta.dirname,
-  // Nem méretezünk képet a szerveren, ezért a gépfüggő sharp kimaradhat a csomagból.
-  // A szerverműveletek űrlapok, fájl nem ezen át jön.
+  // Pictures are not resized on the server, so the platform-specific sharp can be left out of the package.
+  // Server actions are forms, files do not come through them.
   experimental: { serverActions: { bodySizeLimit: '256kb' } },
   images: { unoptimized: true },
   outputFileTracingExcludes: { '*': ['node_modules/sharp/**', 'node_modules/@img/**'] },
