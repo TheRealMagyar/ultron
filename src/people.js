@@ -101,6 +101,24 @@ i18n.add({
   'Fiók nélkül is megnézheti és letöltheti ezt a fájlt, de nem módosíthatja és nem törölheti.': 'They can view and download this file without an account, but cannot change or delete it.',
   'Link létrehozása': 'Create link',
   'Link kikapcsolása': 'Turn off link',
+  'Ennyi idő múlva jár le': 'Link expires after',
+  '1 óra': '1 hour',
+  '1 nap': '1 day',
+  '7 nap': '7 days',
+  '30 nap': '30 days',
+  'Egyéni…': 'Other…',
+  'Soha': 'Never',
+  'Mennyiség': 'Amount',
+  'Mértékegység': 'Unit',
+  'perc': 'minutes',
+  'óra': 'hours',
+  'nap': 'days',
+  'Lejárat módosítása': 'Change expiry',
+  'Lejár: {date}. Utána senki sem tudja megnyitni.': 'Expires: {date}. After that nobody can open it.',
+  'Ez a link nem jár le.': 'This link does not expire.',
+  'Ez a link már lejárt. Készíts újat.': 'This link has already expired. Create a new one.',
+  'Egy link legfeljebb 365 napig élhet, vagy lejárat nélkül.': 'A link can work for at most 365 days, or without a limit.',
+  'A lejárathoz előbb frissíteni kell a weboldalt a szerveren. Addig csak lejárat nélküli link készíthető.': 'For links that expire, first update the website on the server. Until then only links without an expiry can be created.',
   'Ehhez a fájlhoz van link, de nem ezen a gépen készült, ezért itt nem látszik. A weboldalon tudod kimásolni.': 'This file has a link, but it was not made on this computer, so it is not shown here. You can copy it on the website.',
   'Ez a link csak az otthoni hálózaton működik. A nyilvános https címet az Emberek oldalon, a Meghívók lapon adhatod meg.': 'This link works only on your home network. Set the public https address on the People page, Invites tab.',
   'Előbb add meg a weboldal címét az Emberek oldalon, a Meghívók lapon.': 'First set the address of the website on the People page, Invites tab.',
@@ -508,11 +526,12 @@ const people = (() => {
       return [el('p', { className: 'empty-state', textContent: t('Még semmi sincs megosztva. A Fájlok és a Torrentek oldalon, a megosztás gombbal adhatsz hozzá.') })];
     }
     const revoke = (request) => button('Visszavonás', () => change(request()), { icon: 'trash', iconOnly: true, className: 'danger' });
-    return [table(['Mi', 'Kinek', 'Mit tehet', ''], [
+    return [table(['Mi', 'Kinek', 'Mit tehet', 'Lejárat', ''], [
       ...data.links.map((link) => row(
         placeCell({ kind: 'file', ...link }),
         t('Bárki, akinél ott a link'),
         t('Megtekintés'),
+        link.expiresAt ? formatDate(link.expiresAt) : t('Soha'),
         actions(
           ...(link.url ? [button('Link másolása', () => copyLink(link.url), { icon: 'copy', iconOnly: true })] : []),
           revoke(() => api.removeLink({ id: link.id })),
@@ -522,6 +541,7 @@ const people = (() => {
         placeCell(share),
         el('span', { className: 'people-place' }, createIcon(share.userId ? 'people' : 'rank'), el('span', { textContent: share.subject })),
         rightsOf(share),
+        '–',
         actions(revoke(() => api.removeShare({ id: share.id }))),
       )),
     ])];
@@ -544,10 +564,36 @@ const people = (() => {
     noticeTimer = setTimeout(() => { notice.textContent = ''; }, 2000);
   }
 
+  const HOUR = 60;
+  const DAY = 24 * HOUR;
+
+  /** Chooses how long a link works, in minutes. The value is null for a link that does not expire. */
+  function lifetimeField() {
+    const option = ([value, label]) => el('option', { value, textContent: t(label) });
+    const choice = el('select', {}, ...[
+      [HOUR, '1 óra'], [DAY, '1 nap'], [7 * DAY, '7 nap'], [30 * DAY, '30 nap'], ['custom', 'Egyéni…'], ['never', 'Soha'],
+    ].map(option));
+    choice.value = 7 * DAY;
+    const amount = el('input', { type: 'number', min: 1, value: 12, 'aria-label': t('Mennyiség') });
+    const unit = el('select', { 'aria-label': t('Mértékegység') }, ...[[1, 'perc'], [HOUR, 'óra'], [DAY, 'nap']].map(option));
+    unit.value = HOUR;
+    const update = () => [amount, unit].forEach((node) => node.classList.toggle('hidden', choice.value !== 'custom'));
+    choice.addEventListener('change', update);
+    update();
+    return {
+      nodes: [field('Ennyi idő múlva jár le', choice), amount, unit],
+      value: () => {
+        if (choice.value === 'never') return null;
+        return choice.value === 'custom' ? Number(amount.value) * Number(unit.value) : Number(choice.value);
+      },
+    };
+  }
+
   /** The part of the share window that lets anyone view the file, without an account. */
   function linkSection(target) {
     const section = el('div', { className: 'people-link' });
     const token = opened;
+    const lifetime = lifetimeField();
     const load = async (request) => {
       const result = await request;
       if (token !== opened) return;
@@ -559,19 +605,30 @@ const people = (() => {
       const { link } = result;
       const stop = () => button('Link kikapcsolása', () => load(api.stopLink(target)), { className: 'danger' });
       if (!link) {
-        section.replaceChildren(button('Link létrehozása', () => load(api.createLink(target)), { icon: 'share' }));
-      } else if (!link.url) {
+        section.replaceChildren(el('div', { className: 'people-lifetime' }, ...lifetime.nodes,
+          button('Link létrehozása', () => load(api.createLink({ target, lifetime: lifetime.value() })), { icon: 'share' })));
+        return;
+      }
+      if (!link.url) {
         section.replaceChildren(
           hint('Ehhez a fájlhoz van link, de nem ezen a gépen készült, ezért itt nem látszik. A weboldalon tudod kimásolni.'),
-          stop(),
         );
       } else {
         section.replaceChildren(copyRow('', link.url));
         if (!link.url.startsWith('https://')) {
           section.append(hint('Ez a link csak az otthoni hálózaton működik. A nyilvános https címet az Emberek oldalon, a Meghívók lapon adhatod meg.'));
         }
-        section.append(stop());
       }
+      section.append(
+        el('p', {
+          textContent: link.expiresAt
+            ? t('Lejár: {date}. Utána senki sem tudja megnyitni.', { date: formatDate(link.expiresAt) })
+            : t('Ez a link nem jár le.'),
+        }),
+        el('div', { className: 'people-lifetime' }, ...lifetime.nodes,
+          button('Lejárat módosítása', () => load(api.changeLink({ target, lifetime: lifetime.value() })))),
+        stop(),
+      );
     };
     load(api.findLink(target));
     return section;

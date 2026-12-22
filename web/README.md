@@ -33,7 +33,11 @@ The site itself speaks unencrypted HTTP, so **do not open a port for it on the r
 
 ## Public links
 
-In the share window of a file, the admin can create a link that lets anyone view and download that one file without an account. Chat apps such as Discord show a preview of it. The link belongs to that one file: if the file is deleted or replaced, the link stops working. Set the public https address on the Settings page first, because the links use it.
+In the share window of a file, the admin can create a link that lets anyone view and download that one file without an account. Chat apps such as Discord show a preview of it. The link belongs to that one file: if the file is deleted or replaced, the link stops working.
+
+The admin chooses how long a link works: an hour, a day, 7 or 30 days, any time up to a year, or without a limit. The time can be changed later without changing the address. An expired link answers like one that never existed, and is deleted from the database within a minute. A download that is already running when the link expires is allowed to finish.
+
+Set the public https address on the Settings page first, because the links use it.
 
 ## Two-factor sign-in
 

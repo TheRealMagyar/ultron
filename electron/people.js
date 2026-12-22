@@ -107,17 +107,14 @@ const SHARES = `
   FROM shares s LEFT JOIN users u ON u.id = s.user_id LEFT JOIN ranks r ON r.id = s.rank_id
   ORDER BY s.kind, s.bucket, s.path, s.user_id IS NOT NULL, subject`;
 
-const LINKS = 'SELECT id, bucket, path, token_hash AS hash FROM links ORDER BY bucket, path';
-
 function overview() {
   return run(async (client) => {
     const lists = {};
-    for (const [name, sql] of Object.entries({ ranks: RANKS, users: USERS, invites: INVITES, shares: SHARES, links: LINKS })) {
+    for (const [name, sql] of Object.entries({ ranks: RANKS, users: USERS, invites: INVITES, shares: SHARES })) {
       lists[name] = (await client.query(sql)).rows;
     }
     const url = await siteUrl(client);
-    const links = lists.links.map(({ hash, ...link }) => ({ ...link, url: publicLinks.addressOf(hash, url) }));
-    return { ...lists, links, siteUrl: url };
+    return { ...lists, links: await publicLinks.list(client, url), siteUrl: url };
   });
 }
 
@@ -346,8 +343,11 @@ function checkFile(target) {
 const findLink = (target) => run(async (client) => (
   { link: await publicLinks.find(client, await siteUrl(client), checkFile(target)) }
 ));
-const createLink = (target) => run(async (client) => (
-  { link: await publicLinks.create(client, await siteUrl(client), checkFile(target)) }
+const createLink = ({ target, lifetime }) => run(async (client) => (
+  { link: await publicLinks.create(client, await siteUrl(client), checkFile(target), lifetime) }
+));
+const changeLink = ({ target, lifetime }) => run(async (client) => (
+  { link: await publicLinks.setLifetime(client, await siteUrl(client), checkFile(target), lifetime) }
 ));
 async function stopLink(target) {
   const { bucket, path } = checkFile(target);
@@ -357,7 +357,8 @@ const removeLink = ({ id }) => query('DELETE FROM links WHERE id = $1', [checkId
 
 const ACTIONS = {
   overview, saveAddress, saveUser, setUserDisabled, deleteUser, endTwoFactor, resetLink, saveRank, deleteRank,
-  createInvite, revokeInvite, sharesOf, saveShares, removeShare, findLink, createLink, stopLink, removeLink,
+  createInvite, revokeInvite, sharesOf, saveShares, removeShare, findLink, createLink, changeLink, stopLink,
+  removeLink,
 };
 
 function register() {
