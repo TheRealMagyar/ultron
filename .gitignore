@@ -3,6 +3,10 @@ dist/
 out/
 *.log
 .env
+.env.*
+.next/
+next-env.d.ts
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
 _mentes/

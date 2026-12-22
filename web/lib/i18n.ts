@@ -1,0 +1,34 @@
+// A kulcs mindig a magyar szöveg, mint az asztali alkalmazásban. A fordítások az en/ mappában vannak.
+import admin from './en/admin';
+import auth from './en/auth';
+import files from './en/files';
+
+export type Language = 'hu' | 'en';
+export type Values = Record<string, string | number>;
+export type Translate = (text: string, values?: Values) => string;
+
+const english: Record<string, string> = { ...auth, ...files, ...admin };
+
+export function translator(language: Language): Translate {
+  return (text, values) => (language === 'en' ? english[text] ?? text : text)
+    .replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match));
+}
+
+export const locale = (language: Language) => (language === 'en' ? 'en-GB' : 'hu-HU');
+
+export function formatSize(bytes: number, language: Language): string {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value.toLocaleString(locale(language), { maximumFractionDigits: unit > 1 ? 1 : 0 })} ${units[unit]}`;
+}
+
+export function formatDate(date: Date | string, language: Language): string {
+  return new Date(date).toLocaleString(locale(language), {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Budapest',
+  });
+}
