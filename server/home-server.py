@@ -235,6 +235,18 @@ def install_docker():
     run("systemctl", "enable", "--now", "docker")
 
 
+def download(*command, **options):
+    """Registries often drop a download for a moment, so one failure is not the end of the installation."""
+    for wait in (5, 20, 60, None):
+        try:
+            return run(*command, **options)
+        except Failure:
+            if wait is None:
+                raise
+            print("The download failed, trying again.", flush=True)
+            time.sleep(wait)
+
+
 class Portainer:
     """The Portainer API. It is used only from the same machine, so the self-signed certificate is enough."""
 
@@ -425,13 +437,15 @@ def install(args):
 
     step("Portainer")
     write(PORTAINER_COMPOSE, PORTAINER_TEXT, 0o644)
-    run("docker", "compose", "-f", str(PORTAINER_COMPOSE), "up", "-d", "--pull", "always",
-        env={**os.environ, "SETUP_TOKEN": settings["setup_token"]})
+    download("docker", "compose", "-f", str(PORTAINER_COMPOSE), "up", "-d", "--pull", "always",
+             env={**os.environ, "SETUP_TOKEN": settings["setup_token"]})
     portainer = Portainer(settings["portainer"], settings["setup_token"])
     portainer.wait()
     portainer.login()
 
     step("PostgreSQL, MinIO and MCP (the download can take a few minutes)")
+    for image in re.findall(r"^ +image: (\S+)$", STACK_TEXT, re.MULTILINE):
+        download("docker", "pull", "--quiet", image)
     portainer.deploy(STACK, STACK_TEXT, {
         "POSTGRES_PASSWORD": settings["postgres"],
         "MINIO_PASSWORD": settings["minio"],

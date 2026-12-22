@@ -11,12 +11,17 @@ on:
         type: choice
         options: [none, draft, published]
         default: none
+      server_only:
+        description: Only test the server, without the apps and without a release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   app:
+    if: ${{ !inputs.server_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -133,7 +138,7 @@ jobs:
 
   release:
     name: Release (${{ inputs.release }})
-    if: inputs.release != 'none'
+    if: inputs.release != 'none' && !inputs.server_only
     needs: [app, server, server-install]
     runs-on: ubuntu-latest
     permissions:

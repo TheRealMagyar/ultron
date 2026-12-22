@@ -116,6 +116,18 @@ def compose(*arguments):
     return run("docker", "compose", "-f", str(COMPOSE), *arguments)
 
 
+def download():
+    """Registries often drop a download for a moment, so one failure is not the end of the installation."""
+    for wait in (5, 20, 60, None):
+        try:
+            compose("pull", "--quiet", "--policy", "missing")
+            return
+        except Failure:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
 def write(path, text, mode, owner=0):
     temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
@@ -303,6 +315,7 @@ def install(args):
         CODE.rename(OLD_CODE)
     NEW_CODE.rename(CODE)
     try:
+        download()
         compose("up", "-d")
         if not site_works(settings["PORT"]):
             log = subprocess.run(["docker", "compose", "-f", str(COMPOSE), "logs", "--no-color", "--tail", "20"],
