@@ -35,7 +35,7 @@ ssh -t pi@192.168.50.10 "sudo home-server status"
 | --- | --- |
 | Forgotten admin password | Set a new one in the app: **Settings → Website admin account**. |
 | A user forgot their password | Make a password link in the app: **People → Users**. |
-| Links do not open outside your home | The server needs [a domain](server.md#your-own-domain), and its https address has to be entered under **People → Invites**. |
+| Links do not open outside your home | The server needs [a domain](domain.md), and its https address has to be entered under **People → Invites**. |
 | The browser warns about Portainer | Its certificate is self-signed. On your home network you can go on. |
 
 ## Logs

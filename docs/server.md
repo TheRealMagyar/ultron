@@ -44,7 +44,7 @@ If the machine already has Portainer, a `home_db` stack or a gateway installed b
 | `sudo home-server passwords` | Prints the logins of Portainer, MinIO and PostgreSQL. |
 | `sudo home-server admin-key` | Prints the registration key for the website, while it has no admin. |
 | `sudo home-server torrent` | Installs the torrent client, if it was left out. |
-| `sudo home-server domain --web ADDRESS` | Puts the website on your own domain. |
+| `sudo home-server domain --web ADDRESS` | Puts the website on [your own domain](domain.md). |
 | `sudo home-server uninstall` | Stops and removes the services. The files and the databases are kept. |
 
 Lost the phone with the authenticator app? `sudo home-server-gateway two-factor-off` turns off two-factor sign-in for the
@@ -52,34 +52,13 @@ desktop app, and `sudo home-server-web two-factor-off NAME` for a user of the we
 
 ## Your own domain
 
-You need a domain that is managed in a Cloudflare account. No port has to be opened on the router.
+One command puts the website on your own domain, with encryption and without opening a port on the router:
 
 ```bash
 sudo home-server domain --web cloud.example.com
 ```
 
-The command prints a link. Open it, sign in to Cloudflare and choose the domain.
-
-To reach the server with the desktop app too, first create a Cloudflare Access application for that address, one that
-asks for an email code. Then run the command with both addresses. It opens the address of the app only if Cloudflare
-really asks for the code there:
-
-```bash
-sudo home-server domain --web cloud.example.com --app app.example.com
-```
-
-In the app, enter that address and port 443. Afterwards, set the new https address on the settings page of the website,
-because invites, password links and public links use it.
-
-To give databases their own address too, add `--databases` with the domain:
-
-```bash
-sudo home-server domain --web cloud.example.com --app app.example.com --databases example.com
-```
-
-This creates a wildcard DNS record (`*.example.com`). Existing records keep working, and every other name of the domain
-leads to the gateway, which answers only at the addresses that were given to a database in the app. Name all the
-addresses again whenever you run the command, because it replaces the earlier list.
+The app and the databases can get an address too. [Your own domain](domain.md) goes through all of it step by step.
 
 ## Updating
 

@@ -29,6 +29,8 @@ Update the same way: if the new version does not start, the previous one is put 
 
 ## Domain
 
+[Your own domain](../docs/domain.md) describes the setup step by step.
+
 The site itself speaks unencrypted HTTP, so **do not open a port for it on the router**. On the internet it may only be reachable behind a proxy that adds HTTPS, such as the Cloudflare Tunnel of `pi/home-server-domain.py`. The proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto: https`. Enter the new address in the admin settings, because the links in emails and invites use it.
 
 ## Public links
