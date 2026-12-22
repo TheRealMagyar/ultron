@@ -139,6 +139,18 @@ def compose(*arguments):
     return run("docker", "compose", "-f", str(COMPOSE), *arguments)
 
 
+def download():
+    """Registries often drop a download for a moment, so one failure is not the end of the installation."""
+    for wait in (5, 20, 60, None):
+        try:
+            compose("pull", "--quiet", "--policy", "missing")
+            return
+        except Failure:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
 def write(path, text, mode):
     temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
@@ -238,7 +250,7 @@ def install():
     secret = SECRET.read_text()
     write(RUNNER, source.with_suffix(".js").read_text(), 0o644)
     write(COMPOSE, COMPOSE_TEXT, 0o644)
-    compose("pull", "--quiet")
+    download()
 
     if source != PROGRAM:
         shutil.copyfile(source, PROGRAM)

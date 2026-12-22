@@ -166,6 +166,18 @@ def compose(*arguments):
     return run("docker", "compose", "-f", str(COMPOSE), *arguments)
 
 
+def download():
+    """Registries often drop a download for a moment, so one failure is not the end of the installation."""
+    for wait in (5, 20, 60, None):
+        try:
+            compose("pull", "--quiet", "--policy", "missing")
+            return
+        except Failure:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
 def write(path, text, mode):
     temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
@@ -269,6 +281,7 @@ def install():
 
     write(COMPOSE, COMPOSE_TEXT, 0o644)
     try:
+        download()
         compose("up", "-d")
     except Failure:
         # Without this, the next attempt would think that it is installed already.
