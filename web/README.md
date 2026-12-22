@@ -1,4 +1,4 @@
-# Home Server website
+# Ultron website
 
 A website for the home server. People can register only with an invite code. The admin decides which buckets, folders, files and torrents each person sees, and what they may do with them.
 

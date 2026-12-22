@@ -2,7 +2,7 @@
 
 <img src="src/assets/logo.svg" width="88" alt="">
 
-# Home Server
+# Ultron
 
 **Your own cloud at home. One command sets up the server, one app connects to it.**
 
@@ -10,9 +10,9 @@
 
 </div>
 
-![The home screen of the Home Server app](docs/home-screen.png)
+![The Ultron desktop app](docs/home-screen.png)
 
-Home Server turns a Raspberry Pi or another Linux machine into a private cloud for your files, databases, torrents and
+Ultron turns a Raspberry Pi or another Linux machine into a private cloud for your files, databases, torrents and
 small programs. The server package installs and configures everything. You then connect the desktop app with the IP
 address and the token that the installer prints, and invite others to the website if you like.
 
@@ -48,11 +48,11 @@ Details: [Server](docs/server.md).
 
 | System | File |
 | --- | --- |
-| Windows 10 or 11 | `Home-Server-Setup-<version>.exe` |
-| macOS, Apple silicon | `Home-Server-<version>-mac-arm64.dmg` |
-| macOS, Intel | `Home-Server-<version>-mac-x64.dmg` |
-| Debian, Ubuntu | `Home-Server-<version>-linux-amd64.deb` |
-| Other Linux | `Home-Server-<version>-linux-x86_64.AppImage` |
+| Windows 10 or 11 | `Ultron-Setup-<version>.exe` |
+| macOS, Apple silicon | `Ultron-<version>-mac-arm64.dmg` |
+| macOS, Intel | `Ultron-<version>-mac-x64.dmg` |
+| Debian, Ubuntu | `Ultron-<version>-linux-amd64.deb` |
+| Other Linux | `Ultron-<version>-linux-x86_64.AppImage` |
 
 The installers are not signed, so Windows and macOS warn you the first time. [Desktop app](docs/desktop-app.md) shows
 what to do then.

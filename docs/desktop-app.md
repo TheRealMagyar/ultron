@@ -7,24 +7,24 @@ Run the `.exe` file. The installer is not signed, so Windows may show a warning:
 ## macOS
 
 Choose `arm64` for a Mac with Apple silicon (M1 or newer) and `x64` for an Intel Mac. Open the `.dmg` file and drag
-Home Server to Applications.
+Ultron to Applications.
 
 The app is not notarized by Apple, so macOS refuses to open it the first time. Go to **System Settings → Privacy &
-Security**, find the message about Home Server and click **Open Anyway**.
+Security**, find the message about Ultron and click **Open Anyway**.
 
 ## Linux
 
 On Debian or Ubuntu, install the package:
 
 ```bash
-sudo apt install ./Home-Server-<version>-linux-amd64.deb
+sudo apt install ./Ultron-<version>-linux-amd64.deb
 ```
 
 On other systems, use the AppImage:
 
 ```bash
-chmod +x Home-Server-<version>-linux-x86_64.AppImage
-./Home-Server-<version>-linux-x86_64.AppImage
+chmod +x Ultron-<version>-linux-x86_64.AppImage
+./Ultron-<version>-linux-x86_64.AppImage
 ```
 
 The AppImage cannot add the database to the Claude desktop app, because it has no fixed place on the disk. Without a

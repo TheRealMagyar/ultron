@@ -354,7 +354,7 @@ export async function sendTestMail(_previous: Result): Promise<Result> {
   const t = await getT();
   if (!admin.email) return { error: t('First set your own email address on the My account page.') };
   try {
-    await sendMail(admin.email, t('Home Server test email'), t('Sending email works.'));
+    await sendMail(admin.email, t('Ultron test email'), t('Sending email works.'));
   } catch (error) {
     return { error: t('The email was not sent: {reason}', { reason: (error as Error).message }) };
   }

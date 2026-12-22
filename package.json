@@ -3,26 +3,8 @@
   "version": "1.0.0",
   "description": "Desktop app for a home server: files, database, torrents and Node.js projects",
   "main": "electron/main.js",
-  "scripts": {
-    "start": "electron .",
-    "dev": "electron .",
-    "installer": "electron-builder --publish never",
-    "website": "npm --prefix web ci && npm --prefix web run package",
-    "server-package": "python server/package.py",
-    "test:launch": "node test/launch.js"
-  },
-  "keywords": [
-    "electron",
-    "postgresql",
-    "minio"
-  ],
   "author": "",
   "license": "MIT",
-  "devDependencies": {
-    "electron": "^34.0.0",
-    "electron-builder": "^26.18.0",
-    "playwright-core": "^1.66.1"
-  },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
@@ -38,66 +20,6 @@
   "allowScripts": {
     "electron@34.5.8": true,
     "ffmpeg-static@5.3.0": true
-  },
-  "build": {
-    "appId": "hu.homeserver.app",
-    "productName": "Home Server",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "electron/**",
-      "src/**",
-      "package.json"
-    ],
-    "asarUnpack": [
-      "node_modules/ffmpeg-static/**"
-    ],
-    "artifactName": "Home-Server-${version}-${os}-${arch}.${ext}",
-    "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "src/assets/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "shortcutName": "Home Server",
-      "artifactName": "Home-Server-Setup-${version}.${ext}",
-      "installerLanguages": [
-        "en_US"
-      ],
-      "deleteAppDataOnUninstall": false
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "icon": "src/assets/icon-1024.png",
-      "category": "public.app-category.utilities",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false
-    },
-    "linux": {
-      "target": [
-        "deb",
-        "AppImage"
-      ],
-      "icon": "src/assets/icon-1024.png",
-      "category": "Utility",
-      "maintainer": "Home Server",
-      "executableName": "home-server"
-    },
-    "publish": null
   },
   "repository": {
     "type": "git",
