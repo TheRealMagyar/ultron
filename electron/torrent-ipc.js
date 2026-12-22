@@ -132,7 +132,7 @@ function register() {
     try {
       if (isWatching()) startWatching();
     } catch {
-      // Ha a mappa nem figyelhető, a kézi hozzáadás attól még működik.
+      // If the folder cannot be watched, adding by hand still works.
     }
   });
 }

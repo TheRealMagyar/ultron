@@ -12,34 +12,34 @@ const torrents = require('./torrents');
 const VIDEO = /\.(mp4|m4v|mov|mkv|webm|avi|wmv|mpe?g)$/i;
 const SUBTITLE = /\.(srt|vtt)$/i;
 const MAX_SUBTITLE = 5 * 1024 * 1024;
-// Ennél kisebb videó a legnagyobbhoz képest: előzetes vagy minta.
+// A video smaller than this, compared to the largest one, is a trailer or a sample.
 const SAMPLE_RATIO = 0.1;
-// Ezeket a képformátumokat átalakítás nélkül adjuk tovább, a többit menet közben H.264-re alakítjuk.
+// These video formats are passed on without conversion, the others are converted to H.264 on the fly.
 const VIDEO_TYPES = { h264: 'avc1.640028', hevc: 'hvc1.1.6.L153.B0', vp9: 'vp09.00.51.08', av1: 'av01.0.12M.08' };
 const TEXT_SUBTITLES = ['subrip', 'ass', 'ssa', 'mov_text', 'webvtt', 'text'];
-// A film idegentől is jöhet: filmnek álcázott lejátszási lista ne nyithasson más címet vagy fájlt.
+// A film can come from a stranger: a playlist disguised as a film must not open another address or file.
 const INPUT_LIMITS = [
   '-protocol_whitelist', 'http,tcp',
   '-format_whitelist', 'matroska,webm,mov,mp4,avi,asf,mpeg,mpegvideo',
 ];
 const PROBE_TIMEOUT_MS = 60000;
-// Az ffmpeg a kért időpont elé ugrik 3/23 másodperccel, ennyivel későbbre kell kérni.
+// ffmpeg jumps 3/23 of a second before the requested time, so ask for that much later.
 const SEEK_MARGIN = 0.132;
 
 let server = null;
-// Egyszerre egy film van megnyitva.
+// One film is open at a time.
 let current = null;
 
 function ffmpegPath() {
   try {
-    // A csomagolt alkalmazásban a program nem futtatható az asar fájlból.
+    // In the packaged app, the program cannot be run from the asar file.
     return require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
   } catch {
     throw new Error('A lejátszáshoz hiányzik az ffmpeg. Futtasd az npm install parancsot az alkalmazás mappájában.');
   }
 }
 
-// --- Honnan jön a film ----------------------------------------------------------
+// --- Where the film comes from --------------------------------------------------
 
 async function minioSource({ bucket, key, size }) {
   const read = async (name, offset = 0) => {
@@ -55,7 +55,7 @@ async function minioSource({ bucket, key, size }) {
 
 async function readTorrentFile(name, offset = 0) {
   const { socket, reply } = await gateway.open(connections.getGateway(), 'torrent-file', { path: name, offset });
-  // A régebbi átjáró nem ismeri az offsetet, és mindig a fájl elejét küldi.
+  // An older gateway does not know the offset, and always sends the file from the beginning.
   if (offset && reply.offset !== offset) {
     socket.destroy();
     throw new Error('A torrentek lejátszásához frissíteni kell a Pi-n futó szolgáltatást.');
@@ -84,7 +84,7 @@ async function torrentVideos(hash) {
   return names.map((name) => ({ name, title: path.posix.basename(name) }));
 }
 
-// A film melletti feliratfájlok. Ha több film van egy mappában, a név dönti el, melyik kié.
+// The subtitle files next to the film. With several films in a folder, the name decides which one they belong to.
 function findSubtitles({ name, files }) {
   const folder = path.posix.dirname(name);
   const base = path.posix.basename(name, path.posix.extname(name)).toLowerCase();
@@ -101,7 +101,7 @@ function decodeText(data) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(data);
   } catch {
-    // A régebbi magyar feliratok jellemzően ilyen kódolásúak.
+    // Older Hungarian subtitles usually have this encoding.
     return new TextDecoder('windows-1250').decode(data);
   }
 }
@@ -129,7 +129,7 @@ function run(session, args) {
   return child;
 }
 
-// Rövid ffmpeg futás, a teljes kimenetével.
+// A short ffmpeg run, with its whole output.
 function collect(session, args) {
   return new Promise((resolve, reject) => {
     const child = run(session, args);
@@ -154,7 +154,7 @@ function toSeconds(text) {
   return hours * 3600 + minutes * 60 + seconds;
 }
 
-// Az ffmpeg által kiírt adatok: hossz, hangsávok és feliratok.
+// The details that ffmpeg prints: length, audio tracks and subtitles.
 function parseInfo(log) {
   const duration = /Duration: (\d+:\d+:[\d.]+)/.exec(log);
   const start = /Duration: .*?start: (-?[\d.]+)/.exec(log);
@@ -188,7 +188,7 @@ function parseInfo(log) {
   return info;
 }
 
-// Átalakítás nélkül csak kulcskockától indítható a kép, ezért megkeressük a legközelebbi korábbit.
+// Without conversion the picture can start only at a keyframe, so find the closest earlier one.
 async function findKeyframe(session, time) {
   const { output } = await collect(session, [
     '-loglevel', 'error', '-ss', String(time), '-copyts', ...INPUT_LIMITS, '-i', session.rawUrl,
@@ -222,7 +222,7 @@ function streamArgs(session, { id, offset, cueShift, audio, subtitle, convert })
   ];
 }
 
-// --- Helyi kiszolgáló: csak erről a gépről, véletlen címen érhető el ------------
+// --- Local server: only this machine can reach it, at a random address ----------
 
 async function sendRaw(session, request, response) {
   const { size } = session.source;
@@ -249,7 +249,7 @@ async function sendRaw(session, request, response) {
     pipeline(stream, response, () => stream.destroy());
     return;
   }
-  // Az ffmpeg ritkán kér csak egy szakaszt, ilyenkor a végén mi zárjuk le.
+  // ffmpeg rarely asks for just a section, in that case we close it at the end.
   let left = end - start + 1;
   stream.on('data', (chunk) => {
     if (!response.write(chunk.subarray(0, left))) {
@@ -277,19 +277,19 @@ function sendStream(session, streamId, response) {
   child.stderr.on('data', (chunk) => { log = (log + chunk).slice(-2000); });
   child.once('error', () => response.destroy());
   child.once('close', (code) => {
-    // Tekeréskor és bezáráskor mi szakítjuk meg, az nem hiba.
-    if (code && !response.destroyed) console.warn('Lejátszás, ffmpeg:', log.trim());
+    // When seeking or closing, we are the ones who stop it, that is not an error.
+    if (code && !response.destroyed) console.warn('Playback, ffmpeg:', log.trim());
   });
   response.writeHead(200, {
     'Content-Type': 'video/mp4',
     'Cache-Control': 'no-store',
-    // Az ablak fájlként nyílik meg, ezért más eredetű. A véletlen cím védi a tartalmat.
+    // The window is opened as a file, so it has a different origin. The random address protects the content.
     'Access-Control-Allow-Origin': '*',
   });
   pipeline(child.stdout, response, () => child.kill());
 }
 
-// A filmben lévő feliratot az ffmpeg küldi ide, a képpel egy ütemben.
+// ffmpeg sends the subtitles inside the film here, in step with the picture.
 function receiveCues(session, streamId, request, response) {
   request.setEncoding('utf8');
   request.on('data', (text) => {
@@ -311,7 +311,7 @@ async function answer(request, response) {
     else if (kind === 'cues') receiveCues(current, streamId, request, response);
     else sendStream(current, streamId, response);
   } catch (error) {
-    console.warn('Lejátszás:', error.message);
+    console.warn('Playback:', error.message);
     if (response.headersSent) response.destroy();
     else response.writeHead(502).end();
   }
@@ -320,7 +320,7 @@ async function answer(request, response) {
 async function listen() {
   if (server) return server.address().port;
   const next = http.createServer(answer);
-  // Egy film küldése órákig is tarthat.
+  // Sending a film can take hours.
   next.requestTimeout = 0;
   await new Promise((resolve, reject) => {
     next.once('error', reject);
@@ -330,7 +330,7 @@ async function listen() {
   return server.address().port;
 }
 
-// --- Megnyitás és bezárás -------------------------------------------------------
+// --- Opening and closing --------------------------------------------------------
 
 function getSession(id) {
   if (!current || current.id !== id) throw new Error('Ez a film már nincs megnyitva.');
@@ -379,7 +379,7 @@ async function open(event, request) {
   };
 }
 
-// Új lejátszás a megadott időponttól. A tényleges kezdet kicsit korábbi is lehet.
+// New playback from the given time. The actual start can be a little earlier.
 async function start(_event, { id, time, audio, subtitle, convert }) {
   const session = getSession(id);
   const offset = time > 0 && !convert ? await findKeyframe(session, time) : Math.max(0, time);
@@ -387,7 +387,7 @@ async function start(_event, { id, time, audio, subtitle, convert }) {
   session.stream = {
     id: randomUUID(),
     offset,
-    // A beépített felirat ideje a kért időponthoz képest számít, nem a kulcskockához.
+    // The time of built-in subtitles is relative to the requested time, not to the keyframe.
     cueShift: offset && !convert ? SEEK_MARGIN : 0,
     audio: Number(audio) || 0,
     subtitle: Number.isInteger(subtitle) ? subtitle : null,

@@ -1,4 +1,4 @@
-// A Pi-n futó PostgreSQL MCP. A csevegés és a más AI-programoknak szánt híd is ezen át kérdez.
+// The PostgreSQL MCP running on the Pi. Both the chat and the bridge for other AI programs query through it.
 const { app } = require('electron');
 const fs = require('fs');
 const net = require('net');
@@ -54,7 +54,7 @@ function getClient() {
   return pending;
 }
 
-// Megszakadt kapcsolat után egyszer újrapróbálja: az MCP csak olvas, ezért ez nem okozhat kárt.
+// Tries once more after a lost connection: the MCP only reads, so this can do no harm.
 async function withClient(action, signal) {
   for (let attempt = 1; ; attempt += 1) {
     try {
@@ -71,7 +71,7 @@ async function withClient(action, signal) {
 
 async function listTools() {
   const { tools } = await withClient((connected) => connected.listTools());
-  // A híd ebből akkor is tud listát adni, amikor ez az alkalmazás nincs nyitva.
+  // From this, the bridge can give a list even when this app is not open.
   fs.writeFile(toolsPath(), JSON.stringify(tools), () => {});
   return tools;
 }
@@ -91,7 +91,7 @@ async function answer(line) {
   }
 }
 
-// Csak ezen a gépen elérhető csatorna, hálózati port nélkül. A túloldala az mcp-bridge.js.
+// A channel only this machine can reach, without a network port. The other end is mcp-bridge.js.
 function startSharing() {
   if (shareServer) return Promise.resolve();
   if (process.platform !== 'win32') fs.rmSync(PIPE, { force: true });

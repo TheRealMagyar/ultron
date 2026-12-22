@@ -1,4 +1,4 @@
-// Saját címsor: az ablak gombjai az alkalmazás ikonjaival.
+// Own title bar: the window buttons with the icons of the app.
 (() => {
   const maximize = document.getElementById('window-maximize');
 

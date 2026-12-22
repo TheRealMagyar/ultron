@@ -10,7 +10,7 @@ const STATEMENT_TIMEOUT_MS = 20000;
 const LOCK_TIMEOUT_MS = 5000;
 const NAME_BYTES = 63;
 
-// Az űrlapon választható típusok. Az "auto" a szerver által kitöltött alapérték.
+// The types offered in the form. "auto" is a default value that the server fills in.
 const TYPES = {
   text: { sql: 'text' },
   integer: { sql: 'bigint' },
@@ -51,7 +51,7 @@ function friendlyError(error) {
   return explain ? explain(error) : error?.message || String(error);
 }
 
-// A kézzel írt lekérdezés hibája mellé magyarázat is kerül, az eredeti üzenet megmarad.
+// An explanation is added to the error of a hand-written query, the original message stays.
 const QUERY_ERRORS = {
   42601: 'Hibás az SQL írásmódja.',
   42703: 'Nincs ilyen oszlop.',
@@ -63,7 +63,7 @@ function explainQueryError(error) {
   return explanation ? new Error(`${explanation}\n${error.message}`) : error;
 }
 
-// Egy tranzakció: hiba esetén semmi nem marad félbe. Az időpontok a gép időzónájában jönnek és mennek.
+// One transaction: nothing is left half done after an error. Times come and go in the time zone of this machine.
 async function transaction(work) {
   const pool = db.getPool();
   if (!pool) throw new Error('Nincs aktív adatbázis-kapcsolat.');
@@ -147,7 +147,7 @@ async function readColumns(client, { schema, name }) {
   return rows.map((column) => ({ ...column, binary: column.type === 'bytea' }));
 }
 
-// A sor helye és változata együtt azonosít egy sort, elsődleges kulcs nélküli táblában is.
+// The place and the version of a row identify it together, even in a table without a primary key.
 const ROW_KEY = 'tableoid::text, ctid::text, xmin::text';
 
 function rowCondition(firstParameter) {
@@ -171,7 +171,7 @@ function overview() {
        WHERE c.relkind IN ('r', 'p') AND n.nspname <> 'information_schema' AND n.nspname !~ '^pg_'
        ORDER BY n.nspname, c.relname`);
     const readable = rows.filter((table) => table.readable);
-    // A becslés friss vagy kicsi táblánál pontatlan, ezért az első ezer sort megszámoljuk.
+    // The estimate is inaccurate for new or small tables, so the first thousand rows are counted.
     if (readable.length) {
       const counts = await client.query({
         rowMode: 'array',
@@ -218,7 +218,7 @@ function readPage({ table, search, sort, offset }) {
       params,
     );
     const total = count.rows[0].count;
-    // Törlés után az utolsó oldal üressé válhat, ilyenkor az előző jön.
+    // After a deletion the last page can become empty, then the one before it is shown.
     const lastOffset = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1) * PAGE_SIZE;
     const wanted = Math.max(0, Math.trunc(Number(offset)) || 0);
     const start = total > COUNT_LIMIT ? wanted : Math.min(wanted, lastOffset);
@@ -247,7 +247,7 @@ function readColumnsOf({ table }) {
   return transaction(async (client) => ({ columns: await readColumns(client, table) }));
 }
 
-// Szerkesztéshez a teljes, friss sor kell, a lista csak a hosszú értékek elejét mutatja.
+// Editing needs the whole, fresh row, because the list shows only the beginning of long values.
 function readRow({ table, key }) {
   return transaction(async (client) => {
     const columns = await readColumns(client, table);
@@ -327,7 +327,7 @@ const HANDLERS = {
     table,
     `RENAME COLUMN ${escapeIdentifier(column)} TO ${escapeIdentifier(checkedName(name))}`,
   ),
-  // CASCADE nélkül: amitől más is függ, azt a szerver nem engedi törölni.
+  // Without CASCADE: the server does not let you delete what something else depends on.
   dropColumn: ({ table, column }) => alterTable(table, `DROP COLUMN ${escapeIdentifier(column)}`),
   dropTable: ({ table }) => transaction(async (client) => {
     await client.query(`DROP TABLE ${tableSql(table)}`);

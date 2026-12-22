@@ -17,7 +17,7 @@ const webAdmin = require('./web-admin');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
-// A legutóbb megmutatott tanúsítvány: csak ezt lehet elfogadni.
+// The certificate shown last: only this one can be accepted.
 let pendingCertificate = null;
 const { uploadItems, collectFolder } = require('./uploads');
 
@@ -31,7 +31,7 @@ function createWindow() {
     backgroundColor: '#080d22',
     icon: path.join(__dirname, '..', 'src', 'assets', 'icon.png'),
     autoHideMenuBar: true,
-    // A címsort és a gombjait az index.html rajzolja.
+    // The title bar and its buttons are drawn by index.html.
     titleBarStyle: 'hidden',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -69,7 +69,7 @@ ipcMain.on('window:toggleMaximize', (event) => {
   else win?.maximize();
 });
 
-// A felület fájlként nyílik meg, így a képet csak innen kaphatja meg a gömb rajzolásához.
+// The interface is opened as a file, so it can get the picture for drawing the globe only from here.
 const PLANET_IMAGES = ['earth', 'clouds', 'mars'];
 ipcMain.handle('app:planetImage', (_event, name) => {
   if (!PLANET_IMAGES.includes(name)) throw new Error('Ismeretlen bolygókép.');
@@ -88,7 +88,7 @@ ipcMain.on('app:language', (_event, language) => {
 
 let nextConflictId = 1;
 
-// Megkérdezi az ablakot, mi legyen egy már létező nevű fájllal.
+// Asks the window what to do with a file whose name exists already.
 function askConflict(webContents, conflict) {
   return new Promise((resolve) => {
     const id = nextConflictId;
@@ -135,7 +135,7 @@ async function runUpload(event, collect, bucket) {
   activeUpload = controller;
   let lastSent = 0;
   const onProgress = (progress) => {
-    // Sok apró fájlnál se árasszuk el üzenetekkel az ablakot.
+    // Many small files must not flood the window with messages.
     const now = Date.now();
     if (now - lastSent < 100 || event.sender.isDestroyed()) return;
     lastSent = now;
@@ -158,7 +158,7 @@ async function runUpload(event, collect, bucket) {
 }
 
 app.whenReady().then(() => {
-  // Az ablak címsora is sötét legyen.
+  // The title bar of the window should be dark too.
   nativeTheme.themeSource = 'dark';
   createWindow();
   ask.start();
@@ -209,12 +209,12 @@ ipcMain.handle('settings:get', () => {
   }
 });
 
-// Az e-mailes kód csak a Cloudflare-fiókban kapcsolható, így egy kiszivárgott token ehhez nem elég.
+// The email code can be switched only in the Cloudflare account, so a leaked token is not enough for it.
 ipcMain.handle('settings:openLoginCode', () => shell.openExternal(cloudflare.CODE_SETTINGS));
 
 ipcMain.handle('settings:save', async (_event, settings) => {
   try {
-    // A böngészőből kimásolt cím is jó.
+    // An address copied from the browser works too.
     const host = String(settings.host || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
     const port = Number(settings.port) || gateway.DEFAULT_PORT;
     const token = String(settings.token || '').replace(/\s+/g, '');
@@ -237,7 +237,7 @@ ipcMain.handle('gateway:connect', async () => {
     const services = await gateway.connect(target);
     const origin = { host: target.host, port: target.port };
 
-    // A gateway.js helyi portja és a szerver között titkosított a forgalom.
+    // The traffic between the local port of gateway.js and the server is encrypted.
     const [postgres, storage] = await Promise.all([
       connectService(services.postgres, 'PostgreSQL', (service) => db.connect({
         host: '127.0.0.1',

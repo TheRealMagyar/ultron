@@ -1,12 +1,12 @@
-// Kapcsolódás saját domainen, Cloudflare Tunnelen át. A Cloudflare csak WebSocketet enged át, ezért
-// abban megy az átjáró saját TLS-e. Az a Pi-ig titkosít, így a tokent a Cloudflare sem látja.
+// Connecting on your own domain through a Cloudflare Tunnel. Cloudflare lets only WebSocket through,
+// so the gateway's own TLS runs inside it. It encrypts all the way to the Pi, so Cloudflare cannot see the token.
 const { BrowserWindow, session } = require('electron');
 const WebSocket = require('ws');
 
 const PORT = 443;
 const CODE_SETTINGS = 'https://dash.cloudflare.com/?to=/:account/one/access/apps';
 const TIMEOUT_MS = 10000;
-// A Cloudflare a 100 másodpercig néma kapcsolatot bontja.
+// Cloudflare closes a connection that is silent for 100 seconds.
 const PING_MS = 30000;
 const LOGIN_COOKIE = 'CF_Authorization';
 const LOGIN_PARTITION = 'persist:cloudflare';
@@ -49,7 +49,7 @@ async function dial(host) {
   });
 }
 
-// A Cloudflare belépőoldala saját ablakban. A kódot ott kell megadni, az alkalmazás nem látja.
+// The Cloudflare login page in its own window. The code is entered there, the app does not see it.
 async function login(host) {
   const { cookies } = loginSession();
   await cookies.remove(`https://${host}/`, LOGIN_COOKIE);
@@ -74,7 +74,7 @@ async function login(host) {
       cookies.off('changed', onCookie);
       reject(new Error('A Cloudflare-belépés megszakadt.'));
     });
-    // Sikeres belépés után az oldal hibát ad, mert a címen nem weboldal van.
+    // After a successful login the page shows an error, because there is no website at this address.
     window.loadURL(`https://${host}/`).catch(() => {});
   });
 }

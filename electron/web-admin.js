@@ -1,16 +1,16 @@
-// A weboldal (web/) admin fiókja. A weboldal felhasználói ugyanabban a PostgreSQL-ben, külön
-// adatbázisban vannak, így a meglévő kapcsolaton elérhetők. A jelszó ezt a gépet csak ujjlenyomatként hagyja el.
+// The admin account of the website (web/). The users of the website are in the same PostgreSQL, in a separate
+// database, so the existing connection reaches them. The password leaves this machine only as a hash.
 const { randomBytes, scrypt } = require('crypto');
 const { promisify } = require('util');
 const { ipcMain } = require('electron');
 const db = require('./db');
 
 const DATABASE = 'home_server_web';
-// Ugyanezekkel ellenőriz a weboldal, lásd web/lib/crypto.ts.
+// The website checks with the same values, see web/lib/crypto.ts.
 const COST = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const KEY_LENGTH = 32;
 
-// Az alapértelmezett admin az elsőként létrehozott, nem letiltott admin.
+// The default admin is the admin that was created first and is not disabled.
 const DEFAULT_ADMIN = `
   SELECT u.id, u.username FROM users u JOIN ranks r ON r.id = u.rank_id
   WHERE r.admin ORDER BY u.disabled, u.id LIMIT 1`;
@@ -21,7 +21,7 @@ const ERRORS = {
   23505: 'Ez a felhasználónév már foglalt.',
 };
 
-// Ugyanazok a szabályok, mint a weboldalon, lásd web/lib/validate.ts.
+// The same rules as on the website, see web/lib/validate.ts.
 function checkUsername(value) {
   const name = String(value || '').normalize('NFC').trim();
   if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]{2,31}$/u.test(name)) {
@@ -59,7 +59,7 @@ async function save(values) {
 
   const created = await db.withDatabase(DATABASE, async (client) => {
     await client.query('BEGIN');
-    // Ugyanezt zárolja a weboldal az első admin regisztrációjánál, így nem lehet belőle kettő.
+    // The website locks the same thing when the first admin registers, so there cannot be two of them.
     const { rows: [rank] } = await client.query('SELECT id FROM ranks WHERE admin ORDER BY id LIMIT 1 FOR UPDATE');
     if (!rank) throw new Error('A weboldalon nincs admin rang.');
     const { rows: [admin] } = await client.query(DEFAULT_ADMIN);
@@ -77,7 +77,7 @@ async function save(values) {
         await client.query('DELETE FROM resets WHERE user_id = $1', [admin.id]);
       }
     }
-    // Lezárás COMMIT nélkül: hibánál a PostgreSQL mindent visszavon.
+    // Closing without COMMIT: PostgreSQL takes everything back after an error.
     await client.query('COMMIT');
     return !admin;
   });

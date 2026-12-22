@@ -1,4 +1,4 @@
-// Az AI beállításai. A kulcsok az operációs rendszerrel titkosítva kerülnek a lemezre.
+// The AI settings. The keys are written to the disk encrypted by the operating system.
 const { app, safeStorage } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -6,7 +6,7 @@ const { canEncrypt } = require('./connections');
 
 const CLAUDE_MODELS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'];
 
-// Titkosítás nélkül a kulcs csak az alkalmazás bezárásáig marad meg.
+// Without encryption, the key is kept only until the app is closed.
 const sessionKeys = {};
 
 function storePath() {
@@ -67,7 +67,7 @@ function save({ provider, model, url, key }) {
     if (!CLAUDE_MODELS.includes(model)) throw new Error('Ismeretlen modell.');
   } else {
     const address = normalizeUrl(url);
-    // A régi címhez mentett kulcs nem mehet egy másik szerverhez.
+    // A key saved for the old address must not go to another server.
     if (address !== next.url) {
       next.key = null;
       delete sessionKeys.custom;
@@ -100,7 +100,7 @@ function setShare(share) {
   writeStore({ ...readStore(), share: Boolean(share) });
 }
 
-// A csevegéshez: a kiválasztott AI minden adata, visszafejtett kulccsal.
+// For the chat: all data of the chosen AI, with the decrypted key.
 function getActive() {
   const store = readStore();
   const { key, ...rest } = store[store.provider];

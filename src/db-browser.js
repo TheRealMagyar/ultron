@@ -1,4 +1,4 @@
-// Az adatbázis vizuális kezelője: táblák, adatok és szerkezet.
+// The visual manager of the database: tables, data and structure.
 i18n.add({
   'Új tábla': 'New table',
   'Összes tábla': 'All tables',
@@ -162,7 +162,7 @@ const dbBrowser = (() => {
     return `${table.schema}.${table.name}`;
   }
 
-  // A public séma a megszokott hely, csak a többit írjuk ki.
+  // The public schema is the usual place, only the others are shown.
   function displayName(table) {
     return table.schema === 'public' ? table.name : fullName(table);
   }
@@ -206,7 +206,7 @@ const dbBrowser = (() => {
     return type ? t(type.label) : column.type;
   }
 
-  // Az alapérték olvasható alakja: 'szöveg'::text helyett szöveg.
+  // The readable form of the default value: text instead of 'text'::text.
   function defaultLabel(column) {
     if (column.identity || /^nextval\(/.test(column.default || '')) return t('automatikus');
     if (!column.default) return '–';
@@ -226,7 +226,7 @@ const dbBrowser = (() => {
     return value;
   }
 
-  // Fejléc és nézetek
+  // Header and views
 
   function renderChrome() {
     const title = node('h2', '', current ? displayName(current) : t('Adatbázis'));
@@ -270,7 +270,7 @@ const dbBrowser = (() => {
     await reload();
   }
 
-  // Csak akkor írjuk át a lekérdezést, ha a felhasználó nem nyúlt hozzá.
+  // The query is rewritten only if the user has not touched it.
   function suggestQuery() {
     const input = pgSqlInput();
     if (!current || input.value !== suggestedSql) return;
@@ -300,7 +300,7 @@ const dbBrowser = (() => {
     await setView(view === 'structure' && table ? 'structure' : 'data');
   }
 
-  // Csak a legutóbbi kérés válasza számít, a lassabb régi nem írhatja felül.
+  // Only the answer to the latest request counts, a slower old one must not overwrite it.
   async function load(request, show) {
     run += 1;
     const mine = run;
@@ -337,7 +337,7 @@ const dbBrowser = (() => {
     }
   }
 
-  // Áttekintés
+  // Overview
 
   function renderOverview() {
     if (!tables.length) {
@@ -359,7 +359,7 @@ const dbBrowser = (() => {
     }));
   }
 
-  // Adatok
+  // Data
 
   function headerCell(column) {
     const th = node('th');
@@ -375,7 +375,7 @@ const dbBrowser = (() => {
     if (column.sortable) {
       content.type = 'button';
       content.addEventListener('click', () => {
-        // Növekvő, csökkenő, majd vissza az eredeti sorrendhez.
+        // Ascending, descending, then back to the original order.
         if (!isSorted) sort = { column: column.name, descending: false };
         else if (!sort.descending) sort = { column: column.name, descending: true };
         else sort = null;
@@ -405,7 +405,7 @@ const dbBrowser = (() => {
       return td;
     }));
     tr.addEventListener('click', () => {
-      // Szöveg kijelölése másoláshoz ne nyissa meg a sort.
+      // Selecting text to copy must not open the row.
       if (window.getSelection().isCollapsed) editRow(row);
     });
     return tr;
@@ -450,7 +450,7 @@ const dbBrowser = (() => {
     await reload();
   }
 
-  // Szerkezet
+  // Structure
 
   function renderStructure() {
     const table = current;
@@ -501,7 +501,7 @@ const dbBrowser = (() => {
     }));
   }
 
-  // Űrlapablakok: a hiba az ablakban marad, amíg nem sikerül a művelet.
+  // Form dialogs: the error stays in the dialog until the operation succeeds.
 
   function setupForm(dialogId) {
     const dialog = byId(dialogId);
@@ -596,7 +596,7 @@ const dbBrowser = (() => {
     input.focus();
   }
 
-  // Új tábla és új oszlop ugyanazokkal az oszlopsorokkal.
+  // A new table and a new column use the same column rows.
 
   function defaultField(type) {
     const id = type.id;
@@ -670,7 +670,7 @@ const dbBrowser = (() => {
 
     tableForm.open(isNew
       ? {
-        // A teljesen kihagyott, név nélküli sorok nem számítanak.
+        // Rows that are left out completely, without a name, do not count.
         submit: () => api.createTable({
           name: name.value,
           withId: withId.checked,
@@ -686,7 +686,7 @@ const dbBrowser = (() => {
     (isNew ? name : list.querySelector('input')).focus();
   }
 
-  // Sor űrlapja. Csak a módosított mezők mennek el, a többi értéke érintetlen marad.
+  // The form of a row. Only the changed fields are sent, the other values stay untouched.
 
   function inputFor(column, value) {
     const type = typeOf(column)?.id;
@@ -712,7 +712,7 @@ const dbBrowser = (() => {
     input.spellcheck = false;
     let shown = value ?? '';
     if (type === 'integer' || type === 'decimal') input.inputMode = type === 'integer' ? 'numeric' : 'decimal';
-    // A naptár csak a szokásos dátumokat ismeri, a ritkák (pl. infinity) szövegként maradnak.
+    // The calendar knows only ordinary dates, rare ones (such as infinity) stay as text.
     if (type === 'date' && /^(\d{4}-\d\d-\d\d)?$/.test(shown)) {
       input.type = 'date';
       input.max = '9999-12-31';
@@ -768,7 +768,7 @@ const dbBrowser = (() => {
       else input.placeholder = hint;
     }
 
-    // Szövegnél az üres szöveg és a NULL két külön érték, ezért ott külön jelölhető.
+    // For text, an empty text and NULL are two different values, so NULL can be marked separately.
     if (column.textual && !column.required) {
       const wrap = node('label', 'checkbox db-null');
       empty = node('input');
@@ -786,7 +786,7 @@ const dbBrowser = (() => {
     return {
       field,
       read() {
-        // A böngésző a hibásan kitöltött dátumot üresnek mutatná, ez ne törölje az értéket.
+        // The browser would report a badly filled date as empty, which must not delete the value.
         if (input.validity?.badInput) {
           input.reportValidity();
           return null;
@@ -850,7 +850,7 @@ const dbBrowser = (() => {
     ));
   }
 
-  // Kapcsolat a többi résszel
+  // Connection to the other parts
 
   function setConnected(value) {
     connected = value;
@@ -868,7 +868,7 @@ const dbBrowser = (() => {
     renderChrome();
   }
 
-  // Az oldalsáv listája frissült: ami nyitva van, az is legyen friss.
+  // The list in the sidebar was refreshed: what is open should be fresh too.
   async function tablesChanged(names) {
     if (current && !names.includes(fullName(current))) current = null;
     selectTable(current ? fullName(current) : null);

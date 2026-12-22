@@ -1,5 +1,5 @@
-// Ezt a Claude vagy más AI-program indítja el. Szabványos MCP szerver, amely minden kérést
-// a nyitott Home Server alkalmazásnak ad tovább. Jelszót és tokent nem ismer.
+// Claude or another AI program starts this. A standard MCP server that passes every request on
+// to the open Home Server app. It knows no password or token.
 const fs = require('fs');
 const net = require('net');
 const { Server } = require('@modelcontextprotocol/sdk/server/index.js');
@@ -7,8 +7,8 @@ const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio
 const { CallToolRequestSchema, ListToolsRequestSchema } = require('@modelcontextprotocol/sdk/types.js');
 
 const [pipe, toolsPath] = process.argv.slice(2);
-const NOT_OPEN = 'A Home Server alkalmazás nincs nyitva ezen a gépen, vagy a Beállításaiban ki van kapcsolva, '
-  + 'hogy más AI-programok is használják. Nyisd meg, majd próbáld újra.';
+const NOT_OPEN = 'The Home Server app is not open on this computer, or its Settings do not allow '
+  + 'other AI programs to use it. Open it, then try again.';
 
 function ask(method, params) {
   return new Promise((resolve, reject) => {

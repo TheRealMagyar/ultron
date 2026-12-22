@@ -6,7 +6,7 @@ const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const gateway = require('./gateway');
 
-// A qBittorrent csak azt a kérést fogadja el, amelyik erre a címre szól.
+// qBittorrent accepts only requests that are addressed to this address.
 const HOST = '127.0.0.1:8090';
 const TIMEOUT_MS = 20000;
 const MAX_TORRENT = 10 * 1024 * 1024;
@@ -19,7 +19,7 @@ function usable(details) {
   return details?.reachable && details.port ? details : null;
 }
 
-// A tárhelykezelő külön szolgáltatás, régebbi telepítésnél hiányzik.
+// The storage manager is a separate service, older installations do not have it.
 function connect(details, managerDetails) {
   service = usable(details);
   manager = usable(managerDetails);
@@ -95,7 +95,7 @@ async function login() {
 async function call(method, route, body, type) {
   if (!cookie) await login();
   let reply = await send(method, route, body, type);
-  // A munkamenet lejárhat, például a kliens újraindulásakor.
+  // The session can expire, for example when the client restarts.
   if (reply.status === 401 || reply.status === 403) {
     await login();
     reply = await send(method, route, body, type);
@@ -135,7 +135,7 @@ async function askManager(method, content) {
   return answer;
 }
 
-// A tárhelykezelő hibája ne takarja el a torrentek listáját.
+// An error of the storage manager must not hide the list of torrents.
 async function space() {
   if (!manager) return null;
   try {
@@ -159,7 +159,7 @@ async function saveSettings({ uploadLimit, downloadLimit, activeDownloads }) {
 }
 
 async function list() {
-  // Átméretezés közben a kliens áll, a tárhely állapota ilyenkor is kell.
+  // The client is stopped during a resize, but the state of the storage is needed then too.
   const reserved = await space();
   if (reserved?.target) return { space: reserved };
   const data = await get('sync/maindata?rid=0');
@@ -193,7 +193,7 @@ async function list() {
 
 async function add({ name, data }) {
   const content = Buffer.from(data);
-  // Minden .torrent fájl egy bencode szótár, ezért „d” betűvel kezdődik.
+  // Every .torrent file is a bencode dictionary, so it starts with the letter "d".
   if (!content.length || content.length > MAX_TORRENT || content[0] !== 0x64) {
     throw new Error('Ez nem .torrent fájl.');
   }
@@ -230,7 +230,7 @@ async function files(hash) {
     .map((file) => ({ name: file.name, size: file.size }));
 }
 
-// A torrentben lévő név idegentől jön: a Windowson tiltott részeit lecseréljük.
+// The name in the torrent comes from a stranger: the parts that Windows forbids are replaced.
 function safeSegments(name) {
   return name.split(/[\\/]+/).filter(Boolean).map((segment) => {
     const clean = segment.replace(/[<>:"|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '') || '_';
@@ -268,13 +268,13 @@ async function downloadFile(target, name, filePath, { signal, onBytes }) {
   }
 }
 
-// Minden kész fájlt lement a megadott mappába, a meglévőket nem írja felül.
+// Saves every finished file into the given folder, without overwriting existing ones.
 async function download(target, hash, folder, { signal, onProgress }) {
   const list = await files(hash);
   if (!list.length) throw new Error('Még nincs kész fájl ebben a torrentben.');
   const total = list.reduce((sum, file) => sum + file.size, 0);
 
-  // A torrent legfelső mappája vagy fájlja kap új nevet, ha már van ilyen.
+  // The top folder or file of the torrent gets a new name if there is one like it already.
   const roots = new Map();
   let done = 0;
   for (const file of list) {

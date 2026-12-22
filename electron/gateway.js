@@ -24,7 +24,7 @@ const REPLY_ERRORS = {
 
 let tunnels = [];
 
-// A token a szerver tanúsítványának ujjlenyomatából és egy titokból áll.
+// The token consists of the fingerprint of the server certificate and a secret.
 function parseToken(token) {
   const match = /^hs1_([\w-]{75})$/.exec(String(token || '').replace(/\s+/g, ''));
   if (!match) throw new Error('Ez nem érvényes token. Másold be újra, a hs1_ kezdettel együtt.');
@@ -44,7 +44,7 @@ async function dial(host) {
   }
 }
 
-// Kapcsolatot nyit az átjáróhoz, és kéri a megadott szolgáltatást.
+// Opens a connection to the gateway and asks for the given service.
 async function open({ host, port, token }, service, details = {}) {
   const { fingerprint, secret } = parseToken(token);
   const route = port === cloudflare.PORT ? { socket: await dial(host) } : { host, port };
@@ -53,7 +53,7 @@ async function open({ host, port, token }, service, details = {}) {
     const socket = tls.connect({
       ...route,
       minVersion: 'TLSv1.3',
-      // Hitelesítő helyett a tokenben lévő ujjlenyomat azonosítja a szervert, lásd lent.
+      // Instead of an authority, the fingerprint in the token identifies the server, see below.
       rejectUnauthorized: false,
     });
     const fail = (error) => {
@@ -111,7 +111,7 @@ async function open({ host, port, token }, service, details = {}) {
   });
 }
 
-// Csak erről a gépről elérhető port, amely az átjárón át a szolgáltatáshoz vezet.
+// A port that only this machine can reach, leading to the service through the gateway.
 function openTunnel(target, service) {
   const active = new Set();
   const server = net.createServer({ pauseOnConnect: true }, async (local) => {
@@ -143,7 +143,7 @@ function openTunnel(target, service) {
   });
 }
 
-// Olyan kérés, amelyre egyetlen válasz jön.
+// A request that gets a single reply.
 async function ask(target, service) {
   const { socket, reply } = await open(target, service);
   socket.on('error', () => {});
@@ -166,7 +166,7 @@ async function connect(target) {
   const services = {};
   for (const [name, details] of Object.entries(reply.services)) {
     services[name] = details;
-    // Az MCP-nek nincs jelszava, a többi szolgáltatás anélkül nem használható.
+    // The MCP has no password, the other services cannot be used without one.
     if (!details.reachable || (!details.password && name !== 'mcp')) continue;
     const tunnel = await openTunnel(target, name);
     tunnels.push(tunnel);

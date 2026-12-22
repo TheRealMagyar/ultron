@@ -1,4 +1,4 @@
-// A Pi-n futó torrent kliens listája, az átjárón át lekérdezve.
+// The list of the torrent client running on the Pi, read through the gateway.
 i18n.add({
   'Torrentek': 'Torrents',
   'Torrentek összesítése': 'Torrent summary',
@@ -144,7 +144,7 @@ const torrents = (() => {
   let run = 0;
   let downloading = false;
   let lastStatus = null;
-  // Az éppen futó átméretezés célja, hogy a végén szólni tudjunk.
+  // The target of the resize that is running now, to report when it is done.
   let resizing = null;
 
   function formatSpeed(bytes) {
@@ -292,7 +292,7 @@ const torrents = (() => {
     return LIMITS.includes(bytes) ? formatSpeed(bytes) : i18n.t('Egyéni: {speed}', { speed: formatSpeed(bytes) });
   }
 
-  // A torrentek teljes mérete számít, nem csak az, ami már letöltődött.
+  // The full size of the torrents counts, not only what has been downloaded.
   function sizeRange({ torrents: list, space }) {
     const needed = list.reduce((sum, torrent) => sum + torrent.size, 0) / GB;
     const min = Math.min(space.size, Math.max(space.minimum, Math.ceil(needed) + (needed ? 1 : 0)));
@@ -337,7 +337,7 @@ const torrents = (() => {
       showEmpty('Még nincs torrent. Húzz ide egy .torrent fájlt, vagy használd a Torrent hozzáadása gombot.');
       return;
     }
-    // Újrarajzolás után is az a gomb maradjon kijelölve, amelyik addig volt.
+    // After redrawing, the button that was focused should stay focused.
     const buttons = [...rows.querySelectorAll('button')];
     const focused = buttons.indexOf(document.activeElement);
     rows.replaceChildren(...status.torrents.map(createRow));
@@ -380,7 +380,7 @@ const torrents = (() => {
     if (visible) timer = setTimeout(refresh, REFRESH_MS);
   }
 
-  // result: a gateway.connect válaszának torrent része, vagy semmi.
+  // result: the torrent part of the gateway.connect reply, or nothing.
   function setConnection(result) {
     run += 1;
     clearTimeout(timer);

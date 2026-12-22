@@ -1,4 +1,4 @@
-// Háttér: csillagköd, lassan úszó csillagok és a bolygó. A kis mintaképek a Beállításokban állóképek.
+// Background: nebula, slowly floating stars and the planet. The small samples in the Settings are still pictures.
 const sky = (() => {
   const NEBULAE = [
     [0.78, 0.05, 0.5, 'rgba(118, 58, 190, 0.42)'],
@@ -13,7 +13,7 @@ const sky = (() => {
   };
   const FRAME_MS = 33;
 
-  // Állandó kezdőértékkel a csillagok mindig ugyanott vannak.
+  // With a fixed seed, the stars are always in the same place.
   function randomizer() {
     let seed = 7;
     return () => {
@@ -59,7 +59,7 @@ const sky = (() => {
       const y = random() * height;
       const size = kind > 0.96 ? 1.5 : 0.35 + random() * 0.6;
       const color = kind > 0.9 ? '#ffd9b0' : kind > 0.75 ? '#a9d8ff' : '#fff';
-      // A nagyobb csillag közelebbinek látszik, ezért gyorsabban úszik.
+      // A larger star looks closer, so it floats faster.
       return { x, y, size, color, alpha, speed: 1.5 + size * 5, phase: random() * Math.PI * 2 };
     });
   }
@@ -132,7 +132,7 @@ const sky = (() => {
     if (!planet.render(seconds, horizon(width, height), extra ? 0.62 : 0.8)) drawSimplePlanet(g, width, height);
   }
 
-  // Másodpercenként 30 kép elég a lassú mozgáshoz, és kíméli a gépet.
+  // 30 frames per second are enough for the slow motion, and are easy on the machine.
   function tick(now) {
     if (!still.matches && now - lastFrame >= (planet.isSlow() ? 1000 : FRAME_MS - 4)) {
       lastFrame = now;
@@ -146,7 +146,7 @@ const sky = (() => {
     planet
       .show(theme.current.planet)
       .then(() => paint(performance.now()))
-      .catch((error) => console.error('A bolygó képe nem tölthető be:', error));
+      .catch((error) => console.error('The image of the planet could not be loaded:', error));
   }
 
   window.addEventListener('themechange', refresh);

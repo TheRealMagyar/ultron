@@ -1,4 +1,4 @@
-// Képelőnézet: lusta betöltésű bélyegképek és nagy nézet.
+// Image previews: lazily loaded thumbnails and a large view.
 const previews = (() => {
   const MIME = {
     jpg: 'image/jpeg',
@@ -8,7 +8,7 @@ const previews = (() => {
     webp: 'image/webp',
     avif: 'image/avif',
     bmp: 'image/bmp',
-    heic: 'image/jpeg', // a főfolyamat JPEG-gé alakítja
+    heic: 'image/jpeg', // the main process converts it to JPEG
     heif: 'image/jpeg',
   };
   const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
@@ -46,7 +46,7 @@ const previews = (() => {
   async function makeThumb(blob) {
     const full = await createImageBitmap(blob);
     const scale = Math.min(1, THUMB_SIZE / Math.min(full.width, full.height));
-    // Nagyon elnyújtott képnél se legyen óriási a bélyegkép.
+    // The thumbnail must not be huge for a very stretched image either.
     const width = Math.max(1, Math.min(THUMB_SIZE * 4, Math.round(full.width * scale)));
     const height = Math.max(1, Math.min(THUMB_SIZE * 4, Math.round(full.height * scale)));
     const canvas = new OffscreenCanvas(width, height);
@@ -85,7 +85,7 @@ const previews = (() => {
           img.src = url;
           button.replaceChildren(img);
         })
-        .catch((error) => console.warn('Előnézet sikertelen:', error.message))
+        .catch((error) => console.warn('Preview failed:', error.message))
         .finally(() => {
           running -= 1;
           pump();
@@ -97,7 +97,7 @@ const previews = (() => {
     for (const { target, isIntersecting } of entries) {
       if (jobs.get(target)?.started) continue;
       queue = queue.filter((button) => button !== target);
-      // Ami kigördült a képből, mielőtt sorra került volna, azt nem töltjük le.
+      // What scrolled out of view before its turn came is not downloaded.
       if (isIntersecting) queue.push(target);
     }
     pump();
@@ -113,7 +113,7 @@ const previews = (() => {
     close();
   }
 
-  // A lista minden kirajzolásakor hívandó, a sorok létrehozása előtt.
+  // To be called each time the list is drawn, before the rows are created.
   function begin(bucket, objects) {
     reset();
     viewerItems = objects.filter(canPreview).map((obj) => ({ ...obj, bucket }));
@@ -197,7 +197,7 @@ const previews = (() => {
       if (token === viewerToken) stage.replaceChildren(img);
     } catch (error) {
       if (token !== viewerToken) return;
-      console.warn('Nagy nézet sikertelen:', error.message);
+      console.warn('Large view failed:', error.message);
       stage.textContent = i18n.t('Ez a kép nem jeleníthető meg. A Letöltés gombbal elmentheted.');
     }
   }

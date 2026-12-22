@@ -1,4 +1,4 @@
-// A híd bejegyzése a Claude asztali alkalmazásába.
+// Registers the bridge in the Claude desktop app.
 const { app } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -7,7 +7,7 @@ const mcp = require('./mcp');
 const NAME = 'home-server-adatbazis';
 const FILE = 'claude_desktop_config.json';
 
-// Az Electron Node-ként futtatja a hidat, így nem kell külön Node.js a gépre.
+// Electron runs the bridge as Node, so no separate Node.js is needed on the machine.
 function entry() {
   return {
     command: process.execPath,
@@ -20,7 +20,7 @@ function configText() {
   return JSON.stringify({ mcpServers: { [NAME]: entry() } }, null, 2);
 }
 
-// A Windows telepítési módtól függően két helyen olvassa a Claude a beállításait.
+// On Windows, Claude reads its settings from one of two places, depending on how it was installed.
 function findFolders() {
   const folders = [path.join(app.getPath('appData'), 'Claude')];
   const packages = path.join(process.env.LOCALAPPDATA || '', 'Packages');
@@ -38,7 +38,7 @@ function read(file) {
     const config = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     if (config && typeof config === 'object' && !Array.isArray(config)) return config;
   } catch {
-    // Lent jelezzük.
+    // Reported below.
   }
   throw new Error(`A Claude beállításfájlja hibás, ezért nem nyúltam hozzá: ${file}`);
 }

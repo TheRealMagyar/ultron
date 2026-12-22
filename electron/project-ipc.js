@@ -26,7 +26,7 @@ function handle(channel, action) {
   });
 }
 
-// Projektenként megjegyzi, melyik mappából töltötték fel, hogy a frissítés onnan induljon.
+// Remembers for each project which folder it was uploaded from, so that an update starts there.
 function foldersPath() {
   return path.join(app.getPath('userData'), 'projects.json');
 }
@@ -39,12 +39,12 @@ function readFolders() {
   }
 }
 
-// Mappa nélkül elfelejti a projektet.
+// Without a folder, it forgets the project.
 function saveFolder(id, folder) {
   try {
     fs.writeFileSync(foldersPath(), JSON.stringify({ ...readFolders(), [id]: folder }));
   } catch {
-    // Enélkül is működik, csak a mappát kell újra megkeresni.
+    // It works without this too, only the folder has to be found again.
   }
 }
 

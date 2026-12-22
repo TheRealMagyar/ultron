@@ -6,7 +6,7 @@ Built with Next.js and TypeScript. The users are in the existing PostgreSQL, in 
 
 ## Installing on the Pi
 
-`home-server-atjaro` (the gateway) has to be installed first. On your own computer:
+`home-server-gateway` has to be installed first. On your own computer:
 
 ```powershell
 cd web

@@ -122,7 +122,7 @@ function switchService(service) {
   torrents.show(service === 'torrents');
   projects.show(service === 'projects');
   ask.show(service === 'ask');
-  // A Beállításokban a legutóbbi lista marad az oldalsávban.
+  // In the Settings, the last list stays in the sidebar.
   if (service !== 'settings') {
     els.minioSidebar.classList.toggle('hidden', service !== 'minio');
     els.postgresSidebar.classList.toggle('hidden', service !== 'postgres');
@@ -243,7 +243,7 @@ function updateBrowserChrome() {
   els.minioUp.disabled = !hasBucket || !state.currentPrefix;
   els.minioRefreshObjects.disabled = !hasBucket;
   els.minioSearch.disabled = !hasBucket;
-  // Tároló nélkül is kattintható: ilyenkor előbb létrehozunk egyet.
+  // Can be clicked without a bucket too: then one is created first.
   const canUpload = hasBucket || state.bucketsLoaded;
   els.minioUpload.disabled = !canUpload || state.uploading;
   els.minioUploadFolder.disabled = !canUpload || state.uploading;
@@ -407,7 +407,7 @@ function renderTables(tables) {
   }));
 }
 
-// Az oldalsávban a megnyitott tábla legyen kiemelve, bárhonnan nyitották meg.
+// The open table should be highlighted in the sidebar, wherever it was opened from.
 function selectTable(name) {
   state.currentTable = name;
   els.pgTables.querySelectorAll('button').forEach((button) => {
@@ -639,7 +639,7 @@ async function refreshObjects() {
   if (!bucket) return;
 
   const result = await window.api.minio.listObjects(bucket, prefix);
-  // Közben másik mappát nyithattak meg, annak a listáját ne írjuk felül.
+  // Another folder may have been opened in the meantime, do not overwrite its list.
   if (bucket !== state.currentBucket || prefix !== state.currentPrefix) return;
   if (!result.ok) {
     clearObjects('Nem sikerült listázni a fájlokat.');
@@ -703,7 +703,7 @@ function setBucketError(message) {
   els.bucketError.classList.toggle('hidden', !message);
 }
 
-// Az új tároló nevét adja vissza, vagy üres szöveget, ha nem jött létre.
+// Returns the name of the new bucket, or an empty text if none was created.
 function openBucketDialog() {
   els.bucketName.value = state.buckets.length ? '' : t('fajlok');
   setBucketError('');
@@ -802,7 +802,7 @@ async function submitBucketDelete() {
   await refreshBuckets();
   if (!result.ok) await refreshObjects();
   if (bucketToDelete !== target) {
-    // Az ablakot közben bezárták, a hibát akkor is látni kell.
+    // The dialog was closed in the meantime, but the error must be seen anyway.
     if (!result.ok) showMinioError(result.message);
     return;
   }
@@ -810,7 +810,7 @@ async function submitBucketDelete() {
     els.bucketDeleteDialog.close();
     return;
   }
-  // A tartalom közben változhatott, ezért újra kell kérni a megerősítést.
+  // The content may have changed in the meantime, so the confirmation is needed again.
   await openBucketDeleteAgain(target.name, result.message);
 }
 
@@ -820,7 +820,7 @@ async function openBucketDeleteAgain(name, message) {
   setBucketDeleteError(message);
 }
 
-// A választ adja vissza, vagy null-t, ha a felhasználó megszakítja a feltöltést.
+// Returns the answer, or null if the user cancels the upload.
 function askConflict({ key, existing, newSize, remaining }) {
   els.conflictKey.textContent = key;
   els.conflictExisting.textContent = `${formatBytes(existing.size)} · ${formatDate(existing.lastModified)}`;
@@ -840,7 +840,7 @@ function askConflict({ key, existing, newSize, remaining }) {
 }
 
 function showUploadProgress(progress) {
-  // A megszakítás után még beérkező állapot ne hozza vissza a sávot.
+  // A state that arrives after the cancellation must not bring the bar back.
   if (!state.uploading) return;
   els.uploadProgress.classList.remove('hidden');
 
@@ -1179,7 +1179,7 @@ els.firstBucket.addEventListener('click', () => openBucketDialog());
 els.bucketDeleteInput.addEventListener('input', updateBucketDelete);
 els.bucketDeleteCancel.addEventListener('click', () => els.bucketDeleteDialog.close());
 els.bucketDeleteDialog.addEventListener('close', () => {
-  // Az ablak újranyitása után beérkező esemény ne törölje az új állapotot.
+  // An event that arrives after the window was reopened must not delete the new state.
   if (!els.bucketDeleteDialog.open) bucketToDelete = null;
 });
 els.bucketDeleteForm.addEventListener('submit', (event) => {
@@ -1294,7 +1294,7 @@ async function connectGateway() {
   }
 }
 
-// Domainen át, a Cloudflare mögött más a port. A kézzel beírt portot nem írjuk át.
+// Through a domain, behind Cloudflare, the port is different. A port typed by hand is not changed.
 function suggestPort() {
   const { defaultPort, domainPort } = settings.ports;
   if (![defaultPort, domainPort].includes(Number(settings.port.value))) return;
@@ -1320,7 +1320,7 @@ async function openSettings() {
     setMessage(els.pgStatusDetail, current.message);
     return;
   }
-  // Első megnyitáskor a tokenes módot ajánljuk.
+  // Suggest the token mode when the app is opened for the first time.
   const hasSaved = Object.values(connectionForms).some((form) => form.saved.length);
   const isSetUp = current.hasToken || settings.chosen || hasSaved || state.pgConnected || state.minioConnected;
   const mode = isSetUp ? current.mode : 'token';
@@ -1419,7 +1419,7 @@ document.querySelectorAll('input[name="language"]').forEach((input) => {
   input.addEventListener('change', () => i18n.setLanguage(input.value));
 });
 
-// Amit nem egy-egy szöveg, hanem egész lista tartalmaz, azt újra kell rajzolni.
+// What holds a whole list and not single texts has to be drawn again.
 window.addEventListener('languagechange-app', () => {
   renderBreadcrumb();
   if (state.objects.length) renderObjects();

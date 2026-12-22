@@ -1,4 +1,4 @@
-// Nyelvek. A kulcs mindig a magyar szöveg, a fordítást az i18n.add() adja hozzá.
+// Languages. The key is always the Hungarian text, i18n.add() adds the translation.
 const i18n = (() => {
   const KEY = 'home-server-language';
   const LOCALES = { hu: 'hu-HU', en: 'en-GB' };
@@ -7,10 +7,10 @@ const i18n = (() => {
   let patterns = [];
   let language = localStorage.getItem(KEY) === 'en' ? 'en' : 'hu';
 
-  // Az index.html szövegei: [szövegcsomópont, magyar szöveg], illetve [elem, attribútum, magyar szöveg].
+  // The texts of index.html: [text node, Hungarian text] or [element, attribute, Hungarian text].
   const staticTexts = [];
   const staticAttributes = [];
-  // A kódból beállított szövegek: elem -> Map(tulajdonság -> a szöveget adó függvény).
+  // The texts set by the code: element -> Map(property -> function that gives the text).
   const bound = new Map();
 
   function fill(text, vars) {
@@ -26,7 +26,7 @@ const i18n = (() => {
     return { text, names: [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]), regex: new RegExp(`^${source}$`) };
   }
 
-  // Már kitöltött magyar szöveg fordítása. Az ismeretlen szöveg változatlan marad.
+  // Translates a Hungarian text that is already filled in. Unknown text stays unchanged.
   function message(text) {
     if (language === 'hu' || !text) return text;
     if (english.has(text)) return english.get(text);
@@ -59,7 +59,7 @@ const i18n = (() => {
   function apply() {
     document.documentElement.lang = language;
     for (const entry of staticTexts) {
-      // Amit a kód azóta átírt, ahhoz nem nyúlunk.
+      // What the code has rewritten since then is left alone.
       if (entry.node.isConnected && entry.node.data === entry.shown) {
         entry.shown = entry.before + t(entry.text) + entry.after;
         entry.node.data = entry.shown;
@@ -102,7 +102,7 @@ const i18n = (() => {
       english.set(hungarian, translation);
       if (/\{\w+\}/.test(hungarian)) patterns.push(toPattern(hungarian));
     }
-    // A több állandó szöveget tartalmazó, pontosabb minták előre kerülnek.
+    // Patterns with more fixed text are more precise, so they come first.
     const weight = ({ text }) => text.replace(/\{\w+\}/g, '').length;
     patterns = patterns.sort((a, b) => weight(b) - weight(a));
     apply();

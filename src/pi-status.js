@@ -1,4 +1,4 @@
-// A szerver hőmérséklete, tárhelye és tápfeszültsége, az átjárón át lekérdezve.
+// The temperature, storage and supply voltage of the server, read through the gateway.
 const piStatus = (() => {
   const { t } = i18n;
   const REFRESH_MS = 15000;
@@ -94,7 +94,7 @@ const piStatus = (() => {
     if (ago !== null) {
       return { value: t('Rendben'), short: t('Rendben'), note: `${t('Legutóbb {ago} volt alacsony.', { ago: formatAgo(ago) })}${slowed}` };
     }
-    // Rövid figyelés után még nem állítjuk, hogy a táp jó.
+    // After watching only briefly, do not claim that the power supply is good.
     const early = power.watched_seconds < RECENT_SECONDS;
     return {
       value: early ? t('Eddig rendben') : t('Rendben'),
@@ -134,7 +134,7 @@ const piStatus = (() => {
     redraw = () => showStatus(status);
     const rows = [
       { icon: 'temperature', label: t('Hőmérséklet'), ...describeTemperature(status.temperature) },
-      // A Pi-n futó régebbi szolgáltatás ezt a kettőt még nem küldi.
+      // An older service on the Pi does not send these two yet.
       ...(status.cpu === undefined ? [] : [
         { icon: 'cpu', label: t('Processzor'), ...describeCpu(status.cpu) },
         { icon: 'memory', label: t('Memória'), ...describeMemory(status.memory) },
@@ -151,7 +151,7 @@ const piStatus = (() => {
     message.classList.add('hidden');
   }
 
-  // A szövegeket magyarul kapja, és kirajzoláskor fordítja.
+  // Gets the texts in Hungarian and translates them when drawing.
   function showMessage(short, text) {
     redraw = () => showMessage(short, text);
     const row = element('span');
@@ -165,7 +165,7 @@ const piStatus = (() => {
 
   async function refresh(current) {
     const result = await window.api.gateway.status();
-    // Közben megszakadhatott vagy újraindulhatott a kapcsolat.
+    // The connection may have been lost or restarted in the meantime.
     if (current !== run) return;
     if (result.ok) {
       showStatus(result.status);

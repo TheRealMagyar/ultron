@@ -1,4 +1,4 @@
-// Egy kör az AI-jal: elküldi a beszélgetést, és visszaadja, milyen lekérdezést kér.
+// One round with the AI: sends the conversation and returns which queries it asks for.
 const { default: Anthropic } = require('@anthropic-ai/sdk');
 const { default: OpenAI } = require('openai');
 
@@ -22,7 +22,7 @@ function explain(error, sdk, address) {
 
 function createClaude({ key, model }) {
   const client = new Anthropic({ apiKey: key, authToken: null });
-  // Ha az Opus vagy a Sonnet biztonsági okból elutasít egy kérést, egy másik Claude modell válaszol. A Haiku ezt nem tudja.
+  // If Opus or Sonnet refuses a request for safety reasons, another Claude model answers. Haiku cannot do this.
   const fallback = model.includes('haiku') ? {} : { betas: [FALLBACK_BETA], fallbacks: 'default' };
 
   return {
@@ -69,9 +69,9 @@ function createClaude({ key, model }) {
   };
 }
 
-// Minden, ami az OpenAI-féle csevegési formátumot beszéli, például az LM Studio vagy az Ollama.
+// Everything that speaks the OpenAI chat format, such as LM Studio or Ollama.
 function createCustom({ url, key, model }) {
-  // A kliens kulcs nélkül nem indul el, a helyi szerverek pedig nem nézik, mi az.
+  // The client does not start without a key, and local servers do not look at what it is.
   const client = new OpenAI({ baseURL: url, apiKey: key || 'nincs', organization: null, project: null });
 
   return {
@@ -80,7 +80,7 @@ function createCustom({ url, key, model }) {
       let finish = null;
       const calls = [];
       try {
-        // Kézzel rakjuk össze: a helyi szerverek egy része kihagy olyan mezőket, amelyeket a kliens segédje megkövetel.
+        // Put together by hand: some local servers leave out fields that the helper of the client requires.
         const stream = await client.chat.completions.create({
           model,
           stream: true,
@@ -106,7 +106,7 @@ function createCustom({ url, key, model }) {
             call.args += part.function?.arguments || '';
           }
         }
-        // A kliens a megszakítást sikeres végnek veszi.
+        // The client takes an abort for a successful end.
         signal.throwIfAborted();
       } catch (error) {
         throw explain(error, OpenAI, url);

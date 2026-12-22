@@ -1,6 +1,6 @@
-// A háttérben belógó, forgó bolygó. A felszíne valódi műholdkép, a gömböt a videokártya rajzolja.
+// The turning planet at the edge of the background. Its surface is a real satellite image, the graphics card draws it.
 const planet = (() => {
-  // A pole a tengely dőlése: ettől függ, melyik szélesség látszik a gömb tetején.
+  // pole is the tilt of the axis: it decides which latitude shows at the top of the globe.
   const PLANETS = {
     earth: { map: 'earth', clouds: 'clouds', air: [0.36, 0.68, 1], pole: 2.05, start: 0.35, gain: 1.15 },
     mars: { map: 'mars', clouds: null, air: [1, 0.56, 0.34], pole: 2.5, start: 0.72, gain: 0.95 },
@@ -29,7 +29,7 @@ const vec3 LIGHT = normalize(vec3(-0.5, 0.72, 0.48));
 
 vec3 surface(sampler2D image, float longitude, float latitude, float offset) {
   vec2 uv = vec2(longitude / (2.0 * PI) + 0.5 + offset, 0.5 - latitude / PI);
-  // A 180. hosszúsági kör ugrása különben csíkot hagyna a képen.
+  // Otherwise the jump at the 180th meridian would leave a stripe in the picture.
   vec2 dx = dFdx(uv);
   vec2 dy = dFdy(uv);
   dx.x -= round(dx.x);
@@ -66,7 +66,7 @@ void main() {
   let uniforms = null;
   let textures = {};
   let shown = null;
-  // Használható videokártya nélkül a processzor rajzol, ezért ritkábban kérünk új képet.
+  // Without a usable graphics card the processor draws, so ask for new frames less often.
   let slow = false;
 
   function compile(type, source) {
@@ -89,7 +89,7 @@ void main() {
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      if (!gl.isContextLost()) console.error('A bolygó nem rajzolható:', gl.getProgramInfoLog(program));
+      if (!gl.isContextLost()) console.error('The planet could not be drawn:', gl.getProgramInfoLog(program));
       gl = null;
       return;
     }
@@ -128,7 +128,7 @@ void main() {
     textures[name] = texture;
   }
 
-  // Betölti a bolygó képeit, és csak utána vált át rá.
+  // Loads the images of the planet, and switches to it only then.
   async function show(name) {
     const { map, clouds } = PLANETS[name];
     const names = clouds ? [map, clouds] : [map];
@@ -138,7 +138,7 @@ void main() {
     shown = name;
   }
 
-  // Igazat ad vissza, ha a gömb kirajzolódott; különben az ég rajzol helyette egyszerű bolygót.
+  // Returns true if the globe was drawn; otherwise the sky draws a simple planet instead.
   function render(seconds, { x, y, radius }, brightness) {
     if (!gl || !shown) return false;
     const { map, clouds, air, pole, start, gain } = PLANETS[shown];
@@ -167,7 +167,7 @@ void main() {
     return true;
   }
 
-  // Alvó módból ébredve a videokártya elfelejtheti a képeket.
+  // After waking from sleep, the graphics card can forget the images.
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     shown = null;

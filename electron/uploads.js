@@ -6,9 +6,9 @@ const PARALLEL_CHECKS = 8;
 const SYSTEM_FILES = new Set(['thumbs.db', 'desktop.ini', '.ds_store']);
 
 /**
- * Egy mappa összes fájlja, az almappákkal együtt. A kulcsok a mappa nevével kezdődnek.
- * Az ignored nevű fájlok és almappák kimaradnak.
- * Visszaadja: { items: [{ filePath, key, size }], failed: [{ key, message }] }
+ * Every file of a folder, with the subfolders. The keys start with the name of the folder.
+ * Files and subfolders with an ignored name are left out.
+ * Returns: { items: [{ filePath, key, size }], failed: [{ key, message }] }
  */
 async function collectFolder(folderPath, prefix = '', ignored = new Set()) {
   const items = [];
@@ -30,7 +30,7 @@ async function collectFolder(folderPath, prefix = '', ignored = new Set()) {
       if (entry.isDirectory()) {
         await walk(filePath, `${key}/`);
       } else if (!entry.isFile()) {
-        // Egy hivatkozás a mappán kívülre vagy önmagába is mutathat.
+        // A link can point outside the folder or to itself.
         failed.push({ key, message: 'Hivatkozás vagy különleges fájl, kimaradt.' });
       } else if (!SYSTEM_FILES.has(entry.name.toLowerCase())) {
         try {
@@ -68,7 +68,7 @@ async function findConflicts(store, bucket, items, { onProgress, signal }) {
     .filter((entry) => entry.existing);
 }
 
-// "mappa/kép.jpg" -> "mappa/kép (1).jpg", az első szabad sorszámmal.
+// "folder/picture.jpg" -> "folder/picture (1).jpg", with the first free number.
 async function findFreeKey(store, bucket, key) {
   if (!(await store.statObject(bucket, key))) return key;
 
@@ -81,15 +81,15 @@ async function findFreeKey(store, bucket, key) {
 }
 
 /**
- * Fájlok feltöltése úgy, hogy meglévő objektum csak kifejezett kérésre íródjon felül.
+ * Uploads files so that an existing object is overwritten only on explicit request.
  *
  * store: { statObject(bucket, key), uploadObject(bucket, key, filePath) }
- * items: [{ filePath, key }], a key almappákat is tartalmazhat.
- * askConflict({ key, existing, filePath, remaining }): { action, applyToAll } vagy null,
- *   ha a felhasználó megszakítja. Minden kérdés az első feltöltés előtt hangzik el,
- *   így megszakításkor semmi sem változik a szerveren.
- * options: { onProgress(állapot), signal }. Ha a signal feltöltés közben szakít meg,
- *   a már feltöltött fájlok megmaradnak, és az eredményben stopped: true áll.
+ * items: [{ filePath, key }], the key can contain subfolders.
+ * askConflict({ key, existing, filePath, remaining }): { action, applyToAll } or null
+ *   if the user cancels. Every question is asked before the first upload,
+ *   so nothing changes on the server when it is cancelled.
+ * options: { onProgress(state), signal }. If the signal aborts during the upload,
+ *   the files uploaded so far are kept, and the result has stopped: true.
  */
 async function uploadItems(store, bucket, items, askConflict, options = {}) {
   const { onProgress, signal } = options;
@@ -139,8 +139,8 @@ async function uploadItems(store, bucket, items, askConflict, options = {}) {
     report();
 
     try {
-      // A nevet közvetlenül a feltöltés előtt újra ellenőrizzük, mert az első
-      // ellenőrzés óta más is létrehozhatta.
+      // The name is checked again right before the upload, because someone else
+      // could have created it since the first check.
       const key = action === 'overwrite'
         ? item.key
         : await findFreeKey(store, bucket, item.key);

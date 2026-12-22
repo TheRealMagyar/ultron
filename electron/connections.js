@@ -5,7 +5,7 @@ const path = require('path');
 
 const SERVICES = ['postgres', 'minio'];
 
-// A Windows felhasználói mappájába kerül (%APPDATA%\home-server), nem a projektbe.
+// Goes into the Windows user folder (%APPDATA%\home-server), not into the project.
 function storePath() {
   return path.join(app.getPath('userData'), 'connections.json');
 }
@@ -28,7 +28,7 @@ function readStore() {
     if (!Array.isArray(parsed.connections)) throw new Error('Hibás formátum.');
     return { ...emptyStore(), ...parsed };
   } catch {
-    // A sérült fájlt félretesszük, hogy a következő mentés ne írja felül.
+    // A damaged file is set aside, so that the next save does not overwrite it.
     fs.renameSync(storePath(), `${storePath()}.serult-${Date.now()}`);
     return emptyStore();
   }
@@ -44,7 +44,7 @@ function writeStore(store) {
 
 function canEncrypt() {
   if (!safeStorage.isEncryptionAvailable()) return false;
-  // Linuxon kulcstartó nélkül a "titkosítás" csak egy beégetett kulcs lenne.
+  // On Linux without a keyring, the "encryption" would only be a built-in key.
   return !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text');
 }
 
@@ -65,7 +65,7 @@ function normalize(service, config) {
   return connection;
 }
 
-// A mentett jelszó csak ugyanahhoz a szerverhez és felhasználóhoz használható.
+// A saved password can be used only for the same server and user.
 function sameAccount(a, b) {
   return a.service === b.service
     && a.host.toLowerCase() === b.host.toLowerCase()
@@ -73,7 +73,7 @@ function sameAccount(a, b) {
     && a.user === b.user;
 }
 
-// A felület sosem kapja meg a titkot, csak azt, hogy van-e mentve.
+// The interface never gets the secret, only whether one is saved.
 function toPublic({ secret, ...connection }) {
   return { ...connection, hasSecret: Boolean(secret) };
 }
@@ -158,7 +158,7 @@ function forgetCertificate(host, port) {
   writeStore(store);
 }
 
-// Titkosítás nélkül a token csak az alkalmazás bezárásáig marad meg.
+// Without encryption, the token is kept only until the app is closed.
 let sessionToken = null;
 
 function getSettings() {

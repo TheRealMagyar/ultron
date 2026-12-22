@@ -10,7 +10,7 @@
   src: url("fonts/chakra-petch-latin-600-normal.woff2") format("woff2");
 }
 
-/* Az ő és az ű betű külön fájlban van. */
+/* The letters ő and ű are in a separate file. */
 @font-face {
   font-family: "Chakra Petch";
   font-weight: 500;
@@ -160,7 +160,7 @@ textarea {
   height: 100%;
 }
 
-/* Címsor */
+/* Title bar */
 
 .titlebar {
   position: absolute;
@@ -208,7 +208,7 @@ textarea {
   background: var(--panel);
 }
 
-/* Oldalsáv */
+/* Sidebar */
 
 .sidebar {
   display: flex;
@@ -420,7 +420,7 @@ textarea {
   box-shadow: 0 0 10px var(--success);
 }
 
-/* Raspberry Pi állapota */
+/* Status of the Raspberry Pi */
 
 .pi-status {
   display: grid;
@@ -501,7 +501,7 @@ textarea {
   font-size: 13px;
 }
 
-/* Gombok és mezők */
+/* Buttons and fields */
 
 .btn {
   display: inline-flex;
@@ -556,7 +556,7 @@ textarea {
   background: color-mix(in srgb, var(--accent) 78%, #fff);
 }
 
-/* A levágott sarok a külső keretet is levágná. */
+/* The cut corner would cut off the outer border too. */
 .btn.primary:focus-visible {
   outline: 2px solid var(--on-accent);
   outline-offset: -5px;
@@ -646,7 +646,7 @@ code {
   text-align: center;
 }
 
-/* Tartalom */
+/* Content */
 
 .main {
   padding-top: 34px;
@@ -789,7 +789,7 @@ code {
 .browser-table {
   flex: 1;
   min-height: 0;
-  /* A kijelölt kártya fényének hely kell a széleken. */
+  /* The glow of the selected card needs space at the edges. */
   margin: -6px -14px 0;
   padding: 6px 14px 14px;
   overflow-y: auto;
@@ -1050,7 +1050,7 @@ tbody tr:hover {
   background: var(--solid);
 }
 
-/* A feltöltés ablaka alól is ki lehessen görgetni az utolsó sort. */
+/* The last row must be able to scroll out from under the upload window. */
 .service-main:has(.upload-progress:not(.hidden)) .browser-table {
   padding-bottom: 130px;
 }
@@ -1089,7 +1089,7 @@ progress::-webkit-progress-value {
   background: var(--accent);
 }
 
-/* Adatbázis */
+/* Database */
 
 .connect-cta {
   align-self: center;
@@ -1200,7 +1200,7 @@ progress::-webkit-progress-value {
   display: none;
 }
 
-/* Beállítások */
+/* Settings */
 
 .settings-page {
   gap: 24px;
@@ -1442,7 +1442,7 @@ progress::-webkit-progress-value {
   margin-left: auto;
 }
 
-/* Tárolók kezelése */
+/* Managing buckets */
 
 .item-list .bucket-row {
   display: flex;
@@ -1486,7 +1486,7 @@ progress::-webkit-progress-value {
   margin-top: 14px;
 }
 
-/* Párbeszédablakok */
+/* Dialogs */
 
 .dialog {
   width: min(600px, calc(100vw - 40px));
@@ -1634,7 +1634,7 @@ progress::-webkit-progress-value {
   }
 }
 
-/* Alacsony ablakban a listának kell a hely. */
+/* In a low window, the list needs the space. */
 @media (max-height: 740px) {
   .pi-status {
     display: flex;

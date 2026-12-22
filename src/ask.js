@@ -1,4 +1,4 @@
-// A „Kérdezz” oldal és az AI beállításai.
+// The Ask page and the AI settings.
 i18n.add({
   'Kérdezz': 'Ask',
   'Kérdezz az adatbázisodról': 'Ask about your database',
@@ -130,7 +130,7 @@ const ask = (() => {
     return node;
   }
 
-  // Az AI szövege sosem kerül HTML-ként az oldalra, csak ezek a formázások működnek benne.
+  // The text of the AI never gets on the page as HTML, only these formats work in it.
   function appendInline(parent, text) {
     for (const part of text.split(/(`[^`]+`|\*\*[^*]+\*\*)/)) {
       if (/^`[^`]+`$/.test(part)) parent.append(element('code', '', part.slice(1, -1)));
@@ -314,7 +314,7 @@ const ask = (() => {
       if (!result.ok) note.setAttribute('role', 'alert');
       i18n.setMessage(note, result.ok ? 'Megszakítva.' : result.message);
       answer.box.append(note);
-      // Hiba után ne kelljen újra begépelni.
+      // After an error it should not have to be typed again.
       if (!input.value) input.value = question;
     }
     answer = null;
@@ -434,7 +434,7 @@ const ask = (() => {
     input.focus();
   });
   examples.forEach((button) => button.addEventListener('click', () => {
-    // A Beállítások mellett is látszanak.
+    // They are visible next to the Settings too.
     switchService('ask');
     submit(button.textContent);
   }));

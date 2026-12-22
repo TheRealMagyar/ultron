@@ -1,4 +1,4 @@
-// A kulcsszavak színezése a szövegmező mögött, a gépelést a szövegmező kezeli.
+// Colors the keywords behind the text field, the text field handles the typing.
 const sqlHighlight = (() => {
   const input = document.getElementById('pg-sql');
   const output = document.getElementById('pg-sql-colors');
@@ -25,7 +25,7 @@ const sqlHighlight = (() => {
       parts.push(span(match[1] ? 'sql-comment' : match[2] ? 'sql-string' : 'sql-keyword', match[0]));
       position = match.index + match[0].length;
     }
-    // A záró sortörés miatt a két réteg magassága azonos marad.
+    // The closing line break keeps the two layers at the same height.
     parts.push(`${text.slice(position)}\n`);
     output.replaceChildren(...parts);
     sync();

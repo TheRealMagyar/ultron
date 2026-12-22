@@ -1,4 +1,4 @@
-// A Pi-n futó Node.js projektek, az átjárón át vezérelve.
+// The Node.js projects running on the Pi, controlled through the gateway.
 i18n.add({
   'Projektek': 'Projects',
   'Fut': 'Running',
@@ -139,7 +139,7 @@ const projects = (() => {
       : shown;
   }
 
-  // --- Napló ---
+  // --- Log ---
 
   function describeLine({ kind, text }) {
     if (kind !== 'info') return text;
@@ -181,7 +181,7 @@ const projects = (() => {
     byId('projects-log-empty').classList.toggle('hidden', lines.length > 0 || lastLine > 0);
     if (!lines.length) return;
     lastLine = lines.at(-1).n;
-    // Aki visszagörgetett, azt az új sorok ne rántsák le a végére.
+    // New lines must not pull someone who scrolled back down to the end.
     const atEnd = logLines.scrollHeight - logLines.scrollTop - logLines.clientHeight < 30;
     logLines.append(...lines.map(createLine));
     while (logLines.childElementCount > MAX_LINES) logLines.firstElementChild.remove();
@@ -196,7 +196,7 @@ const projects = (() => {
     refresh();
   }
 
-  // --- Lista ---
+  // --- List ---
 
   function cell(className, text = '') {
     const node = document.createElement('td');
@@ -294,7 +294,7 @@ const projects = (() => {
       showEmpty('Még nincs projekt. Tölts fel egy mappát, amelyben Node.js program van, például egy Discord bot.');
       return;
     }
-    // Újrarajzolás után is az a gomb maradjon kijelölve, amelyik addig volt.
+    // After redrawing, the button that was focused should stay focused.
     const buttons = [...rows.querySelectorAll('button')];
     const focused = buttons.indexOf(document.activeElement);
     rows.replaceChildren(...list.map(createRow));
@@ -348,7 +348,7 @@ const projects = (() => {
     openLog(result.id);
   }
 
-  // result: a gateway.connect válaszának project része, vagy semmi.
+  // result: the project part of the gateway.connect reply, or nothing.
   function setConnection(result) {
     run += 1;
     clearTimeout(timer);

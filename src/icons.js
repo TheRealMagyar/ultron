@@ -1,4 +1,4 @@
-// Az alkalmazás saját ikonkészlete. A "tone" halvány kitöltés, a "solid" tömör.
+// The app's own icon set. "tone" is a faint fill, "solid" is a full one.
 const ICONS = {
   folder: '<path class="tone" d="M3 8a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="solid" d="M12 10.8c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/>',
   database: '<path class="tone" d="M6.5 6.5v11c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-11"/><ellipse class="tone" cx="12" cy="6.5" rx="5.5" ry="2.5"/><path d="M6.7 14C3.5 14.2 1.5 13.7 1.5 12.7c0-.9 1.9-2 5-2.9M17.5 9.2c3-.3 5 .1 5 1.1 0 1.5-4.3 3.2-10.5 3.7"/><circle class="solid" cx="21" cy="8" r="1.3"/>',

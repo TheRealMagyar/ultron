@@ -4,7 +4,7 @@ const { once } = require('events');
 const { collectFolder } = require('./uploads');
 
 const TIMEOUT_MS = 30000;
-// Ezeket a Pi maga állítja elő, vagy nem kellenek a futáshoz.
+// The Pi creates these itself, or they are not needed for running.
 const IGNORED = new Set(['node_modules', '.git']);
 
 const ERRORS = {
@@ -54,7 +54,7 @@ function open(method, path, agent = false) {
         try {
           content = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         } catch {
-          // Lent hibaként kezeljük.
+          // Handled as an error below.
         }
         if (response.statusCode === 200) resolve(content);
         else reject(new Error(ERRORS[content.error] || 'A futtató hibát jelzett.'));
@@ -84,7 +84,7 @@ const remove = (id) => call('DELETE', `/projects/${id}`);
 async function collect(folder) {
   const { items, failed } = await collectFolder(folder, '', IGNORED);
   if (!items.length) throw new Error('Ebben a mappában nincs feltölthető fájl.');
-  // A kulcsok a mappa nevével kezdődnek, a Pi-n erre nincs szükség.
+  // The keys start with the name of the folder, which is not needed on the Pi.
   const strip = (key) => key.slice(key.indexOf('/') + 1);
   return {
     items: items.map((item) => ({ ...item, key: strip(item.key) })),
@@ -92,7 +92,7 @@ async function collect(folder) {
   };
 }
 
-// Egyetlen kérésben megy át minden: fájlonként egy fejléc sor, utána a fájl tartalma.
+// Everything goes in a single request: a header line for each file, then the content of the file.
 async function send(request, items, total, { signal, onProgress }) {
   const write = async (data) => {
     if (!request.write(data)) await once(request, 'drain', { signal });
@@ -114,7 +114,7 @@ async function send(request, items, total, { signal, onProgress }) {
   request.end('{"end":true}\n');
 }
 
-// id nélkül új projekt lesz, különben a meglévő frissül.
+// Without an id it becomes a new project, otherwise the existing one is updated.
 async function upload({ id, name, folder }, { signal, onProgress }) {
   const { items, skipped } = await collect(folder);
   const total = items.reduce((sum, item) => sum + item.size, 0);
@@ -123,12 +123,12 @@ async function upload({ id, name, folder }, { signal, onProgress }) {
     : `/projects?size=${total}&name=${encodeURIComponent(name)}`;
 
   const settled = new AbortController();
-  // Nyitva maradó kapcsolat kell: különben a Pi korai elutasítása elveszhetne.
+  // The connection must stay open: otherwise an early refusal by the Pi could get lost.
   const agent = new http.Agent({ keepAlive: true });
   const { request, reply } = open('POST', path, agent);
   const onAbort = () => request.destroy(new Error('Megszakítva.'));
   signal.addEventListener('abort', onAbort, { once: true });
-  // Ha a Pi előbb válaszol (például elutasítja), a küldést is abba kell hagyni.
+  // If the Pi answers early (a refusal, for example), the sending must stop too.
   const answer = reply.finally(() => settled.abort());
   answer.catch(() => {});
   try {

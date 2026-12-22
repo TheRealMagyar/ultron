@@ -35,7 +35,7 @@
   flex: 1;
 }
 
-/* Áttekintés */
+/* Overview */
 
 .db-overview {
   display: grid;
@@ -96,7 +96,7 @@
   font-size: 13px;
 }
 
-/* Adatok */
+/* Data */
 
 .db-grid-wrap {
   flex: 0 1 auto;
@@ -176,7 +176,7 @@ button.db-head:focus-visible {
   font-size: 12px;
 }
 
-/* A sor gombjai vízszintes görgetésnél is látszanak. */
+/* The buttons of the row stay visible when scrolling sideways. */
 .db-grid .db-row-actions {
   position: sticky;
   left: 0;
@@ -242,7 +242,7 @@ button.db-head:focus-visible {
   display: none;
 }
 
-/* Szerkezet */
+/* Structure */
 
 .db-structure-wrap {
   flex: 0 1 auto;
@@ -268,7 +268,7 @@ button.db-head:focus-visible {
   font-weight: 600;
 }
 
-/* Ablakok */
+/* Dialogs */
 
 #db-table-dialog {
   width: min(820px, calc(100vw - 40px));

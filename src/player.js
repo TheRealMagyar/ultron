@@ -1,4 +1,4 @@
-// Filmek lejátszása az alkalmazásban: a tárolókból és a letöltött torrentekből.
+// Playing films in the app: from the buckets and from the downloaded torrents.
 i18n.add({
   'Lejátszás': 'Play',
   '{name} lejátszása': 'Play {name}',
@@ -36,13 +36,13 @@ const player = (() => {
   const STEP = 10;
   const HIDE_MS = 3000;
   const RETRY_MS = 15000;
-  // Ennyi másodpercet töltünk előre, illetve hagyunk meg a már lejátszottból.
+  // This many seconds are loaded ahead, and kept from what was already played.
   const AHEAD = 45;
   const BEHIND = 30;
 
   let dialog = null;
   let ui = null;
-  // A megnyitott film, és az éppen futó lejátszás.
+  // The open film, and the playback that is running now.
   let film = null;
   let stream = null;
   let run = 0;
@@ -64,7 +64,7 @@ const player = (() => {
   function savePosition(time) {
     if (!film?.opened) return;
     const { [film.key]: _old, ...positions } = readPositions();
-    // Az elején és a stáblistánál nincs mit folytatni.
+    // At the very beginning and during the credits there is nothing to resume.
     if (time > 30 && time < film.duration * 0.95) positions[film.key] = Math.floor(time);
     localStorage.setItem(POSITIONS_KEY, JSON.stringify(Object.fromEntries(
       Object.entries(positions).slice(-MAX_POSITIONS),
@@ -109,7 +109,7 @@ const player = (() => {
     wake();
   }
 
-  // Lejátszás közben a kezelőszervek eltűnnek, amíg az egér nem mozdul.
+  // During playback the controls disappear while the mouse does not move.
   function wake() {
     clearTimeout(hideTimer);
     setIdle(false);
@@ -118,13 +118,13 @@ const player = (() => {
     }, HIDE_MS);
   }
 
-  // --- Feliratok ------------------------------------------------------------------
+  // --- Subtitles ------------------------------------------------------------------
 
   function toSeconds(text) {
     return text.replace(',', '.').split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
   }
 
-  // Az SRT és a WebVTT felirat egy-egy bekezdése.
+  // The single paragraphs of an SRT or WebVTT subtitle.
   function parseCue(block) {
     const match = /((?:\d+:)?\d+:\d+[.,]\d+)\s*-->\s*((?:\d+:)?\d+:\d+[.,]\d+)[^\n]*\n([\s\S]+)/.exec(block);
     if (!match) return null;
@@ -132,7 +132,7 @@ const player = (() => {
     return text ? { from: toSeconds(match[1]), to: toSeconds(match[2]), text } : null;
   }
 
-  // Amíg a kezelőszervek látszanak, a felirat föléjük kerül.
+  // While the controls are visible, the subtitles go above them.
   function cueLine() {
     return dialog.classList.contains('idle') ? -2 : -4;
   }
@@ -140,7 +140,7 @@ const player = (() => {
   function setIdle(idle) {
     if (dialog.classList.contains('idle') === idle) return;
     dialog.classList.toggle('idle', idle);
-    // A már látható felirat csak újra hozzáadva kerül át az új helyére.
+    // A subtitle that is already visible moves to its new place only when it is added again.
     for (const cue of [...(ui.track.cues || [])]) {
       ui.track.removeCue(cue);
       cue.line = cueLine();
@@ -179,13 +179,13 @@ const player = (() => {
   window.api.player.onCues(({ stream: id, text }) => {
     if (stream?.id !== id) return;
     stream.cues += text;
-    // Az ffmpeg egyben küld egy feliratot, a végén sortöréssel. Üres sor csak a következő előtt jön.
+    // ffmpeg sends a subtitle in one piece, with a line break at the end. An empty line comes only before the next one.
     if (!stream.cues.endsWith('\n')) return;
     addCues(stream.cues.split('\n\n'), stream.cueShift);
     stream.cues = '';
   });
 
-  // --- Lejátszás ------------------------------------------------------------------
+  // --- Playback -------------------------------------------------------------------
 
   const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -212,7 +212,7 @@ const player = (() => {
         await once(buffer, 'updateend');
         return;
       } catch (error) {
-        // Nagy felbontásnál hamarabb betelhet a tár: megvárjuk, amíg fogy belőle.
+        // At high resolutions the buffer can fill up earlier: wait until some of it is used.
         if (error.name !== 'QuotaExceededError') throw error;
         await sleep(500);
         if (target === stream) await dropPlayed(buffer);
@@ -220,7 +220,7 @@ const player = (() => {
     }
   }
 
-  // A filmet darabonként tölti be, mindig csak kicsivel a lejátszás előtt járva.
+  // Loads the film in pieces, always just a little ahead of the playback.
   async function feed(target, { url, type }) {
     const media = new MediaSource();
     const address = URL.createObjectURL(media);
@@ -241,7 +241,7 @@ const player = (() => {
       await append(target, buffer, value);
       if (target !== stream) return;
       if (!placed && ui.video.buffered.length) {
-        // A stream a kért hely előtti kulcskockától indul, onnan ugrunk a pontos helyre.
+        // The stream starts at the keyframe before the requested place, then jumps to the exact place.
         ui.video.currentTime = Math.max(target.skip, ui.video.buffered.start(0));
         placed = true;
       }
@@ -297,14 +297,14 @@ const player = (() => {
     clearCues();
     feed(next, result).catch((error) => {
       if (next !== stream) return;
-      console.warn('Lejátszás:', error.message);
+      console.warn('Playback:', error.message);
       onFailure();
     });
     if (film.subtitle.startsWith('file:')) loadSubtitleFile(Number(film.subtitle.slice(5)));
     ui.video.play().catch(() => {});
   }
 
-  // Ha a gép nem tudja kirajzolni a film képét, H.264-re alakítva próbáljuk újra.
+  // If this machine cannot draw the picture of the film, try again converted to H.264.
   function convertInstead() {
     if (!film?.opened || film.convert) return false;
     film.convert = true;
@@ -317,7 +317,7 @@ const player = (() => {
     dialog.classList.remove('loading');
     if (ui.video.error?.code >= MediaError.MEDIA_ERR_DECODE && convertInstead()) return;
     savePosition(currentTime());
-    // Hosszú szünet alatt a szerver bonthatja a kapcsolatot, ilyenkor magától folytatjuk.
+    // The server can close the connection during a long pause, then playback resumes by itself.
     if (Date.now() - stream.startedAt > RETRY_MS) {
       start(currentTime());
       return;
@@ -326,7 +326,7 @@ const player = (() => {
   }
 
   function onEnded() {
-    // Ha jóval a vége előtt fogyott el, akkor a kapcsolat szakadt meg.
+    // If it ran out well before the end, the connection was lost.
     if (film?.duration && currentTime() < film.duration - 30) onFailure();
     else if (film?.opened) savePosition(film.duration);
   }
@@ -338,7 +338,7 @@ const player = (() => {
     else ui.video.pause();
   }
 
-  // Ami már betöltődött, abban azonnal ugrunk, máshová új lejátszás indul.
+  // Jumps at once within what is loaded, anywhere else starts a new playback.
   function seek(time) {
     if (!film?.opened) return;
     if (stream) {
@@ -360,7 +360,7 @@ const player = (() => {
     else ui.stage.requestFullscreen();
   }
 
-  // --- Hangsávok, feliratok -------------------------------------------------------
+  // --- Audio tracks, subtitles ----------------------------------------------------
 
   function languageName(code) {
     if (!code || code === 'und') return '';
@@ -398,7 +398,7 @@ const player = (() => {
     );
     ui.subtitleLabel.classList.toggle('hidden', ui.subtitle.options.length < 2);
 
-    // Idegen nyelvű filmhez a saját nyelvű felirat magától bekapcsol.
+    // For a film in a foreign language, subtitles in the user's language turn on by themselves.
     film.subtitle = '';
     if (!chosen || !isOwnLanguage(chosen)) {
       const own = subtitles.find((track) => isOwnLanguage(track) && !/forced/i.test(track.title));
@@ -412,7 +412,7 @@ const player = (() => {
     const before = film.subtitle;
     film.subtitle = ui.subtitle.value;
     showMessage('');
-    // A filmben lévő feliratot az ffmpeg a képpel együtt küldi, ezért ahhoz újra kell indítani.
+    // ffmpeg sends the subtitles inside the film together with the picture, so it has to be restarted for them.
     if (film.subtitle.startsWith('track:') || (before.startsWith('track:') && film.subtitle)) {
       start(currentTime());
       return;
@@ -421,7 +421,7 @@ const player = (() => {
     if (film.subtitle && stream) await loadSubtitleFile(Number(film.subtitle.slice(5)));
   }
 
-  // --- Ablak ----------------------------------------------------------------------
+  // --- Window ---------------------------------------------------------------------
 
   function build() {
     dialog = document.createElement('dialog');
@@ -453,7 +453,7 @@ const player = (() => {
       </div>
     `;
     const find = (selector) => dialog.querySelector(selector);
-    // Párbeszédablak nem lehet teljes képernyős, a tartalma viszont igen.
+    // A dialog cannot be full screen, but its content can.
     ui = {
       stage: find('.player-stage'),
       video: find('video'),
@@ -558,7 +558,7 @@ const player = (() => {
       ArrowRight: () => seek(currentTime() + STEP),
       f: toggleFullscreen,
     };
-    // A gombokon a szóköz magát a gombot nyomja meg.
+    // On a button, the space key presses the button itself.
     if (!event.target.closest('button')) actions[' '] = togglePlay;
     if (event.target === ui.volume) return;
     const action = actions[event.key];
@@ -631,7 +631,7 @@ const player = (() => {
     return openVideo(item, [item]);
   }
 
-  // Hibaüzenetet ad vissza, ha a torrentben nincs mit lejátszani.
+  // Returns an error message if there is nothing to play in the torrent.
   async function openTorrent({ hash }) {
     const result = await window.api.player.videos(hash);
     if (!result.ok) return result.message;
@@ -648,7 +648,7 @@ const player = (() => {
     if (dialog?.open) dialog.close();
   }
 
-  // A fájlok között a film képe helyén álló gomb.
+  // The button in the list of files, in place of the film's picture.
   function createThumb(bucket, obj) {
     if (!isVideo(obj.name) || !obj.size) return null;
     const button = document.createElement('button');

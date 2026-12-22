@@ -1,5 +1,5 @@
 i18n.add({
-  // Ablak és menü
+  // Window and menu
   'Fő menü': 'Main menu',
   'Kis méret': 'Minimise',
   'Teljes méret': 'Maximise',
@@ -17,7 +17,7 @@ i18n.add({
   'Nincs felhasználói tábla.': 'There are no user tables.',
   'Még nincs tároló.': 'No buckets yet.',
 
-  // Kapcsolat
+  // Connection
   'Kapcsolat beállításai': 'Connection settings',
   'Kapcsolódás beállítása': 'Set up connection',
   'Nincs kapcsolat': 'Not connected',
@@ -35,7 +35,7 @@ i18n.add({
   '{host} · a tokent ezen a gépen nem lehet titkosítva menteni, ezért a következő indításkor újra kell':
     '{host} · the token cannot be stored encrypted on this computer, so you will need it again next time',
 
-  // Fájlok
+  // Files
   'Hely': 'Location',
   'Egy mappával feljebb': 'Up one folder',
   'Frissítés': 'Refresh',
@@ -74,7 +74,7 @@ i18n.add({
   'Betöltés...': 'Loading...',
   'Ez a kép nem jeleníthető meg. A Letöltés gombbal elmentheted.': 'This picture cannot be shown. You can save it with the Download button.',
 
-  // Tárolók kezelése
+  // Managing buckets
   'Első tároló létrehozása': 'Create the first bucket',
   'Még nincs tároló, ezért nincs hova feltölteni. A tároló olyan, mint egy legfelső szintű mappa.':
     'There is no bucket yet, so there is nowhere to upload to. A bucket is like a top-level folder.',
@@ -91,7 +91,7 @@ i18n.add({
   'Nem minden fájl törölhető, ezért a tároló megmaradt.': 'Some files could not be deleted, so the bucket was kept.',
   'A tároló nem üres, ezért megmaradt.': 'The bucket is not empty, so it was kept.',
 
-  // Új tároló és névütközés
+  // New bucket and name conflicts
   '3–63 karakter: ékezet nélküli kisbetű, szám, pont vagy kötőjel.': '3–63 characters: unaccented lowercase letters, numbers, dots or hyphens.',
   'Létrehozás': 'Create',
   'A név 3–63 karakter hosszú legyen.': 'The name must be 3–63 characters long.',
@@ -107,7 +107,7 @@ i18n.add({
   'Kihagyás': 'Skip',
   'Mindkettő megtartása': 'Keep both',
 
-  // Adatbázis
+  // Database
   'Lekérdezés': 'Query',
   'SQL lekérdezés': 'SQL query',
   'Futtatás': 'Run',
@@ -118,7 +118,7 @@ i18n.add({
   '{count} sor · {ms} ms · {command}': 'Rows: {count} · {ms} ms · {command}',
   'Hiba': 'Error',
 
-  // Beállítások
+  // Settings
   'Megjelenés': 'Appearance',
   'Mód': 'Mode',
   'Sötét': 'Dark',
@@ -156,7 +156,7 @@ i18n.add({
   'A kapcsolat elmentve, de a jelszó nem, mert ezen a gépen nem titkosítható.': 'Connection saved without the password, because it cannot be encrypted on this computer.',
   'A mentett kapcsolat törölve.': 'Saved connection deleted.',
 
-  // A szerver állapota
+  // Status of the server
   'A szerver állapota': 'Server status',
   'Szerver állapota': 'Server status',
   'Nem olvasható': 'Not available',
@@ -196,7 +196,7 @@ i18n.add({
   'A szerveren futó szolgáltatás még nem tud állapotot küldeni. Frissítés után itt látod majd a hőmérsékletet, a tárhelyet és a tápfeszültséget.': 'The service on the server cannot send its status yet. After an update you will see the temperature, storage and supply voltage here.',
   'A szerveren futó szolgáltatás ezt még nem ismeri, frissíteni kell.': 'The service on the server does not support this yet and needs an update.',
 
-  // Tanúsítvány
+  // Certificate
   'Szerver': 'Server',
   'Kiállítva erre': 'Issued to',
   'Érvényes eddig': 'Valid until',
@@ -214,7 +214,7 @@ i18n.add({
     'The server uses its own certificate, so the app cannot verify it by itself. Your password has not been sent yet. Accept it only if the fingerprint matches the one shown on the server.',
   'A régi tanúsítvány törölve. Kapcsolódj újra, és ellenőrizd az új ujjlenyomatát.': 'The old certificate was removed. Connect again and check the new fingerprint.',
 
-  // A weboldal admin fiókja
+  // The admin account of the website
   'A weboldal admin fiókja': 'Website admin account',
   'Felhasználónév': 'Username',
   'Új jelszó': 'New password',
@@ -236,7 +236,7 @@ i18n.add({
   'Adj meg egy jelszót is.': 'Enter a password too.',
   'A weboldalon nincs admin rang.': 'The website has no admin rank.',
 
-  // A főfolyamat üzenetei
+  // Messages of the main process
   'Hibás formátum.': 'Invalid format.',
   'Ismeretlen szolgáltatás.': 'Unknown service.',
   'A mentéshez add meg a szerver címét, a portot és a felhasználót.': 'To save, enter the server address, the port and the user.',

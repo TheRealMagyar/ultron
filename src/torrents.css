@@ -191,7 +191,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Keskeny ablakban a kevésbé fontos oszlopok elmaradnak. */
+/* In a narrow window, the less important columns are left out. */
 @media (max-width: 1180px) {
   .torrents-table :is(th, td):nth-child(6) {
     display: none;

@@ -5,11 +5,11 @@ const os = require('os');
 const path = require('path');
 const minio = require('./minio');
 
-// Ennél nagyobb képet előnézethez nem töltünk le.
+// Images larger than this are not downloaded for a preview.
 const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
 const MAX_THUMB_BYTES = 1024 * 1024;
 
-// Ezeket a Chromium nem tudja megjeleníteni, a Windows viszont igen, ha van hozzá kodek.
+// Chromium cannot show these, but Windows can if it has a codec for them.
 const SHELL_ONLY = /\.(heic|heif)$/i;
 
 function cachePath({ bucket, key, etag }) {
@@ -75,7 +75,7 @@ function register() {
     if (!bytes.length || bytes.length > MAX_THUMB_BYTES) return false;
     const target = cachePath(item);
     await fs.mkdir(path.dirname(target), { recursive: true });
-    // Átnevezéssel kerül a helyére, így félbehagyott írásból nem marad hibás kép.
+    // Renamed into place, so an interrupted write leaves no broken image.
     const temp = `${target}.${crypto.randomUUID()}.tmp`;
     await fs.writeFile(temp, bytes);
     await fs.rename(temp, target);

@@ -5,7 +5,7 @@ const mime = require('mime-types');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 
-// Az ennél nagyobb fájlok ekkora darabokban mennek fel.
+// Files larger than this are uploaded in parts of this size.
 const PART_SIZE = 16 * 1024 * 1024;
 
 let client = null;
@@ -52,7 +52,7 @@ async function connect(config) {
     throw new Error('Ezen a porton nem a MinIO válaszolt. Valószínűleg rossz a port: a MinIO API portja kell, nem a weboldaláé.');
   }
   client = nextClient;
-  // Átjárón át a helyi port minden indításkor más, ezért a szerver címe azonosít.
+  // Through a gateway the local port differs at every start, so the address of the server is the identifier.
   connectionInfo = {
     endPoint: config.origin?.host || endPoint,
     port: config.origin?.port || port,
@@ -139,7 +139,7 @@ function listObjects(bucketName, prefix = '') {
   });
 }
 
-// A tároló összes fájlja, az almappákkal együtt.
+// Every file of the bucket, with the subfolders.
 function listAllObjects(bucketName) {
   return new Promise((resolve, reject) => {
     const objects = [];
@@ -159,7 +159,7 @@ async function bucketStats(bucketName) {
   };
 }
 
-// withFiles nélkül csak üres tárolót töröl: a nem üreset maga a szerver utasítja el.
+// Without withFiles it deletes only an empty bucket: the server itself refuses one that is not empty.
 async function removeBucket(bucketName, { withFiles = false } = {}) {
   const target = ensureClient();
   if (withFiles) {
@@ -182,7 +182,7 @@ async function removeBucket(bucketName, { withFiles = false } = {}) {
   return { ok: true, name: bucketName };
 }
 
-// Az objektum adatai, vagy null, ha nincs ilyen nevű objektum.
+// The details of the object, or null if there is no object with this name.
 async function statObject(bucketName, objectKey) {
   try {
     const stat = await ensureClient().statObject(bucketName, objectKey);
@@ -210,8 +210,8 @@ async function uploadObject(bucketName, objectKey, filePath, { onBytes, signal }
       callback(null, chunk);
     },
   });
-  // Olvasási hibánál és megszakításnál a putObject magától nem áll le, ezért a
-  // fájl olvasását külön is figyeljük.
+  // putObject does not stop by itself on a read error or an abort, so the
+  // reading of the file is watched separately too.
   const stop = new AbortController();
   const reading = pipeline(fs.createReadStream(filePath), counter, {
     signal: signal ? AbortSignal.any([signal, stop.signal]) : stop.signal,
@@ -225,7 +225,7 @@ async function uploadObject(bucketName, objectKey, filePath, { onBytes, signal }
     [etag] = await Promise.all([sending, reading]);
   } catch (error) {
     if (stat.size > PART_SIZE) {
-      // A félbemaradt darabok ne foglaljanak helyet a szerveren.
+      // Unfinished parts must not take up space on the server.
       await target.removeIncompleteUpload(bucketName, key).catch(() => {});
     }
     throw error;

@@ -1,4 +1,4 @@
-// A weboldal admin fiókja a Beállításokban.
+// The admin account of the website in the Settings.
 const webAdmin = (() => {
   const byId = (id) => document.getElementById(id);
   const form = byId('web-admin-form');

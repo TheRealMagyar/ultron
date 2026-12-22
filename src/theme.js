@@ -1,4 +1,4 @@
-// Megjelenés: sötét vagy extra sötét mód, kiemelőszín és bolygó, a választás a gépen marad meg.
+// Appearance: dark or extra dark mode, accent color and planet, the choice is kept on this machine.
 const theme = (() => {
   const KEY = 'home-server-appearance';
   const MODES = ['dark', 'extra'];
@@ -12,7 +12,7 @@ const theme = (() => {
     if (Object.hasOwn(ACCENTS, saved.accent)) current.accent = saved.accent;
     if (PLANETS.includes(saved.planet)) current.planet = saved.planet;
   } catch {
-    // Sérült beállításnál marad az alapértelmezés.
+    // The defaults stay if the setting is damaged.
   }
 
   function apply() {

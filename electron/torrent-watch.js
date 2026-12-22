@@ -5,7 +5,7 @@ const SETTLE_MS = 1000;
 
 let watcher = null;
 
-// Figyeli a Letöltések mappát, és szól az új .torrent fájlokról. A régieket kihagyja.
+// Watches the Downloads folder and reports new .torrent files. The old ones are skipped.
 function start(folder, onFile) {
   stop();
   const known = new Set(fs.readdirSync(folder));
@@ -18,7 +18,7 @@ function start(folder, onFile) {
       return;
     }
     if (known.has(name)) return;
-    // A böngésző több lépésben ír, ezért megvárjuk, amíg elkészül.
+    // The browser writes in several steps, so wait until it is done.
     clearTimeout(timers.get(name));
     timers.set(name, setTimeout(() => {
       timers.delete(name);

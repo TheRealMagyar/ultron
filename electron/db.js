@@ -28,8 +28,8 @@ function getPool() {
   return pool;
 }
 
-// Az elfogadott tanúsítvány az egyetlen megbízható, és ujjlenyomatra is egyeznie kell.
-// Enélkül a szokásos ellenőrzés fut: hitelesítő, lejárat és kiszolgálónév.
+// The accepted certificate is the only trusted one, and its fingerprint must match too.
+// Otherwise the usual check runs: authority, expiry and server name.
 function sslOptions(trusted) {
   if (!trusted) return { rejectUnauthorized: true };
   return {
@@ -45,7 +45,7 @@ function sslOptions(trusted) {
   };
 }
 
-// Csak a tanúsítványt kéri le; felhasználónevet és jelszót nem küld.
+// Only fetches the certificate; it sends no user name or password.
 function fetchServerCertificate(host, port) {
   return new Promise((resolve, reject) => {
     const socket = net.connect({ host, port });
@@ -57,7 +57,7 @@ function fetchServerCertificate(host, port) {
     socket.setTimeout(TIMEOUT_MS, () => fail(new Error('A szerver nem válaszolt időben.')));
     socket.once('error', fail);
     socket.once('connect', () => {
-      // A PostgreSQL SSLRequest üzenete: hossz (8), majd a kérés kódja (80877103).
+      // The SSLRequest message of PostgreSQL: length (8), then the code of the request (80877103).
       const request = Buffer.alloc(8);
       request.writeInt32BE(8, 0);
       request.writeInt32BE(80877103, 4);
@@ -136,7 +136,7 @@ async function connect(config, trusted = null) {
     max: 5,
   });
 
-  // Megszakadt tétlen kapcsolat: a pool magától újat nyit, az alkalmazás ne álljon le.
+  // A lost idle connection: the pool opens a new one by itself, the app must not stop.
   nextPool.on('error', () => {});
 
   let client;
@@ -172,7 +172,7 @@ async function disconnect() {
   return { ok: true, disconnected: true };
 }
 
-/** Ugyanazon a szerveren egy másik adatbázissal dolgozik, a mostani belépéssel. */
+/** Works with another database on the same server, using the current login. */
 async function withDatabase(database, work) {
   if (!pool) {
     throw new Error('Nincs aktív adatbázis-kapcsolat.');
