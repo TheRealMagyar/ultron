@@ -20,6 +20,7 @@ async function set(key: string, value: unknown) {
 
 // The address in emails never comes from the request, because the visitor can change that.
 export const siteUrl = async () => await get<string>('site-url') ?? env.siteUrl;
+export const hasSiteUrl = async () => await get<string>('site-url') !== null;
 export const setSiteUrl = (url: string) => set('site-url', url);
 
 export const mailSettings = () => get<Mail>('mail');

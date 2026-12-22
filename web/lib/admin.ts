@@ -14,7 +14,7 @@ export type ShareSubject = ShareRow & { name: string; allowed: Rights & { see: b
 
 export type RankRow = Rank & { users: number; invites: number };
 export type UserRow = {
-  id: number; username: string; email: string | null; rankId: number; disabled: boolean; lastLogin: Date | null;
+  id: number; username: string; email: string | null; rankId: number; disabled: boolean; twoFactor: boolean; lastLogin: Date | null;
 };
 export type InviteRow = {
   id: number; note: string; rank: string; uses: number; maxUses: number; expiresAt: Date; expired: boolean;
@@ -34,7 +34,7 @@ export const listRanks = () => query<RankRow>(
 );
 
 export const listUsers = () => query<UserRow>(
-  `SELECT id, username, email, rank_id AS "rankId", disabled, last_login AS "lastLogin"
+  `SELECT id, username, email, rank_id AS "rankId", disabled, totp_secret IS NOT NULL AS "twoFactor", last_login AS "lastLogin"
    FROM users ORDER BY lower(username)`,
 );
 

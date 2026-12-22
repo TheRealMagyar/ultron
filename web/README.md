@@ -31,6 +31,18 @@ Update the same way: if the new version does not start, the previous one is put 
 
 The site itself speaks unencrypted HTTP, so **do not open a port for it on the router**. On the internet it may only be reachable behind a proxy that adds HTTPS, such as the Cloudflare Tunnel of `pi/home-server-domain.py`. The proxy has to run on the same machine and set `X-Forwarded-For` and `X-Forwarded-Proto: https`. Enter the new address in the admin settings, because the links in emails and invites use it.
 
+## Public links
+
+In the share window of a file, the admin can create a link that lets anyone view and download that one file without an account. Chat apps such as Discord show a preview of it. The link belongs to that one file: if the file is deleted or replaced, the link stops working. Set the public https address on the Settings page first, because the links use it.
+
+## Two-factor sign-in
+
+Everyone can turn it on for themselves on the **My account** page, with Google Authenticator or a similar app. A new password does not turn it off. Someone who lost their phone can sign in with a recovery code. Without those, another admin can turn it off on the Users page, or on the server:
+
+```bash
+sudo home-server-web two-factor-off NAME
+```
+
 ## Development
 
 The required environment variables are in `lib/env.ts`. Locally you can put them in a `.env.local` file, which does not go into Git.

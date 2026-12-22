@@ -29,6 +29,26 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at timestamptz NOT NULL
 );
 
+-- Two-factor sign-in. The pending key counts only after a code made with it has been entered.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last_step bigint NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS recovery_codes (
+  user_id integer NOT NULL REFERENCES users ON DELETE CASCADE,
+  code_hash text NOT NULL,
+  PRIMARY KEY (user_id, code_hash)
+);
+
+-- Sign-ins with a right password that still wait for the code.
+CREATE TABLE IF NOT EXISTS logins (
+  token_hash text PRIMARY KEY,
+  user_id integer NOT NULL REFERENCES users ON DELETE CASCADE,
+  password_hash text NOT NULL,
+  tries integer NOT NULL DEFAULT 0,
+  expires_at timestamptz NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS invites (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   code_hash text NOT NULL UNIQUE,
@@ -62,6 +82,21 @@ CREATE TABLE IF NOT EXISTS shares (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS shares_rank ON shares (kind, bucket, path, rank_id) WHERE user_id IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS shares_user ON shares (kind, bucket, path, user_id) WHERE rank_id IS NULL;
+
+-- Files that anyone with the link may view. The etag ties the link to that one file.
+CREATE TABLE IF NOT EXISTS links (
+  id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  token_hash text NOT NULL UNIQUE,
+  sealed_token text NOT NULL,
+  bucket text NOT NULL,
+  path text NOT NULL,
+  etag text NOT NULL,
+  width integer,
+  height integer,
+  poster bytea,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (bucket, path)
+);
 
 CREATE TABLE IF NOT EXISTS settings (
   key text PRIMARY KEY,

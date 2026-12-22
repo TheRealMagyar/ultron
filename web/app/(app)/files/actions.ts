@@ -4,6 +4,7 @@ import { rightsFor } from '@/lib/access';
 import { query } from '@/lib/db';
 import { remove, stat } from '@/lib/files';
 import { getT } from '@/lib/look';
+import { removeLink } from '@/lib/public-links';
 import type { Result } from '@/lib/result';
 import { accessOf, requireUser } from '@/lib/session';
 
@@ -23,6 +24,7 @@ export async function deleteFile(bucket: string, path: string): Promise<Result> 
   }
   // A file that later gets the same name must not be shared automatically.
   await query("DELETE FROM shares WHERE kind = 'file' AND bucket = $1 AND path = $2", [bucket, path]);
+  await removeLink(bucket, path);
   revalidatePath('/files');
   return {};
 }

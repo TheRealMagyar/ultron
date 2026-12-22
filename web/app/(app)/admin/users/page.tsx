@@ -3,7 +3,7 @@ import { listRanks, listUsers } from '@/lib/admin';
 import { formatDate, translator } from '@/lib/i18n';
 import { getLook } from '@/lib/look';
 import { requireAdmin } from '@/lib/session';
-import { deleteUser, setUserDisabled, setUserEmail, setUserRank } from '../actions';
+import { deleteUser, endUserTwoFactor, setUserDisabled, setUserEmail, setUserRank } from '../actions';
 import { ResetLink } from './reset-link';
 
 export default async function Page() {
@@ -29,6 +29,7 @@ export default async function Page() {
                 </span>
               </span>
               {user.id === admin.id && <span className="badge">{t('You')}</span>}
+              {user.twoFactor && <span className="badge">{t('Two-factor')}</span>}
               {user.disabled && <span className="badge">{t('Disabled')}</span>}
               <span className="badge">{ranks.find((rank) => rank.id === user.rankId)?.name}</span>
             </summary>
@@ -61,6 +62,12 @@ export default async function Page() {
                 <input type="hidden" name="disabled" value={String(!user.disabled)} />
                 <p className="hint">{t('A disabled user cannot sign in, and is signed out everywhere.')}</p>
               </ActionForm>
+              {user.twoFactor && user.id !== admin.id && (
+                <ActionForm action={endUserTwoFactor} submit={t('Turn off two-factor sign-in')} tone="plain">
+                  <input type="hidden" name="id" value={user.id} />
+                  <p className="hint">{t('For someone who lost their phone and recovery codes. Make sure that it is really them who asks.')}</p>
+                </ActionForm>
+              )}
               <details>
                 <summary>{t('Delete user')}</summary>
                 <ActionForm action={deleteUser} submit={t('Delete permanently')} tone="danger">

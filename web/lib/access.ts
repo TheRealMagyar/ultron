@@ -54,6 +54,13 @@ export function torrentRights(access: Access, hash: string): { see: boolean; dow
   return { see: shares.length > 0, download: access.rank.download && shares.some((share) => share.download) };
 }
 
+export const isBucketName = (value: unknown): value is string => (
+  typeof value === 'string' && /^[a-z0-9][a-z0-9.-]{1,62}$/.test(value)
+);
+export const isObjectPath = (value: unknown): value is string => (
+  typeof value === 'string' && value.length <= 1024 && !value.includes('\0')
+);
+
 /** MinIO would refuse it too, but the reply here is the same as for a missing file. */
 export const hasDots = (path: string) => path.split('/').some((part) => part === '.' || part === '..');
 

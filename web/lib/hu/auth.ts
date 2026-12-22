@@ -74,6 +74,24 @@ const texts: Record<string, string> = {
   'Your new password is set. You need to sign in again on your other devices.': 'Az új jelszó él. A többi eszközödön újra be kell lépned.',
   'Email address saved.': 'Az e-mail-címet elmentettem.',
   'Email address removed.': 'Az e-mail-címet töröltem.',
+  'Two-factor sign-in': 'Kétlépcsős belépés',
+  'Enter the 6-digit code from your authenticator app. If you do not have your phone, enter a recovery code.': 'Írd be a hitelesítő alkalmazás 6 jegyű kódját. Ha nincs nálad a telefonod, egy tartalék kódot írj be.',
+  'Code': 'Kód',
+  'This code is wrong or has expired. Wait for the next one and try again.': 'Ez a kód hibás vagy lejárt. Várd meg a következőt, és próbáld újra.',
+  'Two-factor sign-in is on.': 'A kétlépcsős belépés be van kapcsolva.',
+  'Save these recovery codes somewhere safe, not only on your phone. Each works once instead of a code, for example if you lose your phone. They are shown only now.':
+    'Mentsd el ezeket a tartalék kódokat biztos helyre, ne csak a telefonodra. Mindegyik egyszer használható a kód helyett, például ha elveszik a telefonod. Csak most láthatók.',
+  'I have saved them': 'Elmentettem őket',
+  'Scan this with Google Authenticator or a similar app, then enter the 6-digit code it shows.': 'Olvasd be a Google Authenticatorral vagy hasonló alkalmazással, majd írd be a 6 jegyű kódot, amit mutat.',
+  'QR code': 'QR-kód',
+  'If you cannot scan it, enter this key in the app:': 'Ha nem tudod beolvasni, ezt a kulcsot írd be az alkalmazásba:',
+  'Turn on': 'Bekapcsolás',
+  'After your password, the site also asks for a code from an app on your phone, such as Google Authenticator. A stolen password alone is then not enough to sign in.':
+    'A jelszavad után az oldal egy kódot is kér, amelyet a telefonodon egy alkalmazás ad, például a Google Authenticator. Így egy ellopott jelszó önmagában nem elég a belépéshez.',
+  'Set up': 'Beállítás',
+  'Turn off': 'Kikapcsolás',
+  'Unused recovery codes: {count}. To get new ones, turn it off and set it up again.': 'Fel nem használt tartalék kódok: {count}. Újakhoz kapcsold ki, majd állítsd be újra.',
+  'Code or recovery code': 'Kód vagy tartalék kód',
 };
 
 export default texts;

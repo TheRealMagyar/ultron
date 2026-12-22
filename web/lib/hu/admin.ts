@@ -24,6 +24,15 @@ const texts: Record<string, string> = {
   'This cannot be shared.': 'Ez nem osztható meg.',
   'Something changed in the meantime. Open this window again.': 'Közben megváltozott valami. Nyisd meg újra ezt az ablakot.',
   'The server cannot be reached. Try again.': 'Nem érhető el a szerver. Próbáld újra.',
+  'Anyone with the link': 'Bárki, akinél ott a link',
+  'They can view and download this file without an account, but cannot change or delete it.': 'Fiók nélkül is megnézheti és letöltheti ezt a fájlt, de nem módosíthatja és nem törölheti.',
+  'This link works only on your home network. Set the public https address on the Settings page to share it with others.': 'Ez a link csak az otthoni hálózaton működik. Ha másnak is küldenéd, a Beállítások oldalon add meg a nyilvános https címet.',
+  'Create link': 'Link létrehozása',
+  'Creating link…': 'Link készítése…',
+  'Turn off link': 'Link kikapcsolása',
+  'People with an account': 'Akiknek van fiókjuk',
+  'View': 'Megtekintés',
+  'This file no longer exists.': 'Ez a fájl már nem létezik.',
 
   // Users
   'Users': 'Felhasználók',
@@ -50,6 +59,10 @@ const texts: Record<string, string> = {
   'Enable the user first.': 'Előbb engedélyezd a felhasználót.',
   'This is not a valid email address.': 'Ez nem érvényes e-mail-cím.',
   'This email address is already in use.': 'Ezt az e-mail-címet már más használja.',
+  'Two-factor': 'Kétlépcsős',
+  'Turn off two-factor sign-in': 'Kétlépcsős belépés kikapcsolása',
+  'For someone who lost their phone and recovery codes. Make sure that it is really them who asks.': 'Annak, aki elvesztette a telefonját és a tartalék kódjait is. Győződj meg róla, hogy tényleg ő kéri.',
+  'You can turn off your own on the My account page.': 'A sajátodat a Fiókom oldalon kapcsolhatod ki.',
 
   // Ranks
   'Ranks': 'Rangok',

@@ -2,14 +2,15 @@ import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { listShares } from '@/lib/admin';
 import { getT } from '@/lib/look';
+import { listLinks } from '@/lib/public-links';
 import { requireAdmin } from '@/lib/session';
 import { listTorrents } from '@/lib/torrents';
-import { removeShare } from '../actions';
+import { removePublicLink, removeShare } from '../actions';
 
 export default async function Page() {
   const admin = await requireAdmin();
   const t = await getT();
-  const shares = await listShares();
+  const [shares, links] = await Promise.all([listShares(), listLinks()]);
   // A share can be revoked even when the torrent client is not running.
   const torrents = shares.some((share) => share.kind === 'torrent')
     ? await listTorrents({ rank: admin.rank, files: [], torrents: [] }).catch(() => [])
@@ -20,13 +21,25 @@ export default async function Page() {
     <section className="page">
       <header className="page-head"><h1>{t('Shares')}</h1></header>
       <p className="hint">{t('To share something, use the share button on the Files and Torrents pages.')}</p>
-      {shares.length === 0 ? <p className="empty">{t('Nothing is shared yet.')}</p> : (
+      {shares.length + links.length === 0 ? <p className="empty">{t('Nothing is shared yet.')}</p> : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr><th>{t('What')}</th><th>{t('Who')}</th><th>{t('Can do')}</th><th /></tr>
             </thead>
             <tbody>
+              {links.map((link) => (
+                <tr key={`link-${link.id}`}>
+                  <td><Icon name="file" /> {`${link.bucket}/${link.path}`}</td>
+                  <td><Icon name="share" /> {t('Anyone with the link')}</td>
+                  <td>{t('View')}</td>
+                  <td>
+                    <ActionForm action={removePublicLink} submit={t('Revoke')} tone="danger" className="row-actions">
+                      <input type="hidden" name="id" value={link.id} />
+                    </ActionForm>
+                  </td>
+                </tr>
+              ))}
               {shares.map((share) => (
                 <tr key={share.id}>
                   <td>

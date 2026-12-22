@@ -6,7 +6,7 @@ function required(name: string): string {
 
 export const env = {
   get databaseUrl() { return required('DATABASE_URL'); },
-  // Encrypts the mail password in the database.
+  // Encrypts the mail password, the two-factor keys and the public links in the database.
   get secret() { return required('SECRET'); },
   // The first admin registers with this. Once there is an admin, it is no longer valid.
   get adminKey() { return process.env.ADMIN_KEY || null; },
