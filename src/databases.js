@@ -39,7 +39,7 @@ i18n.add({
   'Adj nevet a felhasználónak.': 'Give the user a name.',
   'Az adatbázis neve kisbetűvel kezdődjön, és csak ékezet nélküli kisbetű, szám és aláhúzás legyen benne.': 'The name of the database must start with a lowercase letter and contain only unaccented lowercase letters, digits and underscores.',
   'A felhasználó neve kisbetűvel kezdődjön, és csak ékezet nélküli kisbetű, szám és aláhúzás legyen benne.': 'The name of the user must start with a lowercase letter and contain only unaccented lowercase letters, digits and underscores.',
-  'A jelszó legalább 12 karakter legyen.': 'The password must have at least 12 characters.',
+  'A jelszó legalább 20 karakter legyen, és legalább 10 különböző karakter legyen benne. A frissítés gomb készít egy megfelelőt.': 'The password must have at least 20 characters, 10 of them different. The refresh button makes a suitable one.',
   'A jelszóban csak ékezet nélküli betű, szám és írásjel lehet, szóköz nem.': 'The password can contain only unaccented letters, digits and punctuation, no spaces.',
   'Ilyen nevű adatbázis már van.': 'A database with this name already exists.',
   'Ilyen nevű felhasználó már van. Válassz másik nevet.': 'A user with this name already exists. Choose another name.',

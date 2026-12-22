@@ -9,7 +9,9 @@ const gateway = require('./gateway');
 const POSTGRES_PORT = 5432;
 const PROBE_MS = 1500;
 const NAME = /^[a-z][a-z0-9_]{0,62}$/;
-const MIN_PASSWORD = 12;
+// An address on the internet has no other protection, so an easy password is refused.
+const MIN_PASSWORD = 20;
+const MIN_DIFFERENT = 10;
 const CONNECTION_LIMIT = 50;
 // The parts of the home server keep their data in these.
 const RESERVED = ['postgres', 'template0', 'template1', 'home_server_web'];
@@ -48,7 +50,9 @@ function checkName(value, empty, wrong) {
 
 function checkPassword(value) {
   const password = String(value || '');
-  if (password.length < MIN_PASSWORD) throw new Error('A jelszó legalább 12 karakter legyen.');
+  if (password.length < MIN_PASSWORD || new Set(password).size < MIN_DIFFERENT) {
+    throw new Error('A jelszó legalább 20 karakter legyen, és legalább 10 különböző karakter legyen benne. A frissítés gomb készít egy megfelelőt.');
+  }
   if (!/^[\x21-\x7e]+$/.test(password)) throw new Error('A jelszóban csak ékezet nélküli betű, szám és írásjel lehet, szóköz nem.');
   return password;
 }
