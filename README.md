@@ -12,6 +12,7 @@ A csatlakozáshoz csak a szerver IP-címe és egy token kell.
 - **Projektek:** Node.js programok, például Discord-botok futtatása a szerveren.
 - **Torrentek:** letöltés és seedelés a szerverről (külön telepíthető).
 - **Kérdezz:** kérdések az adatbázisodról Claude-dal vagy egy saját AI-jal.
+- **Weboldal:** böngészőből elérhető felület meghívott felhasználókkal, rangokkal és megosztásokkal (külön telepíthető, lásd [web/README.md](web/README.md)).
 - **Állapot:** a szerver hőmérséklete, terhelése, tárhelye és tápfeszültsége.
 
 ## Hogyan épül fel?
@@ -114,6 +115,7 @@ npm run szerver-csomag   # dist/home-server-telepito.sh
 | `electron/` | az alkalmazás háttérfolyamata: kapcsolatok, feltöltés, lejátszás |
 | `src/` | a felület (HTML, CSS, JavaScript), magyarul és angolul |
 | `szerver/` | a szerver telepítője és a csomagoló |
+| `web/` | a webes kezelőfelület (Next.js, TypeScript) |
 | `pi/` | a szerveren futó részek: átjáró, projektek futtatója, torrent |
 
 A `dist/` mappa nem kerül a Gitbe, a telepítőket a fenti parancsok készítik el.

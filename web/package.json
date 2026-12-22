@@ -1,0 +1,33 @@
+{
+  "name": "home-server-web",
+  "version": "1.0.0",
+  "description": "Home Server webes kezelőfelülete: felhasználók, rangok és megosztások",
+  "scripts": {
+    "test": "node --test teszt/*.test.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "csomag": "node csomag.mjs"
+  },
+  "dependencies": {
+    "mime-types": "^3.0.2",
+    "minio": "^8.0.7",
+    "next": "^16.5.3",
+    "nodemailer": "^10.6.10",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/mime-types": "^3.0.1",
+    "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  },
+  "type": "module",
+  "private": true
+}
