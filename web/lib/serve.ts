@@ -2,7 +2,7 @@ import 'server-only';
 import { Readable } from 'node:stream';
 import mime from 'mime-types';
 import { parseRange } from './access';
-import { viewableType } from './media';
+import { isPdf, viewableType } from './media';
 
 type Source = {
   name: string;
@@ -26,13 +26,16 @@ function disposition(kind: 'inline' | 'attachment', name: string) {
 }
 
 export async function serve(request: Request, { name, size, etag, modified, open }: Source): Promise<Response> {
-  const viewType = new URL(request.url).searchParams.has('view') ? viewableType(name) : null;
+  const inline = new URL(request.url).searchParams.has('view');
+  // The browser's own PDF viewer runs apart from the site, and does not start in a sandbox.
+  const isDocument = inline && isPdf(name);
+  const viewType = isDocument ? 'application/pdf' : inline ? viewableType(name) : null;
   const tag = `"${etag.replace(/[^\w-]/g, '')}"`;
   const headers = new Headers({
     'Content-Type': viewType ?? (mime.lookup(name) || 'application/octet-stream'),
     'Content-Disposition': disposition(viewType ? 'inline' : 'attachment', name),
     // An uploaded file may come from a stranger, so code in it must never run in the name of the site.
-    'Content-Security-Policy': "sandbox; default-src 'none'",
+    'Content-Security-Policy': isDocument ? "default-src 'none'; style-src 'unsafe-inline'" : "sandbox; default-src 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Cache-Control': 'private, no-cache, no-transform',
     'Accept-Ranges': 'bytes',

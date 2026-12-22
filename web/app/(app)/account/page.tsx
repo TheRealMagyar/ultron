@@ -2,7 +2,9 @@ import { ActionForm } from '@/components/action-form';
 import { Icon } from '@/components/icon';
 import { getLook, getT } from '@/lib/look';
 import { requireUser } from '@/lib/session';
+import { hasTwoFactor, recoveryCodesLeft } from '@/lib/two-factor';
 import { changeEmail, changePassword, saveLook, signOut } from './actions';
+import { TwoFactor } from './two-factor';
 
 export default async function AccountPage() {
   const user = await requireUser();
@@ -24,6 +26,10 @@ export default async function AccountPage() {
             <label className="field"><span>{t('New password')}</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
             <label className="field"><span>{t('New password again')}</span><input type="password" name="again" autoComplete="new-password" required /></label>
           </ActionForm>
+        </section>
+        <section className="card">
+          <h2>{t('Two-factor sign-in')}</h2>
+          <TwoFactor enabled={await hasTwoFactor(user.id)} codesLeft={await recoveryCodesLeft(user.id)} />
         </section>
         <section className="card">
           <h2>{t('Email')}</h2>

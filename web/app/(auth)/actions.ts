@@ -11,6 +11,7 @@ import { BadCode, register } from '@/lib/register';
 import { createResetLink, resetPassword } from '@/lib/resets';
 import { text, type Result } from '@/lib/result';
 import { startSession } from '@/lib/session';
+import { checkCode, countTry, endLogin, pendingLogin, startLogin } from '@/lib/two-factor';
 import { sendMail } from '@/lib/settings';
 import { cleanEmail, cleanUsername, passwordProblem } from '@/lib/validate';
 
@@ -19,6 +20,8 @@ const MINUTE = 60_000;
 const loginsByNameAndAddress = new Limiter(10, 15 * MINUTE);
 const loginsByAddress = new Limiter(60, 15 * MINUTE);
 const loginsByName = new Limiter(200, 15 * MINUTE);
+// Only someone who knows the password gets as far as the code, so a strict limit cannot lock out the owner by a stranger.
+const codesByUser = new Limiter(30, 60 * MINUTE);
 const codesByAddress = new Limiter(30, 15 * MINUTE);
 const resetsByUser = new Limiter(3, 60 * MINUTE);
 const resetsByAddress = new Limiter(10, 60 * MINUTE);
@@ -36,8 +39,8 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
   const address = await clientAddress();
   if (!loginsByAddress.allow(address)) return { error: t(TOO_MANY) };
 
-  const [user] = await query<{ id: number; password_hash: string; disabled: boolean }>(
-    'SELECT id, password_hash, disabled FROM users WHERE lower(username) = lower($1)',
+  const [user] = await query<{ id: number; password_hash: string; disabled: boolean; two_factor: boolean }>(
+    'SELECT id, password_hash, disabled, totp_secret IS NOT NULL AS two_factor FROM users WHERE lower(username) = lower($1)',
     [name],
   );
   // The id is the key, because several spellings can match the same name.
@@ -54,7 +57,25 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
   }
   loginsByNameAndAddress.clear(ownKey);
   loginsByName.clear(key);
+  if (user.two_factor) {
+    await startLogin(user.id, user.password_hash);
+    redirect('/login/code');
+  }
   await startSession(user.id);
+  redirect('/files');
+}
+
+export async function enterCode(_previous: Result, form: FormData): Promise<Result> {
+  const t = await getT();
+  const userId = await pendingLogin();
+  if (!userId) redirect('/login');
+  if (!codesByUser.allow(String(userId)) || !await countTry()) return { error: t(TOO_MANY) };
+  if (!await checkCode(userId, text(form, 'code').slice(0, 40))) {
+    return { error: t('This code is wrong or has expired. Wait for the next one and try again.') };
+  }
+  codesByUser.clear(String(userId));
+  await endLogin();
+  await startSession(userId);
   redirect('/files');
 }
 

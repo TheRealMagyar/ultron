@@ -6,6 +6,8 @@ const config: NextConfig = {
   outputFileTracingRoot: import.meta.dirname,
   // Pictures are not resized on the server, so the platform-specific sharp can be left out of the package.
   // Server actions are forms, files do not come through them.
+  // Chat apps read the preview from the page head, so it must always be there.
+  htmlLimitedBots: /.*/,
   experimental: { serverActions: { bodySizeLimit: '256kb' } },
   images: { unoptimized: true },
   outputFileTracingExcludes: { '*': ['node_modules/sharp/**', 'node_modules/@img/**'] },

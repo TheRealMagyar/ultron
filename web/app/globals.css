@@ -797,6 +797,85 @@ dialog h2 {
   margin: 0 auto 12px;
 }
 
+.public-link {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.public-link > * {
+  margin: 0;
+  max-width: 100%;
+}
+
+/* Two-factor sign-in */
+
+.qr {
+  border-radius: 8px;
+  background: #fff;
+}
+
+.codes {
+  margin: 0;
+  line-height: 1.7;
+}
+
+/* A file opened with a public link */
+
+.shared {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px 14px;
+}
+
+.shared .card {
+  display: grid;
+  gap: 16px;
+  width: fit-content;
+  min-width: min(520px, 100%);
+  max-width: min(1200px, 100%);
+  padding: 20px;
+}
+
+.shared header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.shared h1 {
+  flex: 1 1 240px;
+  min-width: 0;
+  margin: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.shared :is(img, video) {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 190px);
+  margin: 0 auto;
+}
+
+.shared audio {
+  width: 100%;
+}
+
+.shared pre {
+  max-height: calc(100dvh - 190px);
+  margin: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* Sign in */
 
 .auth {

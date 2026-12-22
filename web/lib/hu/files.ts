@@ -37,6 +37,7 @@ const texts: Record<string, string> = {
   'The torrent client is not installed on the server.': 'A torrent kliens nincs telepítve a szerveren.',
   'Downloading: {percent}': 'Letöltés alatt: {percent}',
   'Not finished yet': 'Még nincs kész',
+  'Only the beginning is shown. Download the file for the rest.': 'Csak az eleje látszik. A többihez töltsd le a fájlt.',
 };
 
 export default texts;

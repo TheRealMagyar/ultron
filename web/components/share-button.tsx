@@ -5,6 +5,7 @@ import { loadShares, saveShares } from '@/app/(app)/admin/actions';
 import type { ShareSubject, ShareTarget } from '@/lib/admin';
 import { Icon } from './icon';
 import { useT } from './language';
+import { PublicLink } from './public-link';
 
 type Column = 'see' | 'download' | 'upload' | 'delete';
 
@@ -25,13 +26,17 @@ export function ShareButton({ target, title }: { target: ShareTarget; title: str
   const [subjects, setSubjects] = useState<ShareSubject[] | null>(null);
   const [error, setError] = useState('');
   const [pending, startTransition] = useTransition();
+  const [opened, setOpened] = useState(false);
   const columns = columnsFor(target);
+
+  const isFile = target.kind === 'file' && target.path !== '' && !target.path.endsWith('/');
 
   const failed = () => setError(t('The server cannot be reached. Try again.'));
 
   function open() {
     setSubjects(null);
     setError('');
+    setOpened(true);
     dialog.current?.showModal();
     startTransition(async () => {
       try {
@@ -112,8 +117,10 @@ export function ShareButton({ target, title }: { target: ShareTarget; title: str
       <button type="button" className="btn ghost icon-only" title={t('Share')} aria-label={`${t('Share')}: ${title}`} onClick={open}>
         <Icon name="share" />
       </button>
-      <dialog ref={dialog} className="card" aria-label={`${t('Share')}: ${title}`}>
+      <dialog ref={dialog} className="card" onClose={() => setOpened(false)} aria-label={`${t('Share')}: ${title}`}>
         <h2>{t('Share')}: {title}</h2>
+        {opened && isFile && <PublicLink bucket={target.bucket} path={target.path} />}
+        {isFile && <h3>{t('People with an account')}</h3>}
         <p className="hint">
           {t('What you tick here can still be limited by the rank. “Already has it” comes from a parent folder or from the rank, and has to be removed there.')}
         </p>

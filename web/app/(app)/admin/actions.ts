@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import {
   changeAdmins, LastAdmin, replaceShares, RIGHTS, sharesOf, type ShareRow, type ShareSubject, type ShareTarget,
 } from '@/lib/admin';
+import { isBucketName, isObjectPath } from '@/lib/access';
 import { hashToken, newInviteCode } from '@/lib/crypto';
 import { isDuplicate, query } from '@/lib/db';
 import type { Translate } from '@/lib/i18n';
@@ -11,6 +12,7 @@ import { createResetLink } from '@/lib/resets';
 import { text, type Result } from '@/lib/result';
 import { requireAdmin } from '@/lib/session';
 import { mailSettings, removeMail, saveMail, sendMail, setSiteUrl, siteUrl } from '@/lib/settings';
+import { turnOff } from '@/lib/two-factor';
 import { cleanEmail } from '@/lib/validate';
 
 const MAX_USES = 100;
@@ -36,10 +38,8 @@ function checkTarget(value: unknown): ShareTarget | null {
     return typeof target.hash === 'string' && /^[0-9a-f]{40,64}$/.test(target.hash)
       ? { kind: 'torrent', hash: target.hash } : null;
   }
-  if (target?.kind !== 'file' || typeof target.bucket !== 'string' || typeof target.path !== 'string') return null;
-  const valid = /^[a-z0-9][a-z0-9.-]{1,62}$/.test(target.bucket)
-    && target.path.length <= 1024 && !target.path.includes('\0');
-  return valid ? { kind: 'file', bucket: target.bucket, path: target.path } : null;
+  if (target?.kind !== 'file' || !isBucketName(target.bucket) || !isObjectPath(target.path)) return null;
+  return { kind: 'file', bucket: target.bucket, path: target.path };
 }
 
 function checkRows(value: unknown): ShareRow[] | null {
@@ -84,6 +84,13 @@ export async function saveShares(target: ShareTarget, rows: ShareRow[]): Promise
   }
   refresh();
   return { ok: t('Saved.') };
+}
+
+export async function removePublicLink(_previous: Result, form: FormData): Promise<Result> {
+  await requireAdmin();
+  await query('DELETE FROM links WHERE id = $1', [idOf(form)]);
+  refresh();
+  return {};
 }
 
 export async function removeShare(_previous: Result, form: FormData): Promise<Result> {
@@ -153,6 +160,19 @@ export async function setUserEmail(_previous: Result, form: FormData): Promise<R
     if (isDuplicate(error)) return { error: t('This email address is already in use.') };
     throw error;
   }
+  refresh();
+  return { ok: t('Saved.') };
+}
+
+/** For someone who lost their phone and the recovery codes. */
+export async function endUserTwoFactor(_previous: Result, form: FormData): Promise<Result> {
+  const admin = await requireAdmin();
+  const t = await getT();
+  const id = idOf(form);
+  if (!id) return missing(t);
+  // For their own account the password and a code are needed too, on the account page.
+  if (id === admin.id) return { error: t('You can turn off your own on the My account page.') };
+  await turnOff(id);
   refresh();
   return { ok: t('Saved.') };
 }
