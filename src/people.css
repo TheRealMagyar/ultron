@@ -1,0 +1,237 @@
+.people-main .segmented button {
+  width: auto;
+  padding: 0 14px;
+  font-family: var(--display);
+  font-size: 15px;
+}
+
+.people-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.people-content > * {
+  flex: none;
+  margin: 0;
+}
+
+.people-connect {
+  display: flex;
+  margin: 0 auto;
+}
+
+.people-table {
+  overflow: visible;
+}
+
+.people-table td {
+  height: 52px;
+}
+
+.people-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.people-badge {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.people-badge.on {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success);
+}
+
+.people-badge.off {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger);
+}
+
+.people-place {
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.people-place .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.people-place span {
+  overflow-wrap: anywhere;
+}
+
+.people-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 14px 16px;
+}
+
+.people-address .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.people-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#people-dialog {
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+#people-dialog.wide {
+  width: min(760px, calc(100vw - 40px));
+}
+
+#people-dialog-title {
+  overflow-wrap: anywhere;
+}
+
+#people-dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+#people-dialog-body p {
+  margin: 0;
+}
+
+#people-dialog-body h3 {
+  margin: 6px 0 0;
+  font-size: 16px;
+}
+
+#people-dialog-body input[type="text"] {
+  margin: 0;
+}
+
+.people-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.people-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.people-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.people-shares {
+  display: grid;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.people-shares li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+}
+
+.people-shares li:last-child {
+  border-bottom: 0;
+}
+
+.people-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.people-copy > .hint {
+  grid-column: 1 / -1;
+}
+
+.people-copy code {
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--field);
+  overflow-wrap: anywhere;
+}
+
+.people-link {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.people-link .people-copy {
+  width: 100%;
+}
+
+.people-matrix {
+  max-height: 320px;
+  margin-bottom: 10px;
+}
+
+.people-matrix td {
+  vertical-align: top;
+}
+
+.people-matrix .checkbox {
+  flex-wrap: wrap;
+  gap: 2px 7px;
+}
+
+.people-matrix input:disabled {
+  opacity: 0.35;
+}
+
+/* A share button next to the button that opens the folder. */
+.folder-item {
+  position: relative;
+  display: grid;
+}
+
+.folder-item > .btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+}
+
+.folder-item:hover > .btn,
+.folder-item:focus-within > .btn {
+  opacity: 1;
+}

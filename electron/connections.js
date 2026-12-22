@@ -228,6 +228,7 @@ function saveSession(key, remember) {
 
 module.exports = {
   canEncrypt,
+  canEncrypt,
   getSettings,
   saveSettings,
   getGateway,

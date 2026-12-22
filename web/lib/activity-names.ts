@@ -37,6 +37,9 @@ export const ACTIONS = {
   'settings.changed': 'Changed the site settings',
 } as const;
 
+/** Changes made in the desktop app have this instead of a user. Usernames cannot hold a space. */
+export const DESKTOP_APP = 'Desktop app';
+
 export type Action = keyof typeof ACTIONS;
 
 export const WARNINGS: readonly string[] = ['login.failed', 'login.wrong-code', 'login.blocked'] satisfies Action[];

@@ -34,3 +34,7 @@
   display: grid;
   gap: 12px;
 }
+
+#activity-main .search {
+  width: 310px;
+}

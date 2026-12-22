@@ -16,6 +16,8 @@ const dbBrowser = require('./db-browser');
 const player = require('./player');
 const webAdmin = require('./web-admin');
 const activity = require('./activity');
+const people = require('./people');
+const activity = require('./activity');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -132,6 +134,7 @@ ask.register();
 twoFactorIpc.register();
 webAdmin.register();
 activity.register();
+people.register();
 
 let activeUpload = null;
 

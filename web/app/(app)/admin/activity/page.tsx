@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { listActivity } from '@/lib/activity';
 import { KEEP_DAYS } from '@/lib/activity-cleanup';
-import { ACTIONS, GROUPS, isGroup, WARNINGS } from '@/lib/activity-names';
+import { ACTIONS, DESKTOP_APP, GROUPS, isGroup, WARNINGS } from '@/lib/activity-names';
 import { formatDate, translator } from '@/lib/i18n';
 import { getLook } from '@/lib/look';
 import { requireAdmin } from '@/lib/session';
@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: Props) {
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td className="nowrap">{formatDate(row.at, language)}</td>
-                  <td>{row.username ?? t('Not signed in')}</td>
+                  <td>{row.username === DESKTOP_APP ? t(DESKTOP_APP) : row.username ?? t('Not signed in')}</td>
                   <td>
                     <span className={WARNINGS.includes(row.action) ? 'bad' : undefined}>
                       {t((ACTIONS as Record<string, string>)[row.action] ?? row.action)}

@@ -15,6 +15,7 @@ const texts: Record<string, string> = {
   'IP address': 'IP-cím',
   'Device': 'Eszköz',
   'Not signed in': 'Nincs belépve',
+  'Desktop app': 'Asztali app',
   'Shared with: {count}': 'Ennyi helyre megosztva: {count}',
   'Newest': 'Legújabbak',
   'Older': 'Régebbiek',

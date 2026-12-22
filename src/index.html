@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
     <link rel="stylesheet" href="activity.css" />
+    <link rel="stylesheet" href="people.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -39,6 +40,7 @@
           <button type="button" class="tab active" data-service="minio" data-icon="folder">Fájlok</button>
           <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
+          <button type="button" class="tab" data-service="people" data-icon="people">Emberek</button>
           <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
           <button type="button" class="tab" data-service="ask" data-icon="ask">Kérdezz</button>
           <button type="button" class="tab" data-service="activity" data-icon="list">Napló</button>
@@ -93,6 +95,20 @@
           </dl>
         </section>
 
+        <section id="people-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Összesen</h2>
+          </div>
+          <dl class="torrents-totals">
+            <dt>Felhasználók</dt>
+            <dd id="people-users">–</dd>
+            <dt>Élő meghívók</dt>
+            <dd id="people-invites">–</dd>
+            <dt>Megosztások</dt>
+            <dd id="people-shares">–</dd>
+          </dl>
+        </section>
+
         <section id="projects-sidebar" class="list-panel hidden">
           <div class="panel-head">
             <h2>Összesen</h2>
@@ -142,6 +158,7 @@
                 <button type="button" data-view="grid" data-icon="grid" title="Rács" aria-label="Rács"></button>
                 <button type="button" data-view="list" data-icon="list" title="Lista" aria-label="Lista"></button>
               </div>
+              <button type="button" id="minio-share" class="btn icon-only" data-icon="share" title="Mappa megosztása" aria-label="Mappa megosztása" disabled></button>
               <button type="button" id="minio-upload-folder" class="btn" data-icon="folder" disabled>Mappa feltöltése</button>
               <button type="button" id="minio-upload" class="btn primary" data-icon="upload" disabled><span id="minio-upload-label">Feltöltés</span></button>
             </div>
@@ -336,6 +353,27 @@
             </div>
             <progress id="torrents-progress-bar" max="1" aria-labelledby="torrents-progress-text"></progress>
           </div>
+        </section>
+
+        <section id="people-main" class="service-main people-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Emberek</h2></div>
+            <div class="toolbar-actions">
+              <span id="people-notice" class="hint" role="status"></span>
+              <div class="segmented" role="group" aria-label="Nézet az emberekhez">
+                <button type="button" data-people-view="users">Felhasználók</button>
+                <button type="button" data-people-view="ranks">Rangok</button>
+                <button type="button" data-people-view="invites">Meghívók</button>
+                <button type="button" data-people-view="shares">Megosztások</button>
+              </div>
+              <button type="button" id="people-create" class="btn primary" data-icon="plus" disabled><span></span></button>
+            </div>
+          </div>
+
+          <div id="people-error" class="error hidden" role="alert"></div>
+          <p id="people-empty" class="empty-state"></p>
+          <button type="button" id="people-connect" class="btn primary people-connect">Kapcsolódás beállítása</button>
+          <div id="people-content" class="people-content"></div>
         </section>
 
         <section id="ask-main" class="service-main ask-main hidden">
@@ -941,6 +979,15 @@
       </form>
     </dialog>
 
+    <dialog id="people-dialog" class="dialog" aria-labelledby="people-dialog-title">
+      <form id="people-form" autocomplete="off" novalidate>
+        <h2 id="people-dialog-title"></h2>
+        <div id="people-dialog-body"></div>
+        <p id="people-dialog-error" class="error hidden" role="alert"></p>
+        <div id="people-dialog-actions" class="dialog-actions"></div>
+      </form>
+    </dialog>
+
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
       <h2 id="confirm-title"></h2>
       <p id="confirm-text" class="dialog-key"></p>
@@ -990,6 +1037,8 @@
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
+    <script src="activity.js"></script>
+    <script src="people.js"></script>
     <script src="activity.js"></script>
     <script src="renderer.js"></script>
   </body>
