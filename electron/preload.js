@@ -105,6 +105,14 @@ contextBridge.exposeInMainWorld('api', {
     forgetCertificate: (host, port) => ipcRenderer.invoke('db:forgetCertificate', { host, port }),
     listTables: () => ipcRenderer.invoke('db:listTables'),
   },
+  activity: {
+    list: (filter) => ipcRenderer.invoke('activity:list', filter),
+    getSettings: () => ipcRenderer.invoke('activity:getSettings'),
+    saveSettings: (values) => ipcRenderer.invoke('activity:saveSettings', values),
+    onOpen: (handler) => {
+      ipcRenderer.on('activity:open', () => handler());
+    },
+  },
   webAdmin: {
     get: () => ipcRenderer.invoke('webAdmin:get'),
     save: (values) => ipcRenderer.invoke('webAdmin:save', values),

@@ -122,6 +122,7 @@ function switchService(service) {
   torrents.show(service === 'torrents');
   projects.show(service === 'projects');
   ask.show(service === 'ask');
+  activity.show(service === 'activity');
   // In the Settings, the last list stays in the sidebar.
   if (service !== 'settings') {
     els.minioSidebar.classList.toggle('hidden', service !== 'minio');
@@ -129,6 +130,7 @@ function switchService(service) {
     torrents.sidebar.classList.toggle('hidden', service !== 'torrents');
     projects.sidebar.classList.toggle('hidden', service !== 'projects');
     ask.sidebar.classList.toggle('hidden', service !== 'ask');
+    activity.sidebar.classList.toggle('hidden', service !== 'activity');
   }
 }
 
@@ -156,6 +158,7 @@ function setPgConnected(isConnected, detail = '') {
   els.pgStatusDot.classList.toggle('offline', !isConnected);
   dbBrowser.setConnected(isConnected);
   webAdmin.setConnection(isConnected);
+  activity.setConnected(isConnected);
   setMessage(els.pgStatusTitle, isConnected ? 'Kapcsolódva' : 'Nincs kapcsolat');
   setMessage(els.pgStatusDetail, detail || (isConnected
     ? 'Az adatbázis elérhető.'

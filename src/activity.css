@@ -1,0 +1,36 @@
+.activity-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.activity-table td {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.activity-table :is(.when, .address) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.activity-table .warning {
+  color: var(--danger);
+}
+
+.activity-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.activity-older,
+.activity-connect {
+  display: flex;
+  margin: 14px auto;
+}
+
+.activity-settings {
+  display: grid;
+  gap: 12px;
+}

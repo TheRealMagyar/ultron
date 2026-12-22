@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
+    <link rel="stylesheet" href="activity.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -40,6 +41,7 @@
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
           <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
           <button type="button" class="tab" data-service="ask" data-icon="ask">Kérdezz</button>
+          <button type="button" class="tab" data-service="activity" data-icon="list">Napló</button>
           <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
         </nav>
 
@@ -101,6 +103,18 @@
             <dt>Memória</dt>
             <dd id="projects-memory">–</dd>
           </dl>
+        </section>
+
+        <section id="activity-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Mutatás</h2>
+          </div>
+          <ul class="item-list">
+            <li><button type="button" data-group="" class="active">Minden</button></li>
+            <li><button type="button" data-group="logins">Belépések és fiókok</button></li>
+            <li><button type="button" data-group="files">Fájlok</button></li>
+            <li><button type="button" data-group="admin">Admin műveletek</button></li>
+          </ul>
         </section>
 
         <button type="button" id="pi-status" class="pi-status hidden" title="A szerver állapota" aria-label="A szerver állapota"></button>
@@ -392,6 +406,29 @@
           </div>
         </section>
 
+        <section id="activity-main" class="service-main hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Napló</h2></div>
+            <div class="toolbar-actions">
+              <label class="search" data-icon="search"><input id="activity-search" type="search" maxlength="100" placeholder="Felhasználó, IP-cím vagy fájl" aria-label="Felhasználó, IP-cím vagy fájl" disabled /></label>
+              <button type="button" id="activity-refresh" class="btn icon-only" data-icon="refresh" title="Napló frissítése" aria-label="Napló frissítése" disabled></button>
+            </div>
+          </div>
+          <p class="hint">Ki mit csinált a weboldalon. A bejegyzések 90 nap után törlődnek.</p>
+          <div id="activity-error" class="error hidden" role="alert"></div>
+          <div class="activity-list">
+            <table id="activity-table" class="activity-table card hidden">
+              <thead>
+                <tr><th>Mikor</th><th>Ki</th><th>Mi történt</th><th>IP-cím</th><th>Eszköz</th></tr>
+              </thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+            <p id="activity-empty" class="empty-state"></p>
+            <button type="button" id="activity-older" class="btn activity-older hidden">Régebbiek</button>
+            <button type="button" id="activity-connect" class="btn primary activity-connect">Kapcsolódás beállítása</button>
+          </div>
+        </section>
+
         <section id="settings-main" class="service-main settings-page hidden">
           <h2 class="page-title">Beállítások</h2>
 
@@ -493,6 +530,21 @@
                 <button type="button" id="two-factor-toggle" class="btn" disabled>Bekapcsolás</button>
               </div>
               <p id="two-factor-error" class="error hidden" role="alert"></p>
+            </div>
+          </section>
+
+          <section aria-labelledby="notify-title">
+            <h3 id="notify-title">Értesítések</h3>
+            <div class="card settings-card activity-settings">
+              <label class="checkbox">
+                <input id="notify-logins" type="checkbox" />
+                <span>Ha valaki belép vagy regisztrál a weboldalon</span>
+              </label>
+              <label class="checkbox">
+                <input id="notify-uploads" type="checkbox" />
+                <span>Ha valaki feltölt valamit a weboldalon</span>
+              </label>
+              <p class="hint">Túl sok hibás belépési próbáról is szól. Csak akkor jön értesítés, ha fut ez az alkalmazás. Ami közben történt, arról a következő indításkor kapsz összefoglalót.</p>
             </div>
           </section>
 
@@ -938,6 +990,7 @@
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>
     <script src="web-admin.js"></script>
+    <script src="activity.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

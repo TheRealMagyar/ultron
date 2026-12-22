@@ -15,6 +15,7 @@ const projectIpc = require('./project-ipc');
 const dbBrowser = require('./db-browser');
 const player = require('./player');
 const webAdmin = require('./web-admin');
+const activity = require('./activity');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -130,6 +131,7 @@ player.register();
 ask.register();
 twoFactorIpc.register();
 webAdmin.register();
+activity.register();
 
 let activeUpload = null;
 
@@ -167,6 +169,7 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = 'dark';
   createWindow();
   ask.start();
+  activity.start();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -178,6 +181,7 @@ app.whenReady().then(() => {
 async function disconnectAll() {
   activeUpload?.abort();
   player.stop();
+  activity.disconnect();
   await db.disconnect().catch(() => {});
   minio.disconnect();
   torrentIpc.cancelDownload();
