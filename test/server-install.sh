@@ -26,7 +26,7 @@ all_running() {
 echo "== First installation"
 quiet bash "$package" "$@"
 grep -Eq '^ +Token: +hs1_' /tmp/output || fail "no token was printed"
-grep -q 'This part failed' /tmp/output && { grep -A8 'This part failed' /tmp/output; fail "an optional part"; }
+grep -q 'This part failed' /tmp/output && { sed -n '/This part failed/,/^== /p' /tmp/output; fail "an optional part"; }
 all_running
 curl -fsS -o /dev/null http://127.0.0.1:8088/login || fail "the website does not answer"
 
