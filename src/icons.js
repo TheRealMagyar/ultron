@@ -3,6 +3,7 @@ const ICONS = {
   folder: '<path class="tone" d="M3 8a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path class="solid" d="M12 10.8c.3 1.9 1 2.6 2.9 2.9-1.9.3-2.6 1-2.9 2.9-.3-1.9-1-2.6-2.9-2.9 1.9-.3 2.6-1 2.9-2.9z"/>',
   database: '<path class="tone" d="M6.5 6.5v11c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5v-11"/><ellipse class="tone" cx="12" cy="6.5" rx="5.5" ry="2.5"/><path d="M6.7 14C3.5 14.2 1.5 13.7 1.5 12.7c0-.9 1.9-2 5-2.9M17.5 9.2c3-.3 5 .1 5 1.1 0 1.5-4.3 3.2-10.5 3.7"/><circle class="solid" cx="21" cy="8" r="1.3"/>',
   ask: '<path class="tone" d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path class="solid" d="M12 7.3c.4 2.4 1.3 3.3 3.7 3.7-2.4.4-3.3 1.3-3.7 3.7-.4-2.4-1.3-3.3-3.7-3.7 2.4-.4 3.3-1.3 3.7-3.7z"/>',
+  convert: '<circle class="solid" cx="12" cy="12" r="2.6"/><path d="M4.2 10.5a8 8 0 0 1 13.9-3.8M19.8 13.5a8 8 0 0 1-13.9 3.8"/><path class="tone" d="M19.5 3.5v4.7h-4.7zM4.5 20.5v-4.7h4.7z"/>',
   settings: '<circle class="solid" cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="5.8" stroke-opacity=".6"/><circle cx="12" cy="12" r="9.5"/><circle class="solid" cx="17.8" cy="12" r="1.6"/><circle class="solid" cx="5.3" cy="5.3" r="1.9"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   upload: '<path class="tone" d="M12 2.5c3 2.2 4.3 5.3 4.3 8.5L15 16H9l-1.3-5c0-3.2 1.3-6.3 4.3-8.5z"/><circle class="solid" cx="12" cy="9.3" r="1.5"/><path d="M7.8 11.5 5 14.5V18l4-2M16.2 11.5l2.8 3V18l-4-2M12 18.5v3M9.8 18.5v1.5M14.2 18.5v1.5"/>',

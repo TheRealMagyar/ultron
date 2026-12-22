@@ -121,6 +121,7 @@ function switchService(service) {
   els.settingsMain.classList.toggle('hidden', service !== 'settings');
   torrents.show(service === 'torrents');
   projects.show(service === 'projects');
+  converter.show(service === 'converter');
   ask.show(service === 'ask');
   // In the Settings, the last list stays in the sidebar.
   if (service !== 'settings') {
@@ -128,6 +129,7 @@ function switchService(service) {
     els.postgresSidebar.classList.toggle('hidden', service !== 'postgres');
     torrents.sidebar.classList.toggle('hidden', service !== 'torrents');
     projects.sidebar.classList.toggle('hidden', service !== 'projects');
+    converter.sidebar.classList.toggle('hidden', service !== 'converter');
     ask.sidebar.classList.toggle('hidden', service !== 'ask');
   }
 }

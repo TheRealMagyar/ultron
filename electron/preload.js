@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const DB_BROWSER_CALLS = [
   'overview', 'readPage', 'readColumns', 'readRow', 'insertRow', 'updateRow', 'deleteRow',
@@ -85,6 +85,19 @@ contextBridge.exposeInMainWorld('api', {
     close: (id) => ipcRenderer.invoke('player:close', id),
     onCues: (handler) => {
       ipcRenderer.on('player:cues', (_event, cues) => handler(cues));
+    },
+  },
+  converter: {
+    // The page gets its files from the file picker or by dropping, and only this can tell their path.
+    pathOf: (file) => webUtils.getPathForFile(file),
+    probe: (file) => ipcRenderer.invoke('converter:probe', file),
+    frame: (file, time) => ipcRenderer.invoke('converter:frame', { file, time }),
+    run: (job) => ipcRenderer.invoke('converter:run', job),
+    cancel: () => ipcRenderer.invoke('converter:cancel'),
+    read: (id) => ipcRenderer.invoke('converter:read', id),
+    save: (ids, title) => ipcRenderer.invoke('converter:save', { ids, title }),
+    onProgress: (handler) => {
+      ipcRenderer.on('converter:progress', (_event, progress) => handler(progress));
     },
   },
   previews: {

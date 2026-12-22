@@ -35,7 +35,7 @@ function ffmpegPath() {
     // In the packaged app, the program cannot be run from the asar file.
     return require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
   } catch {
-    throw new Error('A lejátszáshoz hiányzik az ffmpeg. Futtasd az npm install parancsot az alkalmazás mappájában.');
+    throw new Error('Hiányzik az ffmpeg. Futtasd az npm install parancsot az alkalmazás mappájában.');
   }
 }
 
@@ -426,4 +426,4 @@ function register() {
   });
 }
 
-module.exports = { register, stop, parseInfo, findSubtitles };
+module.exports = { register, stop, parseInfo, findSubtitles, ffmpegPath };

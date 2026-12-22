@@ -21,6 +21,9 @@ npm start
 In the app, the Hungarian text is the key of each message. The English translations are in `src/i18n-en.js` and in the
 script of each page. On the website it is the other way round: the keys are English, and `web/lib/hu/` is the translation.
 
+The converter of the app and of the website build their ffmpeg commands in the same file, `src/convert-plan.js`.
+`web/converter.mjs` copies it to the website, together with the WebAssembly build of ffmpeg.
+
 ## Building the downloads
 
 | Command | Result in `dist/` |

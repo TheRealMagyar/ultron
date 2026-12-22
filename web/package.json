@@ -4,13 +4,15 @@
   "description": "Home Server website: users, ranks and shares",
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node converter.mjs && next dev",
+    "build": "node converter.mjs && next build",
     "start": "next start",
     "package": "node package.mjs",
     "csomag": "node package.mjs"
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.13.0",
+    "libheif-js": "^1.23.7",
     "mime-types": "^3.0.2",
     "minio": "^8.0.7",
     "next": "^16.5.3",

@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
+    <link rel="stylesheet" href="converter.css" />
     <script src="theme.js"></script>
   </head>
   <body>
@@ -39,6 +40,7 @@
           <button type="button" class="tab" data-service="postgres" data-icon="database">Adatbázis</button>
           <button type="button" class="tab" data-service="torrents" data-icon="torrent">Torrentek</button>
           <button type="button" class="tab" data-service="projects" data-icon="projects">Projektek</button>
+          <button type="button" class="tab" data-service="converter" data-icon="convert">Konverter</button>
           <button type="button" class="tab" data-service="ask" data-icon="ask">Kérdezz</button>
           <button type="button" class="tab" data-service="settings" data-icon="settings">Beállítások</button>
         </nav>
@@ -100,6 +102,18 @@
             <dd id="projects-running">–</dd>
             <dt>Memória</dt>
             <dd id="projects-memory">–</dd>
+          </dl>
+        </section>
+
+        <section id="converter-sidebar" class="list-panel hidden">
+          <div class="panel-head">
+            <h2>Ezeket ismeri</h2>
+          </div>
+          <dl class="converter-types">
+            <dt>Videó</dt>
+            <dd translate="no">MP4, MOV, MKV, WebM, AVI, WMV, GIF, MPG, TS, FLV, 3GP</dd>
+            <dt>Kép</dt>
+            <dd translate="no">JPG, PNG, WebP, HEIC, AVIF, BMP, TIFF, ICO</dd>
           </dl>
         </section>
 
@@ -389,6 +403,158 @@
               <button type="button" id="projects-progress-cancel" class="btn tiny">Megszakítás</button>
             </div>
             <progress id="projects-progress-bar" max="1" aria-labelledby="projects-progress-text"></progress>
+          </div>
+        </section>
+
+        <section id="converter-main" class="service-main converter-page hidden">
+          <div class="toolbar">
+            <div class="breadcrumb"><h2>Konverter</h2></div>
+            <div class="toolbar-actions">
+              <button type="button" id="converter-other" class="btn hidden" data-icon="upload"><span>Fájl kiválasztása</span></button>
+              <input id="converter-picker" type="file" multiple hidden />
+            </div>
+          </div>
+
+          <div id="converter-error" class="error hidden" role="alert"></div>
+
+          <div id="converter-drop" class="converter-drop">
+            <h3>Húzz ide egy videót vagy képeket</h3>
+            <p class="hint">Videóból GIF, WebP vagy MP4 lesz, képből bármelyik ismert képformátum. A fájlok nem hagyják el ezt a gépet.</p>
+            <button type="button" id="converter-choose" class="btn primary" data-icon="upload"><span>Fájl kiválasztása</span></button>
+          </div>
+
+          <div id="converter-work" class="converter-work hidden">
+            <div class="converter-source">
+              <div id="converter-stage" class="card converter-stage">
+                <video id="converter-video" controls muted playsinline></video>
+                <img id="converter-still" class="hidden" alt="" />
+                <p id="converter-unplayable" class="hint hidden">Ezt a videót az ablak nem tudja lejátszani, de átalakítani lehet. A kép a kijelölés szélét mutatja.</p>
+                <div id="converter-timeline" class="converter-timeline">
+                  <input id="converter-from" type="range" min="0" step="0.1" aria-label="Kijelölt rész kezdete" />
+                  <input id="converter-to" type="range" min="0" step="0.1" aria-label="Kijelölt rész vége" />
+                </div>
+                <div class="converter-times">
+                  <label>Kezdete<input id="converter-from-time" type="text" spellcheck="false" /></label>
+                  <button type="button" id="converter-from-here" class="btn ghost">Itt kezdődjön</button>
+                  <label>Vége<input id="converter-to-time" type="text" spellcheck="false" /></label>
+                  <button type="button" id="converter-to-here" class="btn ghost">Itt legyen vége</button>
+                  <div>
+                    <span id="converter-length" class="meta"></span>
+                    <button type="button" id="converter-play" class="btn ghost" data-icon="play"><span>Kijelölt rész lejátszása</span></button>
+                  </div>
+                </div>
+              </div>
+              <ul id="converter-files" class="card converter-files hidden"></ul>
+
+              <section id="converter-result" class="card converter-result hidden" aria-labelledby="converter-result-title">
+                <div class="converter-result-head">
+                  <div>
+                    <h3 id="converter-result-title">Eredmény</h3>
+                    <p id="converter-result-name" class="meta"></p>
+                  </div>
+                  <button type="button" id="converter-save" class="btn primary" data-icon="download"><span>Mentés</span></button>
+                </div>
+                <div id="converter-result-media" class="converter-result-media"></div>
+                <p id="converter-result-hint" class="hint">Kisebb méret, kevesebb képkocka vagy rövidebb rész kisebb fájlt ad.</p>
+              </section>
+            </div>
+
+            <form id="converter-form" class="card converter-form connection-form" autocomplete="off" novalidate>
+              <fieldset id="converter-settings">
+                <div>
+                  <span class="converter-label">Mi legyen belőle?</span>
+                  <div class="segmented converter-formats" role="radiogroup" aria-label="Mi legyen belőle?" translate="no">
+                    <label class="hidden"><input type="radio" name="converter-format" value="gif" data-kinds="video" />GIF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="mp4" data-kinds="video" />MP4</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="jpg" data-kinds="image" />JPG</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="png" data-kinds="image" />PNG</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="webp" data-kinds="video image" />WebP</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="avif" data-kinds="image" />AVIF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="bmp" data-kinds="image" />BMP</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="tiff" data-kinds="image" />TIFF</label>
+                    <label class="hidden"><input type="radio" name="converter-format" value="ico" data-kinds="image" />ICO</label>
+                  </div>
+                </div>
+                <div id="converter-preset-row">
+                  <span class="converter-label">Fájlméret</span>
+                  <div class="segmented converter-formats" role="radiogroup" aria-label="Fájlméret">
+                    <label><input type="radio" name="converter-preset" value="small" /><span>Kicsi</span></label>
+                    <label><input type="radio" name="converter-preset" value="medium" /><span>Közepes</span></label>
+                    <label><input type="radio" name="converter-preset" value="best" /><span>Szép</span></label>
+                  </div>
+                </div>
+                <label id="converter-size-row">
+                  Leghosszabb oldal
+                  <select id="converter-size">
+                    <option value="0">Eredeti</option>
+                    <option value="3840">3840 px</option>
+                    <option value="2560">2560 px</option>
+                    <option value="1920">1920 px</option>
+                    <option value="1280">1280 px</option>
+                    <option value="960">960 px</option>
+                    <option value="720">720 px</option>
+                    <option value="480">480 px</option>
+                    <option value="320">320 px</option>
+                    <option value="256">256 px</option>
+                    <option value="240">240 px</option>
+                    <option value="128">128 px</option>
+                    <option value="64">64 px</option>
+                    <option value="48">48 px</option>
+                    <option value="32">32 px</option>
+                    <option value="16">16 px</option>
+                  </select>
+                </label>
+                <label id="converter-fps-row">
+                  Képkocka másodpercenként
+                  <select id="converter-fps">
+                    <option value="0">Eredeti</option>
+                    <option value="30">30</option>
+                    <option value="25">25</option>
+                    <option value="20">20</option>
+                    <option value="15">15</option>
+                    <option value="12">12</option>
+                    <option value="10">10</option>
+                    <option value="8">8</option>
+                    <option value="5">5</option>
+                  </select>
+                </label>
+                <label id="converter-colors-row">
+                  Színek száma
+                  <select id="converter-colors">
+                    <option value="256">256</option>
+                    <option value="128">128</option>
+                    <option value="64">64</option>
+                    <option value="32">32</option>
+                    <option value="16">16</option>
+                    <option value="8">8</option>
+                  </select>
+                </label>
+                <label id="converter-dither-row">
+                  Színátmenetek
+                  <select id="converter-dither">
+                    <option value="fine">Finom (nagyobb fájl)</option>
+                    <option value="pattern">Pontozott</option>
+                    <option value="none">Csíkos (legkisebb fájl)</option>
+                  </select>
+                </label>
+                <label id="converter-quality-row">
+                  <span class="converter-quality-head"><span>Minőség</span><output id="converter-quality-value"></output></span>
+                  <input id="converter-quality" type="range" min="1" max="100" />
+                </label>
+                <label id="converter-sound-row" class="checkbox">
+                  <input id="converter-sound" type="checkbox" />
+                  <span>Hang megtartása</span>
+                </label>
+              </fieldset>
+              <button type="submit" id="converter-convert" class="btn primary" data-icon="convert"><span>Átalakítás</span></button>
+              <div id="converter-progress" class="converter-progress hidden">
+                <strong id="converter-progress-text" role="status"></strong>
+                <progress id="converter-bar" max="1" aria-labelledby="converter-progress-text"></progress>
+                <button type="button" id="converter-cancel" class="btn ghost">Megszakítás</button>
+              </div>
+              <button type="button" id="converter-save-all" class="btn hidden" data-icon="download"><span>Mind mentése</span></button>
+              <p id="converter-saved" class="hint converter-saved hidden" role="status"></p>
+            </form>
           </div>
         </section>
 
@@ -934,6 +1100,7 @@
     <script src="player.js"></script>
     <script src="torrents.js"></script>
     <script src="projects.js"></script>
+    <script src="converter.js"></script>
     <script src="db-browser.js"></script>
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>

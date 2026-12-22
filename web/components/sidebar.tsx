@@ -9,6 +9,7 @@ type Tab = { href: string; icon: IconName; label: string };
 const TABS: Tab[] = [
   { href: '/files', icon: 'folder', label: 'Files' },
   { href: '/torrents', icon: 'torrent', label: 'Torrents' },
+  { href: '/converter', icon: 'convert', label: 'Converter' },
   { href: '/account', icon: 'user', label: 'My account' },
 ];
 

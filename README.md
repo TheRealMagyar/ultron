@@ -24,6 +24,7 @@ address and the token that the installer prints, and invite others to the websit
 | **Database** | View and edit PostgreSQL tables, change their structure, run SQL queries. |
 | **Projects** | Run Node.js programs, such as Discord bots, separated from the rest of the server. |
 | **Torrents** | Download to the server and seed from it. |
+| **Converter** | Cut a video and turn it into a GIF, WebP or MP4, or convert pictures between formats. It runs on your own computer, on the website in the browser. |
 | **Ask** | Ask questions about your database with Claude or another AI. The AI can only read. |
 | **Website** | Invited users, ranks, sharing for each folder and file, and public links. |
 | **Status** | Temperature, load, storage and supply voltage of the server. |
@@ -97,4 +98,5 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 
 - Pictures of the Earth and its clouds: [three-globe](https://github.com/vasturiano/three-globe). Picture of Mars: USGS Viking mosaic, OpenPlanetary.
 - Font: Chakra Petch, SIL Open Font License ([license](src/fonts/OFL.txt)).
-- Playback: [ffmpeg](https://ffmpeg.org), included in the app under the GPL license.
+- Playback and converter: [ffmpeg](https://ffmpeg.org), included in the app and on the website under the GPL license.
+- HEIC pictures: [libheif](https://github.com/strukturag/libheif), under the LGPL license.
