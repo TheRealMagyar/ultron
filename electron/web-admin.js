@@ -3,6 +3,7 @@
 const { randomBytes, scrypt } = require('crypto');
 const { promisify } = require('util');
 const { ipcMain } = require('electron');
+const activity = require('./activity');
 const db = require('./db');
 
 const DATABASE = 'home_server_web';
@@ -81,6 +82,7 @@ async function save(values) {
     await client.query('COMMIT');
     return !admin;
   });
+  if (password) await activity.record('password.changed', username);
   return { username, created, passwordChanged: Boolean(password) };
 }
 

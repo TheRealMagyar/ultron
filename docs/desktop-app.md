@@ -43,3 +43,20 @@ On the same page you can also:
 - turn on two-factor sign-in, so that the token alone is not enough,
 - create the admin account of the website, or change its name and password,
 - choose the look of the app.
+
+## Activity and notifications
+
+The **Activity** page shows what people do on the website: sign-ins, wrong passwords, opened, downloaded, uploaded and
+deleted files, sharing and other admin changes, with the time, the IP address and the device. Changes made on the
+**People** page are there too. The app can notify you about sign-ins, registrations and uploads while it is running,
+see **Settings → Notifications**.
+
+## People and sharing
+
+The **People** page manages the users of the website: ranks, invites, password links, and everything that is shared.
+The share button on the **Files** and **Torrents** pages opens the same choices as on the website.
+
+- Set the public address of the website on the **Invites** tab first. Invites and links are made with it.
+- A link that anyone can open is made for single files. The app can copy its own links again, but only on the computer
+  that made them. Links made on the website can be copied there.
+- For videos, a link made on the website also has a preview picture in chat apps. One made in the app does not.

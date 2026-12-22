@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { torrentRights } from '@/lib/access';
+import { recordOpening } from '@/lib/activity';
 import { notFound, serve } from '@/lib/serve';
 import { accessOf, currentUser } from '@/lib/session';
 import { listTorrents, torrentFilePath, TorrentsUnavailable } from '@/lib/torrents';
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
     const torrent = (await listTorrents(access)).find((item) => item.hash === hash);
     const file = torrent && await torrentFilePath(torrent, Number(index));
     if (!file) return notFound();
+    await recordOpening(request, 'torrent', { user, target: file.name });
     return await serve(request, {
       ...file,
       etag: `${file.size}-${file.modified.getTime()}`,

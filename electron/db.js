@@ -172,8 +172,8 @@ async function disconnect() {
   return { ok: true, disconnected: true };
 }
 
-/** Works with another database on the same server, using the current login. */
-async function withDatabase(database, work) {
+/** A connection to another database on the same server, using the current login. The caller has to close it. */
+async function openDatabase(database) {
   if (!pool) {
     throw new Error('Nincs aktív adatbázis-kapcsolat.');
   }
@@ -182,6 +182,17 @@ async function withDatabase(database, work) {
   client.on('error', () => {});
   try {
     await client.connect();
+    return client;
+  } catch (error) {
+    await client.end().catch(() => {});
+    throw error;
+  }
+}
+
+/** Works with another database on the same server, using the current login. */
+async function withDatabase(database, work) {
+  const client = await openDatabase(database);
+  try {
     return await work(client);
   } finally {
     await client.end().catch(() => {});
@@ -232,6 +243,7 @@ module.exports = {
   connect,
   disconnect,
   query,
+  openDatabase,
   withDatabase,
   listTables,
 };

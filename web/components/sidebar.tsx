@@ -18,6 +18,7 @@ const ADMIN_TABS: Tab[] = [
   { href: '/admin/users', icon: 'user', label: 'Users' },
   { href: '/admin/ranks', icon: 'rank', label: 'Ranks' },
   { href: '/admin/invites', icon: 'key', label: 'Invites' },
+  { href: '/admin/activity', icon: 'list', label: 'Activity' },
   { href: '/admin/settings', icon: 'settings', label: 'Settings' },
 ];
 

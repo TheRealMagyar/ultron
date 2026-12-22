@@ -1,4 +1,5 @@
 // The key is always the English text. The Hungarian translations are in hu/.
+import activity from './hu/activity';
 import admin from './hu/admin';
 import auth from './hu/auth';
 import converter from './hu/converter';
@@ -8,7 +9,7 @@ export type Language = 'hu' | 'en';
 export type Values = Record<string, string | number>;
 export type Translate = (text: string, values?: Values) => string;
 
-const hungarian: Record<string, string> = { ...auth, ...files, ...converter, ...admin };
+const hungarian: Record<string, string> = { ...auth, ...files, ...converter, ...admin, ...activity };
 
 export function translator(language: Language): Translate {
   return (text, values) => (language === 'hu' ? hungarian[text] ?? text : text)

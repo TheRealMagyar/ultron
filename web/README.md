@@ -43,6 +43,12 @@ Everyone can turn it on for themselves on the **My account** page, with Google A
 sudo home-server-web two-factor-off NAME
 ```
 
+## Activity log
+
+Admins see on the **Activity** page who signed in, opened, downloaded, uploaded or shared something, when and from which IP address. Entries are deleted after 90 days (`KEEP_DAYS` in `lib/activity-cleanup.ts`), because IP addresses are personal data. The sign-up page tells people about the log. Opening the same file again within 10 minutes is not a new entry. If a name typed at sign-in belongs to nobody, the name is not logged, because it could be a mistyped password.
+
+Behind Cloudflare, the address comes from its `CF-Connecting-IP` header. It is trusted only when the request came from this machine, which is where the tunnel runs.
+
 ## Development
 
 The required environment variables are in `lib/env.ts`. Locally you can put them in a `.env.local` file, which does not go into Git.

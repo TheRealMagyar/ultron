@@ -7,6 +7,7 @@
 - **Two-factor sign-in.** The gateway checks the code itself, so a stolen token is not enough.
 - **Read-only AI.** The AI uses its own database user, which the database allows only to read.
 - **Separated projects.** Each Node.js project runs as its own user in a container that cannot reach the home network.
+- **Activity log.** The website logs sign-ins, wrong passwords, file use and admin changes with the IP address. Only admins see it, and entries are deleted after 90 days. Passwords, codes and link tokens are never logged. Backups of the database can hold older entries.
 - **Invited users only.** Registering on the website needs an invite. A user sees only what was shared with them.
 
 ## Open ports

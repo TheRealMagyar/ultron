@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { record } from '@/lib/activity';
 import { getT } from '@/lib/look';
 import { text, type Result } from '@/lib/result';
 import { endOtherSessions, requireUser } from '@/lib/session';
@@ -27,6 +28,7 @@ export async function confirmTwoFactor(_previous: Result<string[]>, form: FormDa
   if (!recovery) return { error: t(WRONG_CODE) };
   codes.clear(String(user.id));
   await endOtherSessions(user.id);
+  await record('two-factor.on', { user });
   return { data: recovery };
 }
 
@@ -39,6 +41,7 @@ export async function endTwoFactor(_previous: Result, form: FormData): Promise<R
   if (!await checkCode(user.id, text(form, 'code').slice(0, 40))) return { error: t(WRONG_CODE) };
   codes.clear(String(user.id));
   await turnOff(user.id);
+  await record('two-factor.off', { user });
   revalidatePath('/account');
   return {};
 }

@@ -42,12 +42,14 @@ function setAddress(request) {
   const isProxy = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address);
   const forwarded = request.headers['x-forwarded-for'];
   if (!isProxy) {
-    for (const name of ['x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'forwarded']) {
+    for (const name of ['cf-connecting-ip', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'forwarded']) {
       delete request.headers[name];
     }
   }
-  // The proxy adds the address at the end of the list; the visitor may have filled in the start.
-  request.headers['x-forwarded-for'] = isProxy && forwarded ? forwarded.split(',').at(-1).trim() : address;
+  // Cloudflare puts the visitor's address in its own header and overwrites whatever the visitor sent there.
+  // Other proxies add it at the end of the list; the visitor may have filled in the start.
+  const reported = isProxy && (request.headers['cf-connecting-ip'] || forwarded?.split(',').at(-1).trim());
+  request.headers['x-forwarded-for'] = reported || address;
 }
 
 const { createServer } = http;

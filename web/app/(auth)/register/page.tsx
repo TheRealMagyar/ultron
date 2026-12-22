@@ -18,6 +18,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         <label className="field"><span>{t('Password')}</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
         <label className="field"><span>{t('Password again')}</span><input type="password" name="again" autoComplete="new-password" required /></label>
         <label className="field"><span>{t('Email (optional, used for forgotten passwords)')}</span><input type="email" name="email" autoComplete="email" /></label>
+        <p className="hint">{t('The admin of this server can see when you sign in, from which IP address, and which files you open or upload. These entries are deleted after 90 days.')}</p>
       </ActionForm>
       <nav className="auth-links"><Link href="/login">{t('I already have an account')}</Link></nav>
     </>

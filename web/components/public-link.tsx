@@ -9,6 +9,7 @@ import { CopyButton } from './copy-button';
 import { useT } from './language';
 import { capturePreview } from './preview';
 
+/** url: null if there is no link, empty if the link was made in the desktop app, which alone can show it. */
 export type LinkState = { url: string | null; isPublic: boolean };
 
 /** The part of the share window that lets anyone view the file, without an account. */
@@ -65,7 +66,13 @@ export function PublicLink({ bucket, path }: { bucket: string; path: string }) {
           <button type="button" className="btn danger" disabled={pending} onClick={stop}>{t('Turn off link')}</button>
         </>
       )}
-      {link && !link.url && (
+      {link?.url === '' && (
+        <>
+          <p className="hint">{t('This file has a link made in the desktop app. You can copy it there.')}</p>
+          <button type="button" className="btn danger" disabled={pending} onClick={stop}>{t('Turn off link')}</button>
+        </>
+      )}
+      {link?.url === null && (
         <button type="button" className="btn" disabled={pending} onClick={create}>{t(pending ? 'Creating link…' : 'Create link')}</button>
       )}
       {error && <p className="message error" role="alert">{error}</p>}

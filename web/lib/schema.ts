@@ -103,6 +103,21 @@ CREATE TABLE IF NOT EXISTS settings (
   value jsonb NOT NULL
 );
 
+-- What people do on the site, for the admin. Never holds passwords, codes or link tokens.
+-- The name is kept too, so that the entries of a deleted user stay readable.
+CREATE TABLE IF NOT EXISTS activity (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  action text NOT NULL,
+  user_id integer REFERENCES users ON DELETE SET NULL,
+  username text,
+  address text,
+  device text,
+  target text,
+  detail text
+);
+CREATE INDEX IF NOT EXISTS activity_at ON activity (at);
+
 INSERT INTO ranks (name, admin, download, upload, delete, torrents)
 SELECT * FROM (VALUES
   ('Admin', true, true, true, true, true),

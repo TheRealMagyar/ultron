@@ -1,16 +1,18 @@
 'use server';
+import type { PoolClient } from 'pg';
 import { revalidatePath } from 'next/cache';
 import {
   changeAdmins, LastAdmin, replaceShares, RIGHTS, sharesOf, type ShareRow, type ShareSubject, type ShareTarget,
 } from '@/lib/admin';
 import { isBucketName, isObjectPath } from '@/lib/access';
+import { record, type Action } from '@/lib/activity';
 import { hashToken, newInviteCode } from '@/lib/crypto';
 import { isDuplicate, query } from '@/lib/db';
 import type { Translate } from '@/lib/i18n';
 import { getT } from '@/lib/look';
 import { createResetLink } from '@/lib/resets';
 import { text, type Result } from '@/lib/result';
-import { requireAdmin } from '@/lib/session';
+import { requireAdmin, type User } from '@/lib/session';
 import { mailSettings, removeMail, saveMail, sendMail, setSiteUrl, siteUrl } from '@/lib/settings';
 import { turnOff } from '@/lib/two-factor';
 import { cleanEmail } from '@/lib/validate';
@@ -42,6 +44,10 @@ function checkTarget(value: unknown): ShareTarget | null {
   return { kind: 'file', bucket: target.bucket, path: target.path };
 }
 
+const nameOfTarget = (target: ShareTarget) => (
+  target.kind === 'file' ? `${target.bucket}/${target.path}` : `torrent ${target.hash}`
+);
+
 function checkRows(value: unknown): ShareRow[] | null {
   if (!Array.isArray(value) || value.length > 1000) return null;
   const rows: ShareRow[] = [];
@@ -68,7 +74,7 @@ export async function loadShares(target: ShareTarget): Promise<Result<ShareSubje
 }
 
 export async function saveShares(target: ShareTarget, rows: ShareRow[]): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const checked = checkTarget(target);
   const list = checkRows(rows);
@@ -82,78 +88,105 @@ export async function saveShares(target: ShareTarget, rows: ShareRow[]): Promise
     }
     throw error;
   }
+  await record('share.changed', {
+    user: admin, target: nameOfTarget(checked), detail: String(list.filter((row) => row.see).length),
+  });
   refresh();
   return { ok: t('Saved.') };
 }
 
 export async function removePublicLink(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
-  await query('DELETE FROM links WHERE id = $1', [idOf(form)]);
+  const admin = await requireAdmin();
+  const [link] = await query<{ target: string }>(
+    "DELETE FROM links WHERE id = $1 RETURNING bucket || '/' || path AS target", [idOf(form)],
+  );
+  if (link) await record('link.removed', { user: admin, target: link.target });
   refresh();
   return {};
 }
 
 export async function removeShare(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
-  await query('DELETE FROM shares WHERE id = $1', [idOf(form)]);
+  const admin = await requireAdmin();
+  const [share] = await query<{ target: string; subject: string }>(
+    `DELETE FROM shares s WHERE id = $1
+     RETURNING CASE kind WHEN 'file' THEN bucket || '/' || path ELSE 'torrent ' || path END AS target,
+       coalesce((SELECT username FROM users WHERE id = s.user_id), (SELECT name FROM ranks WHERE id = s.rank_id)) AS subject`,
+    [idOf(form)],
+  );
+  if (share) await record('share.removed', { user: admin, target: share.target, detail: share.subject });
   refresh();
   return {};
 }
 
 // --- Users ---------------------------------------------------------------------
 
-async function changeUser(t: Translate, work: Parameters<typeof changeAdmins>[0]): Promise<Result> {
+type Entry = { target: string; detail?: string };
+
+/** The work returns what goes into the log, or nothing if the user no longer exists. */
+async function changeUser(
+  t: Translate, admin: User, action: Action, work: (client: PoolClient) => Promise<Entry | undefined>,
+): Promise<Result> {
+  let entry: Entry | undefined;
   try {
-    await changeAdmins(work);
+    await changeAdmins(async (client) => { entry = await work(client); });
   } catch (error) {
     if (error instanceof LastAdmin) return { error: t('This is the last active admin, so this is not possible now.') };
     if (isForeignKey(error)) return missing(t);
     throw error;
   }
+  if (entry) await record(action, { user: admin, ...entry });
   refresh();
   return { ok: t('Saved.') };
 }
 
 export async function setUserRank(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const id = idOf(form);
   const rank = idOf(form, 'rank');
   if (!id || !rank) return missing(t);
-  return changeUser(t, (client) => client.query('UPDATE users SET rank_id = $2 WHERE id = $1', [id, rank]));
+  return changeUser(t, admin, 'user.rank', async (client) => (await client.query<Entry>(
+    `UPDATE users SET rank_id = $2 WHERE id = $1
+     RETURNING username AS target, (SELECT name FROM ranks WHERE id = $2) AS detail`,
+    [id, rank],
+  )).rows[0]);
 }
 
 export async function setUserDisabled(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const id = idOf(form);
   if (!id) return missing(t);
   const disabled = text(form, 'disabled') === 'true';
-  return changeUser(t, async (client) => {
-    await client.query('UPDATE users SET disabled = $2 WHERE id = $1', [id, disabled]);
+  return changeUser(t, admin, disabled ? 'user.disabled' : 'user.enabled', async (client) => {
+    const { rows } = await client.query<Entry>('UPDATE users SET disabled = $2 WHERE id = $1 RETURNING username AS target', [id, disabled]);
     if (disabled) {
       await client.query('DELETE FROM sessions WHERE user_id = $1', [id]);
       await client.query('DELETE FROM resets WHERE user_id = $1', [id]);
     }
+    return rows[0];
   });
 }
 
 export async function deleteUser(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const id = idOf(form);
   if (!id) return missing(t);
-  return changeUser(t, (client) => client.query('DELETE FROM users WHERE id = $1', [id]));
+  return changeUser(t, admin, 'user.deleted', async (client) => (
+    await client.query<Entry>('DELETE FROM users WHERE id = $1 RETURNING username AS target', [id])
+  ).rows[0]);
 }
 
 export async function setUserEmail(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const value = text(form, 'email');
   const email = value ? cleanEmail(value) : null;
   if (value && !email) return { error: t('This is not a valid email address.') };
   try {
-    await query('UPDATE users SET email = $2 WHERE id = $1', [idOf(form), email]);
+    const [user] = await query<Entry>('UPDATE users SET email = $2 WHERE id = $1 RETURNING username AS target', [idOf(form), email]);
+    if (user) await record('user.email', { user: admin, ...user });
     // Links sent to the old address must stop working.
     await query('DELETE FROM resets WHERE user_id = $1', [idOf(form)]);
   } catch (error) {
@@ -173,24 +206,28 @@ export async function endUserTwoFactor(_previous: Result, form: FormData): Promi
   // For their own account the password and a code are needed too, on the account page.
   if (id === admin.id) return { error: t('You can turn off your own on the My account page.') };
   await turnOff(id);
+  const [user] = await query<Entry>('SELECT username AS target FROM users WHERE id = $1', [id]);
+  if (user) await record('user.two-factor-off', { user: admin, ...user });
   refresh();
   return { ok: t('Saved.') };
 }
 
 export async function makeResetLink(_previous: Result<string>, form: FormData): Promise<Result<string>> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const id = idOf(form);
-  const [user] = await query<{ disabled: boolean }>('SELECT disabled FROM users WHERE id = $1', [id]);
+  const [user] = await query<{ username: string; disabled: boolean }>('SELECT username, disabled FROM users WHERE id = $1', [id]);
   if (!id || !user) return { error: t('This no longer exists. Reload the page.') };
   if (user.disabled) return { error: t('Enable the user first.') };
-  return { data: await createResetLink(id) };
+  const link = await createResetLink(id);
+  await record('user.password-link', { user: admin, target: user.username });
+  return { data: link };
 }
 
 // --- Ranks ---------------------------------------------------------------------
 
 export async function saveRank(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const name = text(form, 'name');
   if (!name || name.length > 40) return { error: t('A rank name can be 1–40 characters.') };
@@ -212,15 +249,17 @@ export async function saveRank(_previous: Result, form: FormData): Promise<Resul
     if (isDuplicate(error)) return { error: t('A rank with this name already exists.') };
     throw error;
   }
+  await record('rank.saved', { user: admin, target: name });
   refresh();
   return { ok: t('Saved.') };
 }
 
 export async function deleteRank(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   try {
-    await query('DELETE FROM ranks WHERE id = $1 AND NOT admin', [idOf(form)]);
+    const [rank] = await query<Entry>('DELETE FROM ranks WHERE id = $1 AND NOT admin RETURNING name AS target', [idOf(form)]);
+    if (rank) await record('rank.deleted', { user: admin, ...rank });
   } catch (error) {
     if (isForeignKey(error)) {
       return { error: t('This rank is in use. First give its users another rank and revoke its invites.') };
@@ -236,7 +275,7 @@ export async function deleteRank(_previous: Result, form: FormData): Promise<Res
 export type NewInvite = { code: string; link: string };
 
 export async function createInvite(_previous: Result<NewInvite>, form: FormData): Promise<Result<NewInvite>> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const note = text(form, 'note');
   const uses = whole(text(form, 'uses'), 1, MAX_USES);
@@ -256,13 +295,15 @@ export async function createInvite(_previous: Result<NewInvite>, form: FormData)
     if (isForeignKey(error)) return { error: t('This rank no longer exists. Reload the page.') };
     throw error;
   }
+  await record('invite.created', { user: admin, target: note });
   refresh();
   return { data: { code, link: `${await siteUrl()}/register?code=${code}` } };
 }
 
 export async function revokeInvite(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
-  await query('DELETE FROM invites WHERE id = $1', [idOf(form)]);
+  const admin = await requireAdmin();
+  const [invite] = await query<Entry>('DELETE FROM invites WHERE id = $1 RETURNING note AS target', [idOf(form)]);
+  if (invite) await record('invite.revoked', { user: admin, ...invite });
   refresh();
   return {};
 }
@@ -270,19 +311,20 @@ export async function revokeInvite(_previous: Result, form: FormData): Promise<R
 // --- Settings ------------------------------------------------------------------
 
 export async function saveSiteUrl(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const url = URL.parse(text(form, 'url'));
   if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
     return { error: t('Enter a full address, for example https://home.example.com') };
   }
   await setSiteUrl(url.origin);
+  await record('settings.changed', { user: admin, target: url.origin });
   refresh();
   return { ok: t('Saved.') };
 }
 
 export async function saveMailSettings(_previous: Result, form: FormData): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const t = await getT();
   const host = text(form, 'host');
   const port = whole(text(form, 'port'), 1, 65535);
@@ -302,6 +344,7 @@ export async function saveMailSettings(_previous: Result, form: FormData): Promi
     return { error: t('Enter the password too when you change the server or the username.') };
   }
   await saveMail({ host, port, user, from }, password);
+  await record('settings.changed', { user: admin, target: host });
   refresh();
   return { ok: t('Saved. Send a test email to make sure it works.') };
 }
@@ -319,8 +362,9 @@ export async function sendTestMail(_previous: Result): Promise<Result> {
 }
 
 export async function removeMailSettings(_previous: Result): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   await removeMail();
+  await record('settings.changed', { user: admin });
   refresh();
   return {};
 }

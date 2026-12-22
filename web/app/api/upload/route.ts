@@ -1,4 +1,5 @@
 import { isSafePath, rightsFor } from '@/lib/access';
+import { record } from '@/lib/activity';
 import { isMissing } from '@/lib/files';
 import { PART_SIZE } from '@/lib/links';
 import { notFound } from '@/lib/serve';
@@ -59,9 +60,12 @@ export const PUT = (request: Request) => withUpload(request, async (user, id, va
   return Response.json({});
 });
 
-export const PATCH = (request: Request) => withUpload(request, async (user, id) => (
-  Response.json({ path: await finish(user.id, id) })
-));
+export const PATCH = (request: Request) => withUpload(request, async (user, id) => {
+  const { bucket } = placeOf(user.id, id);
+  const path = await finish(user.id, id);
+  await record('file.uploaded', { user, target: `${bucket}/${path}` });
+  return Response.json({ path });
+});
 
 export const DELETE = (request: Request) => withUpload(request, async (user, id) => {
   await cancel(user.id, id);

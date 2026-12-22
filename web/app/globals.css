@@ -746,6 +746,31 @@ progress {
   accent-color: var(--accent);
 }
 
+/* Activity log */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.filters .field {
+  flex: 0 1 220px;
+}
+
+.activity td {
+  overflow-wrap: anywhere;
+}
+
+.activity .nowrap {
+  white-space: nowrap;
+}
+
+.activity .bad {
+  color: var(--danger);
+}
+
 /* Dialogs */
 
 dialog {
