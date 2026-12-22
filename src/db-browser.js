@@ -87,6 +87,27 @@ i18n.add({
   'Ez a tábla már nem létezik. Frissítsd a táblák listáját.': 'This table no longer exists. Refresh the list of tables.',
   'Ilyen nevű tábla már van.': 'A table with this name already exists.',
   'A táblát most más használja. Próbáld újra kicsit később.': 'Something else is using the table right now. Try again a little later.',
+  'Összekötés másik táblával': 'Link to another table',
+  'Összekötés': 'Link',
+  'Kapcsolatok más táblákkal': 'Links to other tables',
+  'Mire mutasson?': 'What should it point to?',
+  'Melyik oszlop mutasson rá?': 'Which column should point to it?',
+  'Az új oszlop neve': 'Name of the new column',
+  'Új oszlop létrehozása': 'Create a new column',
+  'Mi legyen, ha a másik sort törlik?': 'What should happen when the other row is deleted?',
+  'Ne lehessen törölni, amíg ide mutat valami': 'It cannot be deleted while something here points to it',
+  'Itt az oszlop legyen üres': 'The column here becomes empty',
+  'Itt is törlődjenek a rá mutató sorok': 'The rows here that point to it are deleted too',
+  'törléskor kiürül': 'emptied on deletion',
+  'törléskor ez a sor is törlődik': 'this row is deleted too',
+  'amíg rá mutat, nem törölhető': 'cannot be deleted while linked',
+  'Kapcsolat törlése': 'Remove link',
+  'Biztosan törlöd ezt a kapcsolatot? Az adatok megmaradnak.': 'Remove this link? The data stays.',
+  'Nincs olyan tábla, amihez kötni lehetne. A másik táblának elsődleges kulcs kell, például automatikus sorszám.': 'There is no table to link to. The other table needs a primary key, such as an automatic number.',
+  'A két oszlop típusa nem egyezik, ezért nem köthetők össze.': 'The two columns have different types, so they cannot be linked.',
+  'A másik tábla oszlopában ismétlődhetnek értékek, ezért nem lehet hozzá kötni.': 'The column of the other table can hold repeated values, so nothing can be linked to it.',
+  'A másik tábla közben megváltozott. Próbáld újra.': 'The other table has changed in the meantime. Try again.',
+  'Végleges törlés': 'Delete permanently',
   'Hibás az SQL írásmódja.\n{detail}': 'The SQL is not written correctly.\n{detail}',
   'Nincs ilyen tábla.\n{detail}': 'There is no such table.\n{detail}',
   'Nincs ilyen oszlop.\n{detail}': 'There is no such column.\n{detail}',
@@ -141,6 +162,9 @@ const dbBrowser = (() => {
     dropTable: byId('db-drop-table'),
     create: byId('db-create'),
     createSidebar: byId('pg-create-table'),
+    sidebarTitle: byId('pg-tables-title'),
+    addLink: byId('db-add-link'),
+    links: byId('db-links'),
   };
 
   let connected = false;
@@ -149,6 +173,10 @@ const dbBrowser = (() => {
   let tables = [];
   let page = null;
   let columns = [];
+  let links = [];
+  // The list of databases comes first, and a database opens from there.
+  let listing = true;
+  let database = null;
   let sort = null;
   let offset = 0;
   let run = 0;
@@ -229,33 +257,43 @@ const dbBrowser = (() => {
   // Header and views
 
   function renderChrome() {
-    const title = node('h2', '', current ? displayName(current) : t('Adatbázis'));
-    title.title = title.textContent;
-    if (current) {
-      const back = node('button', '', t('Adatbázis'));
+    const inside = connected && !listing;
+    const parts = [node('h2', '', t(inside ? 'Adatbázisok' : 'Adatbázis'))];
+    if (inside) parts.push(node('h2', '', database?.name || t('Táblák')));
+    if (inside && current) parts.push(node('h2', '', displayName(current)));
+    const actions = [() => showDatabases(), () => open(null)];
+    ui.breadcrumb.replaceChildren(...parts.flatMap((title, index) => {
+      if (index === parts.length - 1) {
+        title.title = title.textContent;
+        return [title];
+      }
+      const back = node('button', '', title.textContent);
       back.type = 'button';
-      back.title = t('Összes tábla');
-      back.addEventListener('click', () => open(null));
-      ui.breadcrumb.replaceChildren(back, createIcon('chevron'), title);
-    } else {
-      ui.breadcrumb.replaceChildren(title);
-    }
+      back.title = t(index ? 'Összes tábla' : 'Összes adatbázis');
+      back.addEventListener('click', actions[index]);
+      return [back, createIcon('chevron')];
+    }));
+    ui.sidebarTitle.textContent = database && !database.main ? `${t('Táblák')} · ${database.name}` : t('Táblák');
+    ui.sidebarTitle.title = ui.sidebarTitle.textContent;
 
     const isSql = view === 'sql';
-    ui.views.classList.toggle('hidden', !connected);
+    const isConnect = view === 'connect';
+    ui.views.classList.toggle('hidden', !inside);
+    databases.show({ list: connected && listing, connect: inside && isConnect });
     ui.viewButtons.forEach((item) => {
       item.setAttribute('aria-pressed', String(item.dataset.dbView === view));
-      item.classList.toggle('hidden', item.dataset.dbView === 'structure' && !current);
+      item.classList.toggle('hidden', (item.dataset.dbView === 'structure' && !current)
+        || (item.dataset.dbView === 'connect' && (Boolean(current) || !database?.managed)));
     });
     i18n.setText(ui.viewButtons[0], current ? 'Adatok' : 'Táblák');
 
-    ui.create.classList.toggle('hidden', !connected || Boolean(current) || isSql);
+    ui.create.classList.toggle('hidden', !inside || Boolean(current) || isSql || isConnect);
     ui.createSidebar.disabled = !connected;
     ui.empty.classList.toggle('hidden', connected);
-    ui.overview.classList.toggle('hidden', !connected || Boolean(current) || isSql);
-    ui.data.classList.toggle('hidden', !connected || !current || view !== 'data');
-    ui.structure.classList.toggle('hidden', !connected || !current || view !== 'structure');
-    ui.sql.classList.toggle('hidden', !connected || !isSql);
+    ui.overview.classList.toggle('hidden', !inside || Boolean(current) || isSql || isConnect);
+    ui.data.classList.toggle('hidden', !inside || !current || view !== 'data');
+    ui.structure.classList.toggle('hidden', !inside || !current || view !== 'structure');
+    ui.sql.classList.toggle('hidden', !inside || !isSql);
   }
 
   async function setView(next) {
@@ -280,7 +318,43 @@ const dbBrowser = (() => {
     sqlHighlight.update();
   }
 
+  async function showDatabases() {
+    listing = true;
+    current = null;
+    view = 'data';
+    selectTable(null);
+    showError();
+    renderChrome();
+    await reload();
+  }
+
+  async function openDatabase(item, nextView = 'data') {
+    const result = await window.api.databases.open({ name: item.name });
+    if (!result.ok) {
+      showError(result.message);
+      return;
+    }
+    run += 1;
+    database = item;
+    listing = false;
+    current = null;
+    view = nextView;
+    tables = [];
+    ui.overview.replaceChildren();
+    showError();
+    clearPgResults();
+    await refreshTables();
+  }
+
+  /** The databases were read again: what is shown about the open one should be fresh too. */
+  function databasesRead(items) {
+    const found = items.find((item) => item.name === database?.name) || items.find((item) => item.main) || null;
+    database = found;
+    renderChrome();
+  }
+
   async function open(table) {
+    listing = false;
     const changed = !current || !table || fullName(current) !== fullName(table);
     current = table;
     if (changed) {
@@ -315,15 +389,31 @@ const dbBrowser = (() => {
   }
 
   async function reload() {
-    if (!connected || view === 'sql') return;
+    if (!connected) return;
+    if (listing) {
+      await load(databases.read(), (result) => databasesRead(result.databases));
+      return;
+    }
+    if (view === 'sql') return;
+    if (view === 'connect') {
+      await load(databases.read(), (result) => {
+        databasesRead(result.databases);
+        databases.renderConnect(database);
+      });
+      return;
+    }
     if (!current) {
       await load(api.overview(), (result) => {
         tables = result.tables;
         renderOverview();
       });
     } else if (view === 'structure') {
-      await load(api.readColumns({ table: current }), (result) => {
+      const table = current;
+      const request = Promise.all([api.readColumns({ table }), api.readLinks({ table })])
+        .then(([shape, linked]) => (shape.ok ? { ...linked, columns: shape.columns } : shape));
+      await load(request, (result) => {
         columns = result.columns;
+        links = result.links;
         renderStructure();
       });
     } else {
@@ -454,6 +544,7 @@ const dbBrowser = (() => {
 
   function renderStructure() {
     const table = current;
+    renderLinks();
     ui.columns.replaceChildren(...columns.map((column) => {
       const tr = node('tr');
       const name = node('td');
@@ -498,6 +589,44 @@ const dbBrowser = (() => {
       defaultCell.title = column.default || '';
       tr.append(name, type, node('td', '', t(column.required ? 'Igen' : 'Nem')), defaultCell, actions);
       return tr;
+    }));
+  }
+
+  const ON_DELETE_LABELS = {
+    a: 'amíg rá mutat, nem törölhető',
+    r: 'amíg rá mutat, nem törölhető',
+    n: 'törléskor kiürül',
+    d: 'törléskor kiürül',
+    c: 'törléskor ez a sor is törlődik',
+  };
+
+  function renderLinks() {
+    ui.links.classList.toggle('hidden', !links.length);
+    ui.links.replaceChildren(...links.map((link) => {
+      const from = { schema: link.fromSchema, name: link.fromTable };
+      const to = { schema: link.toSchema, name: link.toTable };
+      const side = (table, names) => {
+        const element = node('button', 'db-link-side', `${displayName(table)}.${names.join(', ')}`);
+        element.type = 'button';
+        element.disabled = fullName(table) === fullName(current);
+        element.addEventListener('click', () => open(table));
+        return element;
+      };
+      const li = node('li');
+      li.append(
+        side(from, link.fromColumns),
+        createIcon('chevron'),
+        side(to, link.toColumns),
+        node('small', '', t(ON_DELETE_LABELS[link.onDelete])),
+        button('Kapcsolat törlése', 'trash', 'danger', async () => {
+          const summary = `${displayName(from)}.${link.fromColumns.join(', ')} → ${displayName(to)}.${link.toColumns.join(', ')}`;
+          if (!(await askDelete('Biztosan törlöd ezt a kapcsolatot? Az adatok megmaradnak.', summary))) return;
+          const result = await api.removeLink({ table: from, name: link.name });
+          if (result.ok) await reload();
+          else showError(result.message);
+        }),
+      );
+      return li;
     }));
   }
 
@@ -549,6 +678,73 @@ const dbBrowser = (() => {
   const dropForm = setupForm('db-drop-dialog');
   const tableForm = setupForm('db-table-dialog');
   const rowForm = setupForm('db-row-dialog');
+  const linkForm = setupForm('db-link-dialog');
+  databases.setup({ setupForm, askTyped, openDatabase, showDatabases, reload, button, showError });
+
+  async function openLinkForm() {
+    const table = current;
+    const result = await api.linkTargets();
+    if (!result.ok) {
+      showError(result.message);
+      return;
+    }
+    if (table !== current) return;
+    const { targets } = result;
+    if (!targets.length) {
+      showError('Nincs olyan tábla, amihez kötni lehetne. A másik táblának elsődleges kulcs kell, például automatikus sorszám.');
+      return;
+    }
+    const target = byId('db-link-target');
+    const column = byId('db-link-column');
+    const name = byId('db-link-name');
+    const nameField = byId('db-link-name-field');
+    target.replaceChildren(...targets.map((item, index) => new Option(`${displayName(item)}.${item.column}`, index)));
+    // Linking to another table is the usual case, so that is offered first.
+    target.value = Math.max(0, targets.findIndex((item) => fullName(item) !== fullName(table)));
+
+    const update = () => {
+      const chosen = targets[target.value];
+      // Only columns of the same type can be linked without surprises.
+      const fitting = columns.filter((item) => item.type === chosen.type && !item.primaryKey && !item.readonly);
+      column.replaceChildren(
+        new Option(t('Új oszlop létrehozása'), ''),
+        ...fitting.map((item) => new Option(item.name, item.name)),
+      );
+      name.value = `${chosen.name}_${chosen.column}`.slice(0, 63);
+      nameField.classList.remove('hidden');
+    };
+    update();
+    target.onchange = update;
+    column.onchange = () => nameField.classList.toggle('hidden', Boolean(column.value));
+    byId('db-link-delete').value = 'restrict';
+    linkForm.open({
+      submit: () => {
+        const { schema, name: targetName, column: targetColumn } = targets[target.value];
+        if (!column.value && !name.value.trim()) return { ok: false, message: 'A név nem lehet üres.' };
+        return api.addLink({
+          table,
+          column: column.value,
+          newColumn: column.value ? null : name.value,
+          target: { schema, name: targetName, column: targetColumn },
+          onDelete: byId('db-link-delete').value,
+        });
+      },
+      done: reload,
+    });
+  }
+
+  // For what cannot be undone, the name has to be typed.
+  function askTyped({ title, text, name, wrong, submit, done }) {
+    const input = byId('db-drop-input');
+    input.value = '';
+    i18n.setText(byId('db-drop-title'), title);
+    i18n.setText(byId('db-drop-text'), text, { name });
+    dropForm.open({
+      submit: async () => (input.value.trim() === name.trim() ? submit() : { ok: false, message: wrong }),
+      done,
+    });
+    input.focus();
+  }
 
   function askName({ title, value, submit, done }) {
     const input = byId('db-name-input');
@@ -577,23 +773,17 @@ const dbBrowser = (() => {
 
   function dropCurrent() {
     const table = current;
-    const input = byId('db-drop-input');
-    input.value = '';
-    i18n.setText(
-      byId('db-drop-text'),
-      'A tábla minden sorával együtt törlődik, és nem állítható vissza. A törléshez írd be a tábla nevét: {name}',
-      { name: table.name },
-    );
-    dropForm.open({
-      submit: async () => (input.value.trim() === table.name.trim()
-        ? api.dropTable({ table })
-        : { ok: false, message: 'A beírt név nem egyezik a tábla nevével.' }),
+    askTyped({
+      title: 'Tábla végleges törlése',
+      text: 'A tábla minden sorával együtt törlődik, és nem állítható vissza. A törléshez írd be a tábla nevét: {name}',
+      name: table.name,
+      wrong: 'A beírt név nem egyezik a tábla nevével.',
+      submit: () => api.dropTable({ table }),
       done: async () => {
         current = null;
         await refreshTables();
       },
     });
-    input.focus();
   }
 
   // A new table and a new column use the same column rows.
@@ -860,10 +1050,14 @@ const dbBrowser = (() => {
       tables = [];
       page = null;
       columns = [];
+      links = [];
       view = 'data';
+      listing = true;
+      database = null;
+      databases.clear();
       ui.overview.replaceChildren();
       showError();
-      for (const form of [nameForm, dropForm, tableForm, rowForm]) form.dialog.close();
+      for (const form of [nameForm, dropForm, tableForm, rowForm, linkForm]) form.dialog.close();
     }
     renderChrome();
   }
@@ -897,6 +1091,7 @@ const dbBrowser = (() => {
     reload();
   });
   ui.addColumn.addEventListener('click', () => openTableForm('column'));
+  ui.addLink.addEventListener('click', () => openLinkForm());
   ui.renameTable.addEventListener('click', () => renameCurrent());
   ui.dropTable.addEventListener('click', () => dropCurrent());
   ui.create.addEventListener('click', () => openTableForm('table'));
@@ -910,6 +1105,8 @@ const dbBrowser = (() => {
   window.addEventListener('languagechange-app', () => {
     renderChrome();
     if (!connected) return;
+    databases.render();
+    if (view === 'connect') databases.renderConnect(database);
     if (!current) renderOverview();
     else if (view === 'structure') renderStructure();
     else if (page) renderData();

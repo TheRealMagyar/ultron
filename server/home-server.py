@@ -8,7 +8,7 @@
   sudo home-server passwords   logins of Portainer, MinIO and PostgreSQL
   sudo home-server admin-key   registration key for the first admin of the website
   sudo home-server torrent     install the torrent client (reserves 15 GB)
-  sudo home-server domain --web ADDRESS [--app ADDRESS]
+  sudo home-server domain --web ADDRESS [--app ADDRESS] [--databases DOMAIN]
                                reach the server on your own domain through Cloudflare
   sudo home-server uninstall   stop everything, the files and the database are kept
 
@@ -539,7 +539,8 @@ def admin_key(_args):
 def domain(args):
     need_install()
     app = ["--app", args.app] if args.app else []
-    interactive_component(DOMAIN_SCRIPT, "install", "--web", args.web, *app)
+    databases = ["--databases", args.databases] if args.databases else []
+    interactive_component(DOMAIN_SCRIPT, "install", "--web", args.web, *app, *databases)
 
 
 def torrent(_args):
@@ -582,6 +583,8 @@ def main():
                                              help="do not install the torrent client")
     commands.choices["domain"].add_argument("--web", required=True, help="address of the website")
     commands.choices["domain"].add_argument("--app", help="address of the desktop app")
+    commands.choices["domain"].add_argument(
+        "--databases", metavar="DOMAIN", help="domain whose free names can be given to databases")
     # The old Hungarian command names keep working.
     arguments = [ALIASES.get(name, name) for name in sys.argv[1:2]] + sys.argv[2:]
     args = parser.parse_args(arguments)

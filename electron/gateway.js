@@ -22,6 +22,9 @@ const REPLY_ERRORS = {
   unknown: 'A szerveren futó szolgáltatás ezt még nem ismeri, frissíteni kell.',
   code: 'A belépéshez add meg a hitelesítő alkalmazás kódját is.',
   'code-wrong': 'Ez a kód nem jó, vagy már felhasználtad. Várd meg a következőt, és nézd meg, hogy a telefonod és a szerver órája pontos-e.',
+  'address-invalid': 'Ez a cím nem jó. Csak kisbetű, szám és kötőjel lehet benne.',
+  'address-taken': 'Ezt a címet már más használja.',
+  'address-no-domain': 'A szerveren még nincs bekapcsolva, hogy az adatbázisok saját címet kapjanak.',
   'code-expired': 'Lejárt a beállítás. Kezdd elölről.',
   'code-on': 'A kétlépcsős belépés már be van kapcsolva. Kapcsolódj újra.',
 };

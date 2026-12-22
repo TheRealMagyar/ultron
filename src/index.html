@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="torrents.css" />
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="db-browser.css" />
+    <link rel="stylesheet" href="databases.css" />
     <link rel="stylesheet" href="player.css" />
     <link rel="stylesheet" href="ask.css" />
     <link rel="stylesheet" href="two-factor.css" />
@@ -62,7 +63,7 @@
 
         <section id="postgres-sidebar" class="list-panel hidden">
           <div class="panel-head">
-            <h2>Táblák</h2>
+            <h2 id="pg-tables-title">Táblák</h2>
             <button type="button" id="pg-refresh-tables" class="btn icon-only" data-icon="refresh" title="Táblák frissítése" aria-label="Táblák frissítése" disabled></button>
             <button type="button" id="pg-create-table" class="btn icon-only" data-icon="plus" title="Új tábla" aria-label="Új tábla" disabled></button>
           </div>
@@ -217,7 +218,9 @@
                 <button type="button" data-db-view="data">Táblák</button>
                 <button type="button" data-db-view="structure">Szerkezet</button>
                 <button type="button" data-db-view="sql">Lekérdezés</button>
+                <button type="button" data-db-view="connect">Csatlakozás</button>
               </div>
+              <button type="button" id="databases-create" class="btn primary" data-icon="plus"><span>Új adatbázis</span></button>
               <button type="button" id="db-create" class="btn primary" data-icon="plus"><span>Új tábla</span></button>
             </div>
           </div>
@@ -225,6 +228,9 @@
           <div id="db-error" class="error hidden" role="alert"></div>
           <p id="db-empty" class="empty-state">Nincs kapcsolat az adatbázissal.</p>
           <button type="button" class="btn primary connect-cta" data-connect="postgres">Kapcsolódás beállítása</button>
+
+          <div id="databases-list" class="db-overview hidden"></div>
+          <div id="databases-connect" class="databases-connect hidden"></div>
 
           <div id="db-overview" class="db-overview hidden"></div>
 
@@ -253,6 +259,7 @@
               <button type="button" id="db-rename-table" class="btn"><span>Tábla átnevezése</span></button>
               <button type="button" id="db-drop-table" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
               <span class="spacer"></span>
+              <button type="button" id="db-add-link" class="btn" data-icon="link"><span>Összekötés másik táblával</span></button>
               <button type="button" id="db-add-column" class="btn primary" data-icon="plus"><span>Új oszlop</span></button>
             </div>
             <div class="db-structure-wrap card">
@@ -269,6 +276,7 @@
                 <tbody id="db-columns"></tbody>
               </table>
             </div>
+            <ul id="db-links" class="db-links card hidden" aria-label="Kapcsolatok más táblákkal"></ul>
           </div>
 
           <div id="db-sql" class="db-pane hidden">
@@ -1081,6 +1089,76 @@
       </form>
     </dialog>
 
+    <dialog id="db-link-dialog" class="dialog" aria-labelledby="db-link-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="db-link-title">Összekötés másik táblával</h2>
+        <div class="databases-form">
+          <div>
+            <label for="db-link-target">Mire mutasson?</label>
+            <select id="db-link-target"></select>
+          </div>
+          <div>
+            <label for="db-link-column">Melyik oszlop mutasson rá?</label>
+            <select id="db-link-column"></select>
+          </div>
+          <div id="db-link-name-field">
+            <label for="db-link-name">Az új oszlop neve</label>
+            <input id="db-link-name" type="text" maxlength="63" spellcheck="false" />
+          </div>
+          <div>
+            <label for="db-link-delete">Mi legyen, ha a másik sort törlik?</label>
+            <select id="db-link-delete">
+              <option value="restrict">Ne lehessen törölni, amíg ide mutat valami</option>
+              <option value="empty">Itt az oszlop legyen üres</option>
+              <option value="cascade">Itt is törlődjenek a rá mutató sorok</option>
+            </select>
+          </div>
+        </div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" class="btn primary">Összekötés</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="databases-dialog" class="dialog" aria-labelledby="databases-title">
+      <form autocomplete="off" novalidate>
+        <h2 id="databases-title">Új adatbázis</h2>
+        <div class="databases-form">
+          <div data-field="name">
+            <label for="databases-name">Az adatbázis neve</label>
+            <input id="databases-name" type="text" maxlength="63" spellcheck="false" placeholder="webshop" />
+          </div>
+          <div data-field="user">
+            <label for="databases-user">Felhasználó</label>
+            <input id="databases-user" type="text" maxlength="63" spellcheck="false" />
+          </div>
+          <div data-field="password">
+            <label for="databases-password">Jelszó</label>
+            <div class="databases-with-button">
+              <input id="databases-password" type="text" maxlength="200" spellcheck="false" />
+              <button type="button" id="databases-generate" class="btn icon-only" data-icon="refresh" title="Új véletlen jelszó" aria-label="Új véletlen jelszó"></button>
+            </div>
+            <p class="hint">Másold ki, mert később nem nézhető meg, csak újat lehet beállítani.</p>
+          </div>
+          <div data-field="address">
+            <label for="databases-address">Cím az interneten (nem kötelező)</label>
+            <div class="databases-address">
+              <input id="databases-address" type="text" maxlength="63" spellcheck="false" placeholder="database" />
+              <span id="databases-domain"></span>
+            </div>
+            <p id="databases-address-hint" class="hint"></p>
+          </div>
+        </div>
+        <p class="error hidden" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn dialog-cancel">Mégse</button>
+          <button type="submit" id="databases-submit" class="btn primary">Létrehozás</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="db-row-dialog" class="dialog" aria-labelledby="db-row-title">
       <form autocomplete="off" novalidate>
         <h2 id="db-row-title">Új sor</h2>
@@ -1108,13 +1186,13 @@
 
     <dialog id="db-drop-dialog" class="dialog" aria-labelledby="db-drop-title">
       <form autocomplete="off" novalidate>
-        <h2 id="db-drop-title">Tábla végleges törlése</h2>
+        <h2 id="db-drop-title"></h2>
         <label id="db-drop-text" for="db-drop-input"></label>
         <input id="db-drop-input" type="text" spellcheck="false" />
         <p class="error hidden" role="alert"></p>
         <div class="dialog-actions">
           <button type="button" class="btn dialog-cancel">Mégse</button>
-          <button type="submit" class="btn danger" data-icon="trash"><span>Tábla törlése</span></button>
+          <button type="submit" class="btn danger" data-icon="trash"><span>Végleges törlés</span></button>
         </div>
       </form>
     </dialog>
@@ -1200,6 +1278,7 @@
     <script src="torrents.js"></script>
     <script src="projects.js"></script>
     <script src="converter.js"></script>
+    <script src="databases.js"></script>
     <script src="db-browser.js"></script>
     <script src="ask.js"></script>
     <script src="two-factor.js"></script>

@@ -8,6 +8,7 @@
 - **Read-only AI.** The AI uses its own database user, which the database allows only to read.
 - **Separated projects.** Each Node.js project runs as its own user in a container that cannot reach the home network.
 - **Activity log.** The website logs sign-ins, wrong passwords, file use and admin changes with the IP address. Only admins see it, and entries are deleted after 90 days. Passwords, codes and link tokens are never logged. Backups of the database can hold older entries.
+- **Databases on the internet only if you ask for it.** A database gets an address only when you give it one in the app. The address lets in one user to one database; the main user of PostgreSQL is refused there. Whoever knows the address can try passwords, so keep the long generated one. Cloudflare decrypts this traffic, unlike the traffic of the app.
 - **Invited users only.** Registering on the website needs an invite. A user sees only what was shared with them.
 
 ## Open ports

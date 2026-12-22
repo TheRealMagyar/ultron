@@ -61,6 +61,22 @@ MAX_SESSIONS = 50
 FREE_ATTEMPTS = 5
 MAX_LOCK_SECONDS = 3600
 
+# Databases with an own address: only the tunnel on this machine connects here.
+DATABASES_FILE = "databases.json"
+DATABASES_PORT = 8445
+TUNNEL_CONFIG = Path("/srv/home-server-domain/config.json")
+WEBSOCKET_ID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+MAX_FRAME = 64 * 1024 * 1024
+MAX_STARTUP = 10000
+MAX_REPLY = 64 * 1024
+LOGIN_SECONDS = 20
+MAX_LOGINS = 32
+# Cloudflare closes a connection that is silent for 100 seconds.
+PING_SECONDS = 30
+# Request codes of the PostgreSQL protocol.
+CANCEL_REQUEST = 80877102
+ENCRYPTION_REQUESTS = (80877103, 80877104)
+
 SYS = Path("/sys")
 PROC = Path("/proc")
 DATA_PATH = "/"
@@ -333,6 +349,323 @@ class TwoFactor:
         return {"ok": True}
 
 
+# --- Databases on their own address ---------------------------------------------
+
+
+class Refused(Exception):
+    """The reason is sent to the client as a PostgreSQL error."""
+
+
+class Addresses:
+    """Which address leads to which database, and with which user."""
+
+    def __init__(self, directory):
+        self.path = directory / DATABASES_FILE
+        self.items = json.loads(self.path.read_text()) if self.path.exists() else {}
+
+    def save(self):
+        write_private(self.path, json.dumps(self.items, indent=2))
+
+    @staticmethod
+    def domain():
+        """The domain whose free names lead here, and the names that something else already uses."""
+        try:
+            rules = json.loads(TUNNEL_CONFIG.read_text())["ingress"]
+        except (OSError, ValueError, KeyError):
+            return None, []
+        names = [rule["hostname"] for rule in rules if "hostname" in rule]
+        wildcard = next((rule["hostname"][2:] for rule in rules
+                         if rule.get("hostname", "").startswith("*.")
+                         and rule["service"].endswith(f":{DATABASES_PORT}")), None)
+        return wildcard, [name for name in names if not name.startswith("*.")]
+
+    def list(self):
+        domain, taken = self.domain()
+        return {"ok": True, "domain": domain, "taken": taken,
+                "addresses": [{"address": name, **item} for name, item in self.items.items()]}
+
+    def set(self, address, database, user):
+        """One address for each database. Without an address, the database can no longer be reached."""
+        domain, taken = self.domain()
+        if not all(isinstance(value, str) and value for value in (database, user)):
+            return {"ok": False, "error": "address-invalid"}
+        if address:
+            if not domain:
+                return {"ok": False, "error": "address-no-domain"}
+            label = address.removesuffix(f".{domain}") if isinstance(address, str) else ""
+            if label == address or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label):
+                return {"ok": False, "error": "address-invalid"}
+            if address in taken or self.items.get(address, {}).get("database", database) != database:
+                return {"ok": False, "error": "address-taken"}
+        items = {name: item for name, item in self.items.items() if item["database"] != database}
+        if address:
+            items[address] = {"database": database, "user": user}
+        self.items = items
+        self.save()
+        return {"ok": True}
+
+
+class WebSocket:
+    """The server side of a WebSocket (RFC 6455) that carries plain bytes."""
+
+    def __init__(self, reader, writer):
+        self.reader = reader
+        self.writer = writer
+
+    @staticmethod
+    async def accept(reader, writer, known):
+        """The address that the client asked for, or None if there is nothing to talk about."""
+        head = (await reader.readuntil(b"\r\n\r\n")).decode("latin-1").split("\r\n")
+        headers = {name.strip().lower(): value.strip()
+                   for name, _, value in (line.partition(":") for line in head[1:])}
+        address = headers.get("host", "").split(":")[0].lower()
+        key = headers.get("sec-websocket-key")
+        if address not in known or not key or headers.get("upgrade", "").lower() != "websocket":
+            writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            return None
+        accepted = base64.b64encode(hashlib.sha1((key + WEBSOCKET_ID).encode()).digest()).decode()
+        writer.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                      f"Sec-WebSocket-Accept: {accepted}\r\n\r\n").encode())
+        await writer.drain()
+        return address
+
+    async def frames(self):
+        """The received data. Large frames come in parts, so that they do not fill the memory."""
+        while True:
+            first, second = await self.reader.readexactly(2)
+            size = second & 0x7F
+            if size == 126:
+                size = int.from_bytes(await self.reader.readexactly(2), "big")
+            elif size == 127:
+                size = int.from_bytes(await self.reader.readexactly(8), "big")
+            if not second & 0x80 or size > MAX_FRAME:
+                raise ValueError("frame")
+            mask = await self.reader.readexactly(4)
+            kind = first & 0x0F
+            if kind >= 8:
+                if size > 125:
+                    raise ValueError("frame")
+                data = unmask(await self.reader.readexactly(size), mask)
+                if kind == 8:
+                    return
+                if kind == 9:
+                    self.send(data, 10)
+                continue
+            while size:
+                part = await self.reader.readexactly(min(size, CHUNK))
+                size -= len(part)
+                yield unmask(part, mask)
+
+    def send(self, data, kind=2):
+        size = len(data)
+        if size < 126:
+            head = bytes((0x80 | kind, size))
+        elif size < 65536:
+            head = bytes((0x80 | kind, 126)) + size.to_bytes(2, "big")
+        else:
+            head = bytes((0x80 | kind, 127)) + size.to_bytes(8, "big")
+        self.writer.write(head + data)
+
+    async def write(self, data):
+        self.send(data)
+        await self.writer.drain()
+
+
+def unmask(data, mask):
+    # Whole numbers are much faster here than a loop over the bytes. CHUNK is a multiple of four.
+    key = (mask * (len(data) // 4 + 1))[:len(data)]
+    return (int.from_bytes(data, "big") ^ int.from_bytes(key, "big")).to_bytes(len(data), "big")
+
+
+class Incoming:
+    """Reads an exact number of bytes from the received parts."""
+
+    def __init__(self, parts):
+        self.parts = parts
+        self.rest = b""
+
+    async def exactly(self, size):
+        while len(self.rest) < size:
+            try:
+                self.rest += await anext(self.parts)
+            except StopAsyncIteration:
+                raise EOFError from None
+        data, self.rest = self.rest[:size], self.rest[size:]
+        return data
+
+
+async def read_startup(incoming, websocket):
+    """The first message of a PostgreSQL client, and the parameters in it (None for a cancel request)."""
+    for _ in range(3):
+        head = await incoming.exactly(8)
+        size, code = struct.unpack(">II", head)
+        if code in ENCRYPTION_REQUESTS and size == 8:
+            # The tunnel encrypts the connection.
+            await websocket.write(b"N")
+            continue
+        if code == CANCEL_REQUEST and size == 16:
+            return head + await incoming.exactly(8), None
+        if code >> 16 != 3 or not 8 < size <= MAX_STARTUP:
+            raise ValueError("startup")
+        body = await incoming.exactly(size - 8)
+        values = body.rstrip(b"\0").decode().split("\0")
+        return head + body, dict(zip(values[::2], values[1::2]))
+    raise ValueError("startup")
+
+
+def postgres_error(text):
+    fields = b"".join(kind + value.encode() + b"\0"
+                      for kind, value in ((b"S", "FATAL"), (b"V", "FATAL"), (b"C", "28000"), (b"M", text)))
+    return b"E" + struct.pack(">I", len(fields) + 5) + fields + b"\0"
+
+
+class DatabaseGate:
+    """Lets a client through to one database, with the one user of that database.
+
+    The user name and the database are checked here, so the main user of the server cannot be
+    tried from the internet. The password is checked by PostgreSQL.
+    """
+
+    def __init__(self, state, open_postgres, main_user):
+        self.addresses = Addresses(state)
+        self.open_postgres = open_postgres
+        self.main_user = main_user
+        self.connections = {}
+        self.logins = 0
+
+    def set(self, address, database, user):
+        if user == self.main_user:
+            return {"ok": False, "error": "address-invalid"}
+        reply = self.addresses.set(address, database, user)
+        if reply["ok"]:
+            for task, item in list(self.connections.items()):
+                if item["database"] == database:
+                    task.cancel()
+        return reply
+
+    async def handle(self, reader, writer):
+        task = asyncio.current_task()
+        service = None
+        waiting = False
+        try:
+            if self.logins >= MAX_LOGINS:
+                return
+            self.logins += 1
+            waiting = True
+            async with asyncio.timeout(LOGIN_SECONDS):
+                address = await WebSocket.accept(reader, writer, self.addresses.items)
+                if not address:
+                    return
+                # The address can be taken away while the client is signing in.
+                item = self.addresses.items[address]
+                self.connections[task] = item
+                websocket = WebSocket(reader, writer)
+                incoming = Incoming(websocket.frames())
+                try:
+                    service = await self.login(websocket, incoming, item)
+                except Refused as problem:
+                    await asyncio.sleep(1)
+                    print(f"Refused at {address}: {problem}", flush=True)
+                    await websocket.write(postgres_error(str(problem)))
+                    websocket.send(struct.pack(">H", 1000), 8)
+                    await writer.drain()
+                    return
+            self.logins -= 1
+            waiting = False
+            if service:
+                await self.exchange(websocket, incoming, *service)
+        except (OSError, ValueError, EOFError, asyncio.TimeoutError, asyncio.LimitOverrunError):
+            pass
+        finally:
+            self.logins -= waiting
+            self.connections.pop(task, None)
+            if service:
+                service[1].close()
+            writer.close()
+
+    async def login(self, websocket, incoming, item):
+        """Passes the messages one by one until PostgreSQL accepts the password."""
+        startup, parameters = await read_startup(incoming, websocket)
+        if parameters is not None and (
+                parameters.get("user") != item["user"] or "replication" in parameters
+                or parameters.get("database", parameters.get("user")) != item["database"]):
+            raise Refused("this address does not serve this user and database")
+        try:
+            service_reader, service_writer = await self.open_postgres()
+        except (OSError, asyncio.TimeoutError):
+            raise Refused("the database server is not running") from None
+        done = False
+        try:
+            service_writer.write(startup)
+            await service_writer.drain()
+            if parameters is None:
+                return None
+            asked = False
+            while True:
+                head = await service_reader.readexactly(5)
+                size = int.from_bytes(head[1:], "big") - 4
+                if not 0 <= size <= MAX_REPLY:
+                    raise ValueError("reply")
+                body = await service_reader.readexactly(size)
+                step = int.from_bytes(body[:4], "big") if head[:1] == b"R" else None
+                if step == 0 and not asked:
+                    raise Refused("the database server does not ask for a password")
+                if head[:1] == b"E":
+                    # Slows down guessing.
+                    await asyncio.sleep(1)
+                await websocket.write(head + body)
+                if head[:1] == b"E":
+                    return None
+                if step == 0:
+                    done = True
+                    return service_reader, service_writer
+                # 12 is the end of SCRAM, and nothing has to be answered to it.
+                if step is not None and step != 12:
+                    asked = True
+                    answer = await incoming.exactly(5)
+                    size = int.from_bytes(answer[1:], "big") - 4
+                    if answer[:1] != b"p" or not 0 <= size <= MAX_REPLY:
+                        raise ValueError("answer")
+                    service_writer.write(answer + await incoming.exactly(size))
+                    await service_writer.drain()
+        finally:
+            if not done:
+                service_writer.close()
+
+    @staticmethod
+    async def exchange(websocket, incoming, service_reader, service_writer):
+        async def receive():
+            service_writer.write(incoming.rest)
+            async for data in incoming.parts:
+                service_writer.write(data)
+                await service_writer.drain()
+
+        async def answer():
+            while data := await service_reader.read(CHUNK):
+                await websocket.write(data)
+            websocket.send(struct.pack(">H", 1000), 8)
+            await websocket.writer.drain()
+
+        async def ping():
+            while True:
+                await asyncio.sleep(PING_SECONDS)
+                websocket.send(b"", 9)
+
+        await first_of(receive(), answer(), ping())
+
+
+async def first_of(*works):
+    """Runs the works until one of them ends."""
+    tasks = [asyncio.create_task(work) for work in works]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 # --- The running service -------------------------------------------------------
 
 
@@ -346,6 +679,9 @@ class Gateway:
         self.connections = set()
         self.services = config["services"]
         self.waiting = 0
+        postgres = self.services.get("postgres", {})
+        self.databases = DatabaseGate(state, lambda: self.open_service("postgres"),
+                                      postgres.get("login", {}).get("user"))
         self.power = PowerMonitor()
         self.cpu = CpuMonitor()
 
@@ -436,6 +772,11 @@ class Gateway:
                 await send(writer, await self.info())
             elif name == "status":
                 await send(writer, self.status())
+            elif name == "database-addresses":
+                await send(writer, self.databases.addresses.list())
+            elif name == "database-address-set":
+                await send(writer, self.databases.set(
+                    request.get("address"), request.get("database"), request.get("user")))
             elif name == "torrent-file":
                 await self.keep(self.send_file(request.get("path"), request.get("offset", 0), writer))
             elif name in self.services:
@@ -489,16 +830,9 @@ class Gateway:
             await send(writer, {"ok": False, "error": "unavailable"})
             return
         await send(writer, {"ok": True})
-        tasks = [
-            asyncio.create_task(copy(reader, service_writer)),
-            asyncio.create_task(copy(service_reader, writer)),
-        ]
         try:
-            await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            await first_of(copy(reader, service_writer), copy(service_reader, writer))
         finally:
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
             service_writer.close()
 
 
@@ -538,10 +872,12 @@ async def serve(directory, state):
     server = await asyncio.start_server(
         gateway.handle, port=config["port"], ssl=context, limit=CHUNK, ssl_handshake_timeout=10
     )
+    databases = await asyncio.start_server(
+        gateway.databases.handle, "127.0.0.1", DATABASES_PORT, limit=CHUNK)
     print(f"The gateway is running on port {config['port']}.", flush=True)
     watcher = asyncio.create_task(watch(gateway.power, gateway.cpu))
     try:
-        async with server:
+        async with server, databases:
             await server.serve_forever()
     finally:
         watcher.cancel()

@@ -66,6 +66,16 @@ really asks for the code there:
 sudo home-server domain --web cloud.example.com --app app.example.com
 ```
 
+To give databases their own address too, add `--databases` with the domain:
+
+```bash
+sudo home-server domain --web cloud.example.com --app app.example.com --databases example.com
+```
+
+This creates a wildcard DNS record (`*.example.com`). Existing records keep working, and every other name of the domain
+leads to the gateway, which answers only at the addresses that were given to a database in the app. Name all the
+addresses again whenever you run the command, because it replaces the earlier list.
+
 In the app, enter that address and port 443. Afterwards, set the new https address on the settings page of the website,
 because invites, password links and public links use it.
 

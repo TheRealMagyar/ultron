@@ -3,7 +3,10 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 const DB_BROWSER_CALLS = [
   'overview', 'readPage', 'readColumns', 'readRow', 'insertRow', 'updateRow', 'deleteRow',
   'createTable', 'renameTable', 'dropTable', 'addColumn', 'renameColumn', 'dropColumn',
+  'readLinks', 'linkTargets', 'addLink', 'removeLink',
 ];
+
+const DATABASE_CALLS = ['list', 'open', 'create', 'setPassword', 'setAddress', 'remove', 'copy'];
 
 const PEOPLE_CALLS = [
   'overview', 'saveAddress', 'saveUser', 'setUserDisabled', 'deleteUser', 'endTwoFactor', 'resetLink', 'saveRank',
@@ -141,6 +144,9 @@ contextBridge.exposeInMainWorld('api', {
   ))),
   dbBrowser: Object.fromEntries(DB_BROWSER_CALLS.map((name) => (
     [name, (request) => ipcRenderer.invoke(`dbBrowser:${name}`, request)]
+  ))),
+  databases: Object.fromEntries(DATABASE_CALLS.map((name) => (
+    [name, (request) => ipcRenderer.invoke(`databases:${name}`, request)]
   ))),
   minio: {
     connect: (config) => ipcRenderer.invoke('minio:connect', config),

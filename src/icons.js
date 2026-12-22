@@ -5,6 +5,7 @@ const ICONS = {
   ask: '<path class="tone" d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path class="solid" d="M12 7.3c.4 2.4 1.3 3.3 3.7 3.7-2.4.4-3.3 1.3-3.7 3.7-.4-2.4-1.3-3.3-3.7-3.7 2.4-.4 3.3-1.3 3.7-3.7z"/>',
   convert: '<circle class="solid" cx="12" cy="12" r="2.6"/><path d="M4.2 10.5a8 8 0 0 1 13.9-3.8M19.8 13.5a8 8 0 0 1-13.9 3.8"/><path class="tone" d="M19.5 3.5v4.7h-4.7zM4.5 20.5v-4.7h4.7z"/>',
   settings: '<circle class="solid" cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="5.8" stroke-opacity=".6"/><circle cx="12" cy="12" r="9.5"/><circle class="solid" cx="17.8" cy="12" r="1.6"/><circle class="solid" cx="5.3" cy="5.3" r="1.9"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   upload: '<path class="tone" d="M12 2.5c3 2.2 4.3 5.3 4.3 8.5L15 16H9l-1.3-5c0-3.2 1.3-6.3 4.3-8.5z"/><circle class="solid" cx="12" cy="9.3" r="1.5"/><path d="M7.8 11.5 5 14.5V18l4-2M16.2 11.5l2.8 3V18l-4-2M12 18.5v3M9.8 18.5v1.5M14.2 18.5v1.5"/>',
   download: '<path d="M12 3v10.5M8 10l4 4 4-4"/><path class="tone" d="M4 16c1.5 3 4.5 4.8 8 4.8s6.5-1.8 8-4.8"/>',

@@ -21,7 +21,7 @@ address and the token that the installer prints, and invite others to the websit
 | | |
 | --- | --- |
 | **Files** | Upload, download and preview pictures, videos and whole folders, and play films in the app. |
-| **Database** | View and edit PostgreSQL tables, change their structure, run SQL queries. |
+| **Database** | Create PostgreSQL databases for your own applications, each with its own user and optional internet address. View, edit and link tables, run SQL queries. |
 | **Projects** | Run Node.js programs, such as Discord bots, separated from the rest of the server. |
 | **Torrents** | Download to the server and seed from it. |
 | **Converter** | Cut a video and turn it into a GIF, WebP or MP4, or convert pictures between formats. It runs on your own computer, on the website in the browser. |

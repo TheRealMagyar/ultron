@@ -23,9 +23,57 @@ const CERTIFICATE_ERRORS = new Set([
 ]);
 
 let pool = null;
+// The database that the database page shows, if it is not the one of the connection.
+let browsed = null;
 
 function getPool() {
   return pool;
+}
+
+/** The connection of the database page. Everything else in the app stays with the original database. */
+function getBrowserPool() {
+  return browsed || pool;
+}
+
+/**
+ * Switches the database page to another database of the server. With a role, everything made there belongs
+ * to that role, so the applications that sign in with it can use it.
+ */
+async function browse(database, role = null) {
+  if (!pool) throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  const main = pool;
+  let next = null;
+  if (database && database !== main.options.database) {
+    const { host, port, user, password, ssl } = main.options;
+    next = new Pool({
+      host,
+      port,
+      user,
+      password,
+      ssl,
+      database,
+      // In this setting a backslash protects the spaces.
+      options: role ? `-c role=${role.replace(/[\\\s]/g, '\\$&')}` : undefined,
+      connectionTimeoutMillis: TIMEOUT_MS,
+      // An idle connection would be in the way when the database is deleted or copied.
+      idleTimeoutMillis: 5000,
+      max: 3,
+    });
+    next.on('error', () => {});
+    try {
+      await next.query('SELECT 1');
+    } catch (error) {
+      await next.end().catch(() => {});
+      throw error;
+    }
+  }
+  if (pool !== main) {
+    await next?.end().catch(() => {});
+    throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  }
+  const previous = browsed;
+  browsed = next;
+  await previous?.end().catch(() => {});
 }
 
 // The accepted certificate is the only trusted one, and its fingerprint must match too.
@@ -166,9 +214,10 @@ async function connect(config, trusted = null) {
 
 async function disconnect() {
   if (!pool) return { ok: true, disconnected: false };
-  const current = pool;
+  const closing = [pool, browsed];
   pool = null;
-  await current.end();
+  browsed = null;
+  await Promise.all(closing.map((item) => item?.end()));
   return { ok: true, disconnected: true };
 }
 
@@ -205,7 +254,7 @@ async function query(sql, params = []) {
   }
 
   const started = Date.now();
-  const result = await pool.query(sql, params);
+  const result = await getBrowserPool().query(sql, params);
   return {
     ok: true,
     command: result.command,
@@ -224,7 +273,7 @@ async function listTables() {
     throw new Error('Nincs aktív adatbázis-kapcsolat.');
   }
 
-  const result = await pool.query(`
+  const result = await getBrowserPool().query(`
     SELECT table_schema, table_name
     FROM information_schema.tables
     WHERE table_type = 'BASE TABLE'
@@ -240,6 +289,8 @@ async function listTables() {
 
 module.exports = {
   getPool,
+  getBrowserPool,
+  browse,
   connect,
   disconnect,
   query,
