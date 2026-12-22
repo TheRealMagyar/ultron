@@ -1,8 +1,8 @@
-// Node.js projektek futtatója: a „projektek” konténerben fut, a Home Server alkalmazás vezérli.
+// Runs Node.js projects: it lives in the "projektek" container and the Home Server app controls it.
 //
-// Minden projekt külön felhasználóként fut, így nem látja a többi projekt fájljait és a titkot.
-// A projektek mappájába ezért ez a rendszergazdaként futó program sosem ír közvetlenül:
-// egy ott elhelyezett hivatkozás máshová vezethetne. Az átmásolást a projekt felhasználója végzi.
+// Each project runs as its own user, so it cannot see the files of the others or the secret.
+// This program runs as root and therefore never writes into a project folder directly:
+// a link placed there could lead somewhere else. The user of the project does the copying.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -11,8 +11,8 @@ const { spawn } = require('node:child_process');
 const { StringDecoder } = require('node:string_decoder');
 const { setTimeout: delay } = require('node:timers/promises');
 
-const DATA = process.env.PROJEKTEK_ADAT || '/data';
-const SECRET_FILE = process.env.PROJEKTEK_TITOK || '/run/titok';
+const DATA = process.env.PROJECTS_DATA || '/data';
+const SECRET_FILE = process.env.PROJECTS_SECRET || '/run/titok';
 const PORT = 8092;
 const PROJECTS = path.join(DATA, 'projektek');
 const STAGING = path.join(DATA, 'feltoltes');
@@ -27,12 +27,12 @@ const KEEP_FREE = 5 * 1024 * MB;
 const MAX_LINES = 1000;
 const MAX_LINE = 2000;
 const STOP_MS = 8000;
-// A konténer korlátja csak akkor él, ha a Pi kernelében be van kapcsolva, ezért itt is figyeljük.
+// The limit of the container works only if the kernel of the Pi has it enabled, so it is watched here too.
 const PROJECT_MEMORY = 1024 * MB;
-// A konténer 2 GB-os korlátja alatt marad, hogy a futtató előbb lépjen közbe.
+// Below the 2 GB limit of the container, so that the runner steps in first.
 const TOTAL_MEMORY = 1792 * MB;
 const MEMORY_CHECK_MS = 1000;
-// Gyors, ismétlődő leállásnál egyre ritkábban próbálkozik, végül feladja.
+// After quick repeated crashes it waits longer and longer, and finally gives up.
 const RETRY_SECONDS = [5, 10, 20, 40, 80, 160, 300, 300];
 const STABLE_MS = 60000;
 const ENTRIES = ['index', 'bot', 'main', 'app', 'server', 'src/index', 'src/bot', 'src/main']
@@ -48,7 +48,7 @@ class Refusal extends Error {
 
 const hash = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
-// --- Átmásolás a feltöltésből (a projekt felhasználójaként fut) ------------------
+// --- Copying from the upload (runs as the user of the project) -------------------
 
 function hashFile(file) {
   try {
@@ -65,8 +65,8 @@ function listFiles(root) {
     .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)));
 }
 
-// Amit a program a legutóbbi feltöltés óta megváltoztatott (például egy adatfájlt),
-// azt a frissítés nem írja felül és nem törli.
+// Files that the program changed since the last upload (a data file, for example)
+// are neither overwritten nor deleted by an update.
 function applyUpload(staging, folder) {
   const target = path.join(folder, 'app');
   const manifestPath = path.join(folder, 'feltoltve.json');
@@ -88,8 +88,8 @@ function applyUpload(staging, folder) {
     next[name] = wanted;
     if (current === wanted) continue;
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.copyFileSync(path.join(staging, name), `${file}.uj`);
-    fs.renameSync(`${file}.uj`, file);
+    fs.copyFileSync(path.join(staging, name), `${file}.new`);
+    fs.renameSync(`${file}.new`, file);
   }
   for (const [name, value] of Object.entries(old)) {
     const file = path.join(target, name);
@@ -99,17 +99,17 @@ function applyUpload(staging, folder) {
   process.stdout.write(JSON.stringify(kept));
 }
 
-if (process.argv[2] === 'atmasolas') {
+if (process.argv[2] === 'copy') {
   applyUpload(process.argv[3], process.argv[4]);
   process.exit(0);
 }
 
-// --- Állapot --------------------------------------------------------------------
+// --- State ----------------------------------------------------------------------
 
 function writeState() {
   const saved = Object.fromEntries([...projects].map(([id, project]) => [id, project.saved]));
-  fs.writeFileSync(`${STATE}.uj`, JSON.stringify({ nextUid, projects: saved }), { mode: 0o600 });
-  fs.renameSync(`${STATE}.uj`, STATE);
+  fs.writeFileSync(`${STATE}.new`, JSON.stringify({ nextUid, projects: saved }), { mode: 0o600 });
+  fs.renameSync(`${STATE}.new`, STATE);
 }
 
 const projects = new Map();
@@ -128,7 +128,7 @@ function environment(folder) {
   };
 }
 
-// --- Egy projekt ----------------------------------------------------------------
+// --- One project ----------------------------------------------------------------
 
 class Project {
   constructor(id, saved) {
@@ -155,7 +155,7 @@ class Project {
     const decoder = new StringDecoder('utf8');
     let rest = '';
     const write = (text) => {
-      // A színkódok a naplóban csak olvashatatlan jelek lennének.
+      // Color codes would only be unreadable characters in the log.
       const clean = text.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').replace(/\r$/, '');
       this.log(kind, clean.length > MAX_LINE ? `${clean.slice(0, MAX_LINE)}…` : clean);
     };
@@ -184,7 +184,7 @@ class Project {
     });
   }
 
-  // A megállított vagy kilépett program hátrahagyott folyamatait is leállítja.
+  // Also stops the processes that a stopped or exited program left behind.
   sweep() {
     return new Promise((resolve) => {
       this.spawn(['/bin/sh', '-c', 'kill -9 -1'], { cwd: '/' }).on('error', resolve).on('close', resolve);
@@ -201,7 +201,7 @@ class Project {
       try {
         process.kill(-child.pid, name);
       } catch {
-        // Közben már kilépett.
+        // It has exited in the meantime.
       }
     };
     const onAbort = () => {
@@ -236,7 +236,7 @@ class Project {
       this.log('info', 'install');
       const plain = ['npm', 'install', '--no-package-lock'];
       let code = await this.run(saved.locked ? ['npm', 'ci'] : plain, signal);
-      // Ha a package-lock.json nem egyezik a package.json-nal, az npm ci nem telepít.
+      // npm ci refuses to install if package-lock.json does not match package.json.
       if (code !== 0 && saved.locked) code = await this.run(plain, signal);
       if (code !== 0) return 'install';
       saved.installed = saved.dependencies;
@@ -315,7 +315,7 @@ class Project {
     writeState();
   }
 
-  // Egyszerre egy művelet futhat egy projekten.
+  // Only one operation at a time may run on a project.
   async exclusive(action) {
     if (this.busy) throw new Refusal('busy');
     this.busy = true;
@@ -327,7 +327,7 @@ class Project {
   }
 
   async apply(staging) {
-    const child = this.spawn([process.execPath, __filename, 'atmasolas', staging, this.folder], { cwd: '/' });
+    const child = this.spawn([process.execPath, __filename, 'copy', staging, this.folder], { cwd: '/' });
     const chunks = [];
     child.stdout.on('data', (chunk) => chunks.push(chunk));
     child.stderr.pipe(process.stderr);
@@ -353,7 +353,7 @@ class Project {
   }
 }
 
-// Felhasználónként összeadott memória, a /proc alapján.
+// Memory added up per user, based on /proc.
 function readMemory() {
   const total = new Map();
   for (const name of fs.readdirSync('/proc')) {
@@ -364,13 +364,13 @@ function readMemory() {
       const size = Number(/^VmRSS:\s+(\d+)/m.exec(status)?.[1] || 0) * 1024;
       total.set(uid, (total.get(uid) || 0) + size);
     } catch {
-      // Közben kilépett.
+      // It has exited in the meantime.
     }
   }
   return total;
 }
 
-// A túl sokat foglaló projekt leáll, és összeomlottként, várakozás után indul újra.
+// A project that uses too much is stopped, and restarts after a wait like after a crash.
 function watchMemory() {
   const memory = readMemory();
   const used = [...projects.values()]
@@ -386,7 +386,7 @@ function watchMemory() {
   }
 }
 
-// --- Feltöltés ------------------------------------------------------------------
+// --- Upload ---------------------------------------------------------------------
 
 function safePath(root, name) {
   const parts = typeof name === 'string' ? name.split('/') : [];
@@ -396,7 +396,7 @@ function safePath(root, name) {
   return path.join(root, ...parts);
 }
 
-// A törzs fájlonként egy {"path","size"} sorból és a fájl bájtjaiból áll, a végén {"end":true} sorral.
+// The body has a {"path","size"} line and the bytes for each file, and an {"end":true} line at the end.
 async function receive(request, root, expected) {
   let buffer = Buffer.alloc(0);
   let file = null;
@@ -443,7 +443,7 @@ async function receive(request, root, expected) {
     }
   } catch (error) {
     if (error instanceof Refusal) throw error;
-    console.error(`Feltöltés: ${error.message}`);
+    console.error(`Upload: ${error.message}`);
     throw new Refusal('upload', 400);
   } finally {
     await file?.close();
@@ -451,7 +451,7 @@ async function receive(request, root, expected) {
   if (!ended || !count) throw new Refusal('upload', 400);
 }
 
-// Mit kell telepíteni és mivel indul: a feltöltött, még érintetlen fájlokból.
+// What to install and how to start it, read from the uploaded, still untouched files.
 function inspect(root) {
   const read = (name) => {
     const file = path.join(root, name);
@@ -538,7 +538,7 @@ async function erase(project) {
   await fs.promises.rm(project.folder, { recursive: true, force: true });
 }
 
-// --- Kérések --------------------------------------------------------------------
+// --- Requests -------------------------------------------------------------------
 
 const secretHash = Buffer.from(hash(fs.readFileSync(SECRET_FILE, 'utf8').trim()));
 
@@ -579,7 +579,7 @@ async function answer(request) {
   if (!project) throw new Refusal('missing', 404);
   if (request.method === 'GET' && action === 'log') {
     const after = Number(url.searchParams.get('after')) || 0;
-    // Újraindulás után a sorszámok elölről kezdődnek.
+    // After a restart the line numbers begin again.
     const from = after >= project.nextLine ? 0 : after;
     return { lines: project.lines.filter((line) => line.n > from), reset: from !== after };
   }
@@ -616,10 +616,10 @@ const server = http.createServer(async (request, response) => {
     'Content-Length': Buffer.byteLength(body),
   });
   response.end(body);
-  // Elutasított feltöltésnél a maradékot is átvesszük, különben a válasz elveszhet.
+  // After a refused upload the rest is read too, otherwise the answer could get lost.
   request.resume();
 });
-// Egy nagy feltöltés tovább tarthat az alapértelmezett öt percnél.
+// A big upload can take longer than the default five minutes.
 server.requestTimeout = 60 * 60 * 1000;
 
 function load() {
@@ -647,7 +647,7 @@ setInterval(watchMemory, MEMORY_CHECK_MS);
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 server.listen(PORT, () => {
-  console.log(`A futtató elindult, ${projects.size} projekt van.`);
+  console.log(`The runner has started, projects: ${projects.size}.`);
   for (const project of projects.values()) {
     if (project.saved.wanted && project.saved.command) project.start();
   }

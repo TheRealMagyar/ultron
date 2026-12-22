@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Torrent kliens (qBittorrent) a Raspberry Pi-re, a Home Server alkalmazáshoz.
+"""Torrent client (qBittorrent) on the Raspberry Pi for the Home Server app.
 
-  sudo python3 home-server-torrent.py ellenorzes    csak megnézi, települhet-e
-  sudo python3 home-server-torrent.py telepites     telepítés
-  sudo python3 home-server-torrent.py kezelo        csak a tárhelykezelő telepítése vagy frissítése
-  sudo python3 home-server-torrent.py eltavolitas   leállítás, a letöltések megmaradnak
+  sudo python3 home-server-torrent.py check      only check whether it can be installed
+  sudo python3 home-server-torrent.py install    install
+  sudo python3 home-server-torrent.py manager    install or update only the storage manager
+  sudo home-server-torrent status                is it running
+  sudo home-server-torrent uninstall             stop it, the downloads are kept
 
-A tárhelykezelő egy kis szolgáltatás: az alkalmazásból ezen át méretezhető át a
-torrentek helye. Csak a Pi-ről érhető el, és csak egy méretet fogad el.
+The storage manager is a small service: the app uses it to resize the space of the
+torrents. It can be reached only from the Pi, and it accepts nothing but a size.
 
-A home_db konténereihez nem nyúl. Előbb a home-server-atjaro kell.
+The home_db containers are not touched. The gateway (home-server-gateway) must be
+installed first.
 """
 
 import argparse
@@ -42,7 +44,7 @@ IMAGE = ROOT / "letoltesek.img"
 DATA = ROOT / "data"
 DOWNLOADS = DATA / "downloads"
 FSTAB = Path("/etc/fstab")
-# A heti fstrim is felszabadítaná a lefoglalt helyet, ezért kimarad belőle.
+# The weekly fstrim would free the reserved space, so this is left out of it.
 FSTAB_LINE = f"{IMAGE} {DATA} ext4 loop,nofail,noatime,X-fstrim.notrim,x-systemd.before=docker.service 0 2"
 
 NAME = "home-server-torrent"
@@ -50,7 +52,7 @@ PROGRAM = Path("/usr/local/bin") / NAME
 UNIT = Path("/etc/systemd/system") / f"{NAME}.service"
 MANAGER = "torrent-manager"
 MANAGER_PORT = 8091
-# Zsugorításkor a letöltések új lemezképbe kerülnek, a régi a végéig megmarad.
+# When shrinking, the downloads move to a new disk image and the old one is kept until the end.
 NEW_IMAGE = ROOT / "letoltesek.uj"
 OLD_IMAGE = ROOT / "letoltesek.regi"
 NEW_DATA = ROOT / "atmeneti"
@@ -64,9 +66,11 @@ SIZE_GB = 15
 MIN_SIZE_GB = 5
 KEEP_FREE_GB = 20
 SPARE_GB = 5
+ALIASES = {"ellenorzes": "check", "telepites": "install", "kezelo": "manager", "allapot": "status",
+           "eltavolitas": "uninstall", "futtatas": "run"}
 GB = 1024 ** 3
 
-# A 2026-12-21-i kiadás, rögzítve, hogy magától ne változzon.
+# The release of 2026-12-21, pinned so that it does not change by itself.
 DOCKER_IMAGE = (
     "lscr.io/linuxserver/qbittorrent"
     "@sha256:af8cc154ff9011302b023e3e9b62366e6c5abaadacb9cbb18b8c346a2802835e"
@@ -84,7 +88,7 @@ services:
       TORRENTING_PORT: "{PEER_PORT}"
     volumes:
       - {SETTINGS}:/config
-      # Ha a letöltések lemezképe nincs csatolva, inkább ne induljon el.
+      # If the disk image of the downloads is not mounted, it must not start.
       - type: bind
         source: {DOWNLOADS}
         target: /downloads
@@ -99,14 +103,14 @@ services:
 """
 
 
-# Nem kaphat saját mappanézetet (ProtectSystem és társai), mert a gépen csatol.
+# It cannot have its own view of the folders (ProtectSystem and the like), because it mounts on the host.
 UNIT_TEXT = f"""[Unit]
-Description=Home Server torrentek tárhelykezelője
+Description=Home Server torrent storage manager
 After=docker.service local-fs.target
 RequiresMountsFor={ROOT}
 
 [Service]
-ExecStart=/usr/bin/python3 -I {PROGRAM} futtatas
+ExecStart=/usr/bin/python3 -I {PROGRAM} run
 Restart=on-failure
 RestartSec=5
 NoNewPrivileges=yes
@@ -154,7 +158,7 @@ class Failure(Exception):
 def run(*command):
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:
-        raise Failure(f"Hiba: {' '.join(map(str, command))}\n{result.stderr.strip()}")
+        raise Failure(f"Error: {' '.join(map(str, command))}\n{result.stderr.strip()}")
     return result.stdout
 
 
@@ -163,7 +167,7 @@ def compose(*arguments):
 
 
 def write(path, text, mode):
-    temporary = path.with_name(f"{path.name}.uj")
+    temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     with os.fdopen(descriptor, "w") as file:
@@ -183,19 +187,19 @@ def port_is_free(port, kind):
 def problems():
     found = []
     if not GATEWAY_CONFIG.exists():
-        found.append(f"Előbb a {GATEWAY} kell, mert azon át éri el az alkalmazás.")
+        found.append("Install home-server-gateway first, the app connects through it.")
     elif "torrent-file" not in GATEWAY_PROGRAM.read_text():
-        found.append(f"A telepített {GATEWAY} még nem ismeri a torrenteket, frissíteni kell.")
+        found.append("The installed gateway does not support torrents yet, update it first.")
     if subprocess.run(["docker", "compose", "version"], capture_output=True).returncode:
-        found.append("Hiányzik a docker compose.")
+        found.append("docker compose is missing.")
     for port, kind in ((WEB_PORT, socket.SOCK_STREAM), (PEER_PORT, socket.SOCK_STREAM),
                        (PEER_PORT, socket.SOCK_DGRAM), (MANAGER_PORT, socket.SOCK_STREAM)):
         if not port_is_free(port, kind):
-            found.append(f"A {port} port foglalt.")
+            found.append(f"Port {port} is already in use.")
     if not IMAGE.exists():
         free = shutil.disk_usage(ROOT.parent).free // GB
         if free < SIZE_GB + KEEP_FREE_GB:
-            found.append(f"Kevés a hely: {free} GB szabad, {SIZE_GB + KEEP_FREE_GB} GB kellene.")
+            found.append(f"Not enough space: {free} GB free, {SIZE_GB + KEEP_FREE_GB} GB needed.")
     return found
 
 
@@ -214,14 +218,14 @@ def create_image(path, size):
     path.unlink(missing_ok=True)
     run("fallocate", "-l", f"{size}G", str(path))
     path.chmod(0o600)
-    # nodiscard nélkül az mkfs felszabadítaná a lefoglalt helyet.
+    # Without nodiscard, mkfs would free the reserved space.
     run("mkfs.ext4", "-q", "-F", "-E", "nodiscard", "-m", "0", "-L", "torrent", str(path))
 
 
 def prepare_storage():
     ROOT.mkdir(mode=0o755, exist_ok=True)
     if not IMAGE.exists():
-        # Csak a kész lemezkép kapja meg a végleges nevet.
+        # Only a finished disk image gets the final name.
         create_image(NEW_IMAGE, SIZE_GB)
         NEW_IMAGE.replace(IMAGE)
     DATA.mkdir(mode=0o755, exist_ok=True)
@@ -247,7 +251,7 @@ def save_gateway(change):
 
 def install():
     if COMPOSE.exists():
-        sys.exit("Már telepítve van. Újratelepítés előtt: eltavolitas.")
+        sys.exit("It is already installed. Before installing again, run: uninstall.")
     found = problems()
     if found:
         sys.exit("\n".join(found))
@@ -256,7 +260,7 @@ def install():
     password = secrets.token_urlsafe(24)
     folder = SETTINGS / "qBittorrent"
     folder.mkdir(parents=True, exist_ok=True)
-    # Itt vannak a .torrent fájlok is, amelyekben személyes azonosító van.
+    # The .torrent files are here too, and they contain a personal identifier.
     SETTINGS.chmod(0o700)
     settings = folder / "qBittorrent.conf"
     write(settings, settings_text(password), 0o600)
@@ -272,7 +276,7 @@ def install():
     else:
         compose("down")
         COMPOSE.unlink()
-        sys.exit("A qBittorrent nem indult el rendben, ezért leállítottam.")
+        sys.exit("qBittorrent did not start properly, so it was stopped.")
 
     install_manager()
     save_gateway(lambda services: services.update(torrent={
@@ -281,11 +285,11 @@ def install():
         "files": str(DOWNLOADS),
         "login": {"user": USER, "password": password},
     }))
-    print(f"A qBittorrent fut, {SIZE_GB} GB helyet kapott. Az alkalmazásban kapcsolódj újra.")
+    print(f"qBittorrent is running with {SIZE_GB} GB of space. Reconnect in the app.")
 
 
 def install_manager():
-    """A tárhelykezelő programja, szolgáltatása és a belépési titka."""
+    """The program, the service and the login secret of the storage manager."""
     source = Path(__file__).resolve()
     if source != PROGRAM:
         shutil.copyfile(source, PROGRAM)
@@ -306,16 +310,16 @@ def install_manager():
 
 def update_manager():
     if not COMPOSE.exists():
-        sys.exit("Előbb a torrent klienst kell telepíteni: telepites.")
+        sys.exit("Install the torrent client first: install.")
     if MARKER.exists():
-        sys.exit("Éppen átméretezés folyik, várd meg a végét.")
+        sys.exit("A resize is in progress, wait until it is done.")
     if not UNIT.exists() and not port_is_free(MANAGER_PORT, socket.SOCK_STREAM):
-        sys.exit(f"A {MANAGER_PORT} port foglalt.")
+        sys.exit(f"Port {MANAGER_PORT} is already in use.")
     install_manager()
-    print("A tárhelykezelő fut. Az alkalmazásban kapcsolódj újra.")
+    print("The storage manager is running. Reconnect in the app.")
 
 
-# --- Átméretezés ---------------------------------------------------------------
+# --- Resizing ------------------------------------------------------------------
 
 
 def client_works():
@@ -333,7 +337,7 @@ def unmount(folder):
 
 
 def summary(folder):
-    """Minden fájl útvonala és mérete, a másolat ellenőrzéséhez."""
+    """Path and size of every file, to verify the copy."""
     found = {}
     for current, _, names in os.walk(folder, onerror=raise_error):
         for name in names:
@@ -359,7 +363,7 @@ def grow(size):
         run("losetup", "-c", device)
         run("resize2fs", device)
     except Failure:
-        # A fájlrendszer mögötti toldalék elhagyható, így a hely nem vész el.
+        # The part after the file system can be cut off, so the space is not lost.
         os.truncate(IMAGE, file_system_size(device))
         run("losetup", "-c", device)
         raise
@@ -374,7 +378,7 @@ def shrink(size):
         compose("stop")
         run("cp", "-a", f"{DOWNLOADS}", str(NEW_DATA))
         if summary(DOWNLOADS) != summary(NEW_DATA / DOWNLOADS.name):
-            raise Failure("A másolat nem egyezik az eredetivel.")
+            raise Failure("The copy does not match the original.")
         run("umount", str(NEW_DATA))
         unmount(DATA)
         os.sync()
@@ -384,7 +388,7 @@ def shrink(size):
         run("mount", str(DATA))
         compose("start")
         if not client_works():
-            raise Failure("A torrent kliens nem indult el az új tárhellyel.")
+            raise Failure("The torrent client did not start with the new storage.")
         OLD_IMAGE.unlink()
         NEW_DATA.rmdir()
         MARKER.unlink()
@@ -394,7 +398,7 @@ def shrink(size):
 
 
 def restore():
-    """Félbemaradt zsugorítás után vissza a régi lemezképhez."""
+    """Back to the old disk image after an interrupted shrink."""
     if OLD_IMAGE.exists():
         compose("stop")
     unmount(NEW_DATA)
@@ -420,7 +424,7 @@ class Manager:
         data = shutil.disk_usage(DATA)
         size = round(IMAGE.stat().st_size / GB)
         free = shutil.disk_usage(ROOT).free
-        # Kisebbre csak akkor vehető, ha a letöltések elférnek, és marad 1 GB szabadon.
+        # It can shrink only as far as the downloads fit and 1 GB stays free.
         smallest = max(MIN_SIZE_GB, -(-data.used // GB) + 1)
         return {
             "size": size,
@@ -440,7 +444,7 @@ class Manager:
         return {"target": target, "error": error, **limits}
 
     def resize(self, size):
-        """None, ha elindult, különben a hiba kódja."""
+        """None if it started, otherwise the error code."""
         with self.lock:
             if self.target is not None:
                 return "busy"
@@ -449,7 +453,7 @@ class Manager:
                 return "size"
             if size == limits["size"]:
                 return None
-            # Zsugorításkor a régi és az új lemezkép egyszerre van a meghajtón.
+            # While shrinking, the old and the new disk image are on the drive together.
             if size < limits["size"] and limits["disk_free"] // GB < size + SPARE_GB:
                 return "space"
             self.target, self.error = size, None
@@ -461,9 +465,9 @@ class Manager:
         error = None
         try:
             action(size)
-            print(f"Az új méret {size} GB.", flush=True)
-        except Exception as problem:  # A szolgáltatásnak hiba után is futnia kell.
-            print(f"Nem sikerült az átméretezés: {problem}", flush=True)
+            print(f"The new size is {size} GB.", flush=True)
+        except Exception as problem:  # The service must keep running after an error.
+            print(f"The resize failed: {problem}", flush=True)
             error = "failed"
         with self.lock:
             self.target, self.error = None, error
@@ -514,17 +518,17 @@ def make_handler(manager, secret):
 
 def serve():
     if MARKER.exists():
-        print("Félbemaradt átméretezés: visszaállítom a régi tárhelyet.", flush=True)
+        print("Interrupted resize: restoring the old storage.", flush=True)
         restore()
     secret = json.loads(GATEWAY_CONFIG.read_text())["services"][MANAGER]["login"]["password"]
     server = ThreadingHTTPServer(("127.0.0.1", MANAGER_PORT), make_handler(Manager(), secret))
-    print(f"A tárhelykezelő fut a {MANAGER_PORT} porton.", flush=True)
+    print(f"The storage manager is running on port {MANAGER_PORT}.", flush=True)
     server.serve_forever()
 
 
 def uninstall():
     if MARKER.exists():
-        sys.exit("Éppen átméretezés folyik, várd meg a végét.")
+        sys.exit("A resize is in progress, wait until it is done.")
     subprocess.run(["systemctl", "disable", "--now", NAME], capture_output=True)
     UNIT.unlink(missing_ok=True)
     PROGRAM.unlink(missing_ok=True)
@@ -534,22 +538,31 @@ def uninstall():
         COMPOSE.unlink()
     if GATEWAY_CONFIG.exists():
         save_gateway(lambda services: [services.pop(name, None) for name in ("torrent", MANAGER)])
-    print(f"A qBittorrent leállt. A letöltések megmaradtak itt: {DOWNLOADS}")
+    print(f"qBittorrent is stopped. The downloads are kept in {DOWNLOADS}")
+
+
+def status():
+    if not COMPOSE.exists():
+        sys.exit("The torrent client is not installed yet.")
+    for name, port in (("torrent", WEB_PORT), (MANAGER, MANAGER_PORT)):
+        print(f"{name:<18}{'NOT RUNNING' if port_is_free(port, socket.SOCK_STREAM) else 'running'}")
 
 
 def check():
     found = problems()
-    print("\n".join(found) if found else "Minden készen áll a telepítéshez.")
+    print("\n".join(found) if found else "Everything is ready for the installation.")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Torrent kliens a Home Serverhez")
-    actions = {"ellenorzes": check, "telepites": install, "kezelo": update_manager,
-               "eltavolitas": uninstall, "futtatas": serve}
-    parser.add_argument("parancs", choices=actions)
-    command = parser.parse_args().parancs
+    parser = argparse.ArgumentParser(description="Torrent client for Home Server")
+    actions = {"check": check, "install": install, "manager": update_manager,
+               "status": status, "uninstall": uninstall, "run": serve}
+    # The old Hungarian command names keep working.
+    parser.add_argument("command", choices=actions, metavar="COMMAND", type=lambda name: ALIASES.get(name, name),
+                        help=", ".join(actions))
+    command = parser.parse_args().command
     if os.geteuid() != 0:
-        sys.exit("Rendszergazdai jog kell hozzá: sudo.")
+        sys.exit("This needs administrator rights: run it with sudo.")
     try:
         actions[command]()
     except Failure as problem:

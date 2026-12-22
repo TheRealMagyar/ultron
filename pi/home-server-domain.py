@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""A Home Server elérése saját domainen, Cloudflare Tunnelen át.
+"""Reach the Home Server on your own domain through a Cloudflare Tunnel.
 
-  sudo python3 home-server-domain.py telepites --web CÍM
-  sudo python3 home-server-domain.py telepites --web CÍM --app CÍM
-  sudo home-server-domain allapot               fut-e, és mit tesz elérhetővé
-  sudo home-server-domain eltavolitas           a cím többé nem vezet a szerverre
+  sudo python3 home-server-domain.py install --web ADDRESS
+  sudo python3 home-server-domain.py install --web ADDRESS --app ADDRESS
+  sudo home-server-domain status                is it running, and what does it publish
+  sudo home-server-domain uninstall             the address no longer leads to the server
 
-Az első telepítés kiír egy linket. Azt a domain tulajdonosa nyitja meg a böngészőjében, és ott
-választja ki a domaint, így jelszó vagy kulcs nem kerül ide. A routeren nem kell portot nyitni:
-a szerver csatlakozik kifelé a Cloudflare-hez.
+The first installation prints a link. The owner of the domain opens it in a browser and picks
+the domain there, so no password or key is needed here. No port has to be opened on the router:
+the server connects outwards to Cloudflare.
 
-Az alkalmazás címe (--app) csak akkor nyílik meg, ha a Cloudflare Access már e-mailes kódot kér
-rajta, mert az átjáró tokenje minden adathoz hozzáférést ad. A kódot később a domain tulajdonosa
-a Cloudflare-fiókjában kapcsolhatja ki vagy be, a szerveren ehhez nem kell semmit állítani.
+The address of the app (--app) opens only if Cloudflare Access already asks for an email code
+there, because the token of the gateway gives access to all data. The owner of the domain can
+switch the code off or on later in the Cloudflare account, nothing has to change on the server.
 """
 
 import argparse
@@ -38,8 +38,9 @@ LOGIN = ROOT / "belepes"
 
 WEB_PORT = 8088
 APP_PORT = 8443
+ALIASES = {"telepites": "install", "allapot": "status", "eltavolitas": "uninstall"}
 METRICS = "127.0.0.1:20241"
-# A cloudflared konténer felhasználója.
+# The user of the cloudflared container.
 OWNER = 65532
 HOME = "/home/nonroot/.cloudflared"
 
@@ -51,7 +52,7 @@ services:
   cloudflared:
     image: {DOCKER_IMAGE}
     command: ["tunnel", "--no-autoupdate", "--metrics", "{METRICS}", "--config", "/etc/tunnel/config.json", "run"]
-    # A weboldal csak a helyi proxynak hiszi el, honnan jött a látogató.
+    # The website trusts only a local proxy about where a visitor comes from.
     network_mode: host
     volumes:
       - {CONFIG}:/etc/tunnel/config.json:ro
@@ -74,7 +75,7 @@ class Failure(Exception):
 def run(*command):
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode:
-        raise Failure(f"Hiba: {' '.join(command[:4])}\n{result.stderr.strip()[-1500:]}")
+        raise Failure(f"Error: {' '.join(command[:4])}\n{result.stderr.strip()[-1500:]}")
     return result.stdout
 
 
@@ -83,7 +84,7 @@ def compose(*arguments):
 
 
 def write(path, text, mode, owner=0):
-    temporary = path.with_name(f"{path.name}.uj")
+    temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     with os.fdopen(descriptor, "w") as file:
@@ -92,7 +93,7 @@ def write(path, text, mode, owner=0):
     temporary.replace(path)
 
 
-# --- Alagút ---------------------------------------------------------------------
+# --- Tunnel ---------------------------------------------------------------------
 
 
 def ingress(web, app):
@@ -103,7 +104,7 @@ def ingress(web, app):
 
 
 def config_text(tunnel, rules):
-    # A cloudflared YAML-t vár, és a JSON is az.
+    # cloudflared expects YAML, and JSON is valid YAML.
     return json.dumps(
         {"tunnel": tunnel, "credentials-file": "/etc/tunnel/tunnel.json", "ingress": rules}, indent=2)
 
@@ -118,7 +119,7 @@ def cloudflared(*arguments, show=False):
     if not show:
         return run(*command)
     if subprocess.run(command).returncode:
-        raise Failure("A Cloudflare-belépés nem sikerült.")
+        raise Failure("The Cloudflare sign-in failed.")
     return ""
 
 
@@ -126,7 +127,7 @@ def sign_in():
     shutil.rmtree(LOGIN, ignore_errors=True)
     LOGIN.mkdir(mode=0o700)
     os.chown(LOGIN, OWNER, OWNER)
-    print("Nyisd meg az alábbi linket a böngésződben, és válaszd ki a domaint.\n", flush=True)
+    print("Open the link below in your browser and pick the domain.\n", flush=True)
     cloudflared("login", show=True)
 
 
@@ -136,7 +137,7 @@ def create_tunnel():
 
 
 def published():
-    """A már bekötött címek."""
+    """The addresses that are already connected."""
     if not CONFIG.exists():
         return []
     return [rule["hostname"] for rule in json.loads(CONFIG.read_text())["ingress"] if "hostname" in rule]
@@ -153,7 +154,7 @@ def is_ready():
 
 
 def asks_for_code(name):
-    """A Cloudflare a belépőoldalára küldi-e azt, aki még nem lépett be."""
+    """Does Cloudflare send visitors who have not signed in to its login page."""
     for _ in range(24):
         connection = http.client.HTTPSConnection(name, timeout=10)
         try:
@@ -163,7 +164,7 @@ def asks_for_code(name):
             if reply.status == 302 and re.match(r"https://[\w-]+\.cloudflareaccess\.com/", target):
                 return True
         except (OSError, http.client.HTTPException):
-            pass  # Az új név még nem ért el mindenhová.
+            pass  # The new name has not spread everywhere yet.
         finally:
             connection.close()
         time.sleep(5)
@@ -171,7 +172,7 @@ def asks_for_code(name):
 
 
 def start(rules):
-    """Elindítja az alagutat ezekkel a címekkel. Ha nem megy, visszaáll az előző állapot."""
+    """Starts the tunnel with these addresses. If that fails, the previous state comes back."""
     previous = CONFIG.read_text() if CONFIG.exists() else None
     write(CONFIG, config_text(tunnel_id(), rules), 0o444)
     write(COMPOSE, COMPOSE_TEXT, 0o644)
@@ -185,15 +186,15 @@ def start(rules):
     else:
         compose("down")
         CONFIG.unlink()
-    raise Failure(f"Az alagút nem csatlakozott a Cloudflare-hez.\n{log}")
+    raise Failure(f"The tunnel did not connect to Cloudflare.\n{log}")
 
 
-# --- Parancsok ------------------------------------------------------------------
+# --- Commands -------------------------------------------------------------------
 
 
 def install(args):
     if args.app == args.web:
-        raise Failure("A weboldalnak és az alkalmazásnak külön cím kell.")
+        raise Failure("The website and the app need different addresses.")
     run("docker", "compose", "version")
     os.umask(0o022)
     ROOT.mkdir(mode=0o755, exist_ok=True)
@@ -206,33 +207,33 @@ def install(args):
             sign_in()
         if not CREDENTIALS.exists():
             create_tunnel()
-        # Foglalt névnél hibát ad, meglévő DNS-rekordot nem ír felül.
+        # Fails if the name is taken, and never overwrites an existing DNS record.
         for name in fresh:
             cloudflared("route", "dns", tunnel_id(), name)
-        # Az alkalmazás új címe előbb csak hibaoldalt ad, amíg ki nem derül, hogy véd-e a kód.
+        # A new app address only gives an error page until it is clear that the code protects it.
         start(ingress(args.web, args.app if args.app in old else None))
     finally:
-        # Ezzel a Cloudflare-fiók összes alagútja kezelhető, ezért nem marad a gépen.
+        # This can manage every tunnel of the Cloudflare account, so it does not stay on the server.
         shutil.rmtree(LOGIN, ignore_errors=True)
 
     if args.app in fresh:
         if not asks_for_code(args.app):
-            raise Failure(f"A weboldal elérhető, de a(z) {args.app} címen a Cloudflare nem kér kódot, "
-                          "ezért az alkalmazás címét nem nyitottam meg.")
+            raise Failure(f"The website is online, but Cloudflare does not ask for a code at {args.app}, "
+                          "so the address of the app was not opened.")
         start(ingress(args.web, args.app))
 
     source = Path(__file__).resolve()
     if source != PROGRAM:
         shutil.copyfile(source, PROGRAM)
     PROGRAM.chmod(0o755)
-    print(f"\nA weboldal címe: https://{args.web}")
+    print(f"\nThe address of the website: https://{args.web}")
     if args.app:
-        print(f"Az alkalmazásban a cím {args.app}, a port 443.")
+        print(f"In the app, the address is {args.app} and the port is 443.")
 
 
 def status(_args):
-    print("Címek: " + (", ".join(published()) or "nincs"))
-    print("Kapcsolódva a Cloudflare-hez." if COMPOSE.exists() and is_ready() else "Nincs kapcsolat a Cloudflare-rel.")
+    print("Addresses: " + (", ".join(published()) or "none"))
+    print("Connected to Cloudflare." if COMPOSE.exists() and is_ready() else "Not connected to Cloudflare.")
 
 
 def uninstall(_args):
@@ -241,30 +242,32 @@ def uninstall(_args):
         compose("down")
     shutil.rmtree(ROOT, ignore_errors=True)
     PROGRAM.unlink(missing_ok=True)
-    print("Az alagút leállt, a szerver kívülről már nem érhető el.")
+    print("The tunnel is stopped, the server can no longer be reached from outside.")
     if names:
-        print(f"A Cloudflare oldalán még törölhető a home-server alagút és ezek DNS-rekordja: {', '.join(names)}")
+        print(f"On the Cloudflare site you can still delete the home-server tunnel and the DNS records of: {', '.join(names)}")
 
 
 def hostname(value):
     if not re.fullmatch(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", value):
-        raise argparse.ArgumentTypeError("teljes cím kell kisbetűvel, például otthon.pelda.hu")
+        raise argparse.ArgumentTypeError("a full address in lower case is needed, for example home.example.com")
     return value
 
 
 def main():
-    parser = argparse.ArgumentParser(description="A Home Server elérése saját domainen")
-    commands = parser.add_subparsers(dest="parancs", required=True)
-    setup = commands.add_parser("telepites")
-    setup.add_argument("--web", type=hostname, required=True, help="a weboldal címe")
-    setup.add_argument("--app", type=hostname, help="az asztali alkalmazás címe")
+    parser = argparse.ArgumentParser(description="Reach the Home Server on your own domain")
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+    setup = commands.add_parser("install", help="install or update")
+    setup.add_argument("--web", type=hostname, required=True, help="address of the website")
+    setup.add_argument("--app", type=hostname, help="address of the desktop app")
     setup.set_defaults(action=install)
-    commands.add_parser("allapot").set_defaults(action=status)
-    commands.add_parser("eltavolitas").set_defaults(action=uninstall)
+    commands.add_parser("status", help="is it running, and what does it publish").set_defaults(action=status)
+    commands.add_parser("uninstall", help="stop the tunnel").set_defaults(action=uninstall)
 
-    args = parser.parse_args()
+    # The old Hungarian command names keep working.
+    arguments = [ALIASES.get(name, name) for name in sys.argv[1:2]] + sys.argv[2:]
+    args = parser.parse_args(arguments)
     if os.geteuid() != 0:
-        sys.exit("Rendszergazdai jog kell hozzá: sudo.")
+        sys.exit("This needs administrator rights: run it with sudo.")
     try:
         args.action(args)
     except Failure as problem:

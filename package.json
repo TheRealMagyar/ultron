@@ -1,13 +1,13 @@
 {
   "name": "home-server",
   "version": "1.0.0",
-  "description": "Otthoni szerver asztali alkalmazása: fájlok, adatbázis, torrentek és Node.js projektek",
+  "description": "Desktop app for a home server: files, database, torrents and Node.js projects",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
-    "telepito": "electron-builder --win --x64 --publish never",
-    "szerver-csomag": "python szerver/csomag.py"
+    "installer": "electron-builder --win --x64 --publish never",
+    "server-package": "python server/package.py"
   },
   "keywords": [
     "electron",
@@ -57,9 +57,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Home Server",
-      "artifactName": "Home-Server-Telepito-${version}.${ext}",
+      "artifactName": "Home-Server-Setup-${version}.${ext}",
       "installerLanguages": [
-        "hu_HU",
         "en_US"
       ],
       "deleteAppDataOnUninstall": false

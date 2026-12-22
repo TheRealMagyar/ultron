@@ -11,8 +11,11 @@ next-env.d.ts
 Thumbs.db
 _mentes/
 __pycache__/
-# Az átjáró korábbi változatai, a csomag a home-server-atjaro-filmek.py fájlt használja.
+# Earlier versions of the gateway, replaced by pi/home-server-gateway.py.
 pi/home-server-atjaro.py
 pi/home-server-atjaro-allapottal.py
 pi/home-server-atjaro-torrenttel.py
 pi/home-server-atjaro-terheles.py
+pi/home-server-atjaro-filmek.py
+pi/home-server-projektek.py
+pi/home-server-projektek.js

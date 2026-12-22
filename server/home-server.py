@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Home Server, szerver verzió.
+"""Home Server, server version.
 
-  sudo home-server telepites     telepítés, vagy frissítés a csomag verziójára
-  sudo home-server allapot       mi fut, és mi nem
-  sudo home-server uj-token      új token az asztali alkalmazáshoz (a régi megszűnik)
-  sudo home-server jelszavak     a Portainer, a MinIO és a PostgreSQL belépési adatai
-  sudo home-server torrent       a torrent kliens telepítése (15 GB helyet lefoglal)
-  sudo home-server eltavolitas   minden leáll, a fájlok és az adatbázis megmaradnak
+  sudo home-server check       can this machine be used (changes nothing)
+  sudo home-server install     install, or update to the version of the package
+  sudo home-server status      what is running and what is not
+  sudo home-server new-token   new token for the desktop app (the old one stops working)
+  sudo home-server passwords   logins of Portainer, MinIO and PostgreSQL
+  sudo home-server torrent     install the torrent client (reserves 15 GB)
+  sudo home-server uninstall   stop everything, the files and the database are kept
 
-A telepítés feltelepíti a Dockert és a Portainert, a Portainerben létrehozza a
-„home_db” stacket (PostgreSQL, MinIO, PostgreSQL MCP), majd elindítja az átjárót
-és a Node.js projektek futtatóját.
+The installation sets up Docker and Portainer, creates the "home_db" stack in Portainer
+(PostgreSQL, MinIO, PostgreSQL MCP), then starts the gateway and the Node.js project runner.
 """
 
 import argparse
@@ -38,26 +38,30 @@ PORTAINER_COMPOSE = ROOT / "portainer.yaml"
 GATEWAY = "home-server-atjaro"
 GATEWAY_CONFIG = Path("/etc") / GATEWAY / "config.json"
 GATEWAY_PORT = 8443
+GATEWAY_SCRIPT = "home-server-gateway.py"
+PROJECTS_SCRIPT = "home-server-projects.py"
+TORRENT_SCRIPT = "home-server-torrent.py"
 PORTAINER_PORT = 9443
 STACK = "home_db"
-# A Portainer állapotkódjai.
+# Status codes of Portainer.
 STACK_ACTIVE = 1
 STACK_ERROR = 4
 SERVICE_NAMES = {"postgres": "PostgreSQL", "minio": "MinIO", "mcp": "PostgreSQL MCP",
-                 "projects": "Node.js projektek", "torrent": "Torrent"}
-# A futtató telepítője ennyi szabad helyet kér.
+                 "projects": "Node.js projects", "torrent": "Torrent"}
+# The installer of the project runner needs this much free space.
 MIN_FREE_GB = 15
 GB = 1024 ** 3
 
-FILES = ("home-server.py", f"{GATEWAY}.py", "home-server-projektek.py",
-         "home-server-projektek.js", "home-server-torrent.py")
+FILES = ("home-server.py", GATEWAY_SCRIPT, PROJECTS_SCRIPT, "home-server-projects.js", TORRENT_SCRIPT)
+ALIASES = {"ellenorzes": "check", "telepites": "install", "allapot": "status", "uj-token": "new-token",
+           "jelszavak": "passwords", "eltavolitas": "uninstall"}
 
 PORTAINER_TEXT = f"""name: portainer
 services:
   portainer:
     image: portainer/portainer-ce:lts
     environment:
-      # Amíg nincs admin felhasználó, csak ezzel lehet létrehozni.
+      # While there is no admin user, one can be created only with this.
       PORTAINER_SETUP_TOKEN: ${{SETUP_TOKEN}}
     ports:
       - "{PORTAINER_PORT}:9443"
@@ -67,7 +71,7 @@ services:
     restart: unless-stopped
 """
 
-# Minden port csak a gépen belül érhető el, kívülről az átjáró titkosított portja a bejárat.
+# Every port is reachable only inside the machine, from outside the encrypted port of the gateway is the way in.
 STACK_TEXT = f"""services:
   postgres:
     image: postgres:17
@@ -86,7 +90,7 @@ STACK_TEXT = f"""services:
       retries: 20
     restart: unless-stopped
 
-  # A MinIO karbantartott változata, ugyanazzal az API-val és adatformátummal.
+  # A maintained fork of MinIO with the same API and data format.
   minio:
     image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     command: server /data --console-address ":9001"
@@ -122,7 +126,7 @@ def run(*command, **options):
     result = subprocess.run(command, capture_output=True, text=True, **options)
     if result.returncode:
         details = (result.stderr.strip() or result.stdout.strip())[-1500:]
-        raise Failure(f"Hiba: {' '.join(map(str, command[:4]))}\n{details}")
+        raise Failure(f"Error: {' '.join(map(str, command[:4]))}\n{details}")
     return result.stdout
 
 
@@ -138,7 +142,7 @@ def step(text):
 
 
 def write(path, text, mode):
-    temporary = path.with_name(f"{path.name}.uj")
+    temporary = path.with_name(f"{path.name}.new")
     temporary.unlink(missing_ok=True)
     descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     with os.fdopen(descriptor, "w") as file:
@@ -146,7 +150,7 @@ def write(path, text, mode):
     temporary.replace(path)
 
 
-# --- Ellenőrzés -----------------------------------------------------------------
+# --- Checks ---------------------------------------------------------------------
 
 
 def os_release():
@@ -165,38 +169,38 @@ def port_is_free(port):
 
 
 def problems():
-    """Ami miatt a telepítés el sem indulhat. Eddig a pontig semmi sem változik a gépen."""
+    """Reasons why the installation cannot start. Nothing changes on the machine up to this point."""
     found = []
     system = os_release()
     if system.get("ID") not in ("debian", "ubuntu"):
-        found.append("Debian, Ubuntu vagy 64 bites Raspberry Pi OS kell hozzá.")
+        found.append("Debian, Ubuntu or 64-bit Raspberry Pi OS is needed.")
     if platform.machine() not in ("aarch64", "x86_64"):
-        found.append(f"64 bites rendszer kell hozzá, ez pedig {platform.machine()}.")
+        found.append(f"A 64-bit system is needed, but this one is {platform.machine()}.")
     if not Path("/run/systemd/system").exists():
-        found.append("Ezen a gépen nem fut systemd.")
+        found.append("systemd is not running on this machine.")
     if SETTINGS.exists():
         return found
 
     if GATEWAY_CONFIG.exists():
-        found.append("Ezen a gépen már van kézzel telepített Home Server átjáró.")
+        found.append("This machine already has a Home Server gateway that was installed by hand.")
     if succeeds("docker", "info"):
         names = run("docker", "ps", "-a", "--format", "{{.Names}}").split()
         taken = [name for name in names if "portainer" in name or name.startswith(f"{STACK}-")]
         if taken:
-            found.append(f"Ezek a konténerek már léteznek: {', '.join(taken)}.")
+            found.append(f"These containers already exist: {', '.join(taken)}.")
     busy = [str(port) for port in (5432, 8000, 8092, GATEWAY_PORT, 9010, 9011, PORTAINER_PORT)
             if not port_is_free(port)]
     if busy:
-        found.append(f"Ezeket a portokat már más használja: {', '.join(busy)}.")
+        found.append(f"These ports are already in use: {', '.join(busy)}.")
     if ROOT.exists() and any(ROOT.iterdir()):
-        found.append(f"A(z) {ROOT} mappában már vannak adatok, de a jelszavaik ({SETTINGS}) hiányoznak.")
+        found.append(f"There is data in {ROOT}, but its passwords ({SETTINGS}) are missing.")
     free = shutil.disk_usage("/srv" if Path("/srv").exists() else "/").free // GB
     if free < MIN_FREE_GB:
-        found.append(f"Kevés a hely: {free} GB szabad, legalább {MIN_FREE_GB} GB kell.")
+        found.append(f"Not enough space: {free} GB free, at least {MIN_FREE_GB} GB needed.")
     return found
 
 
-# --- Docker és Portainer --------------------------------------------------------
+# --- Docker and Portainer -------------------------------------------------------
 
 
 def install_docker():
@@ -204,7 +208,7 @@ def install_docker():
     run("apt-get", "update", env=environment)
     run("apt-get", "install", "-y", "ca-certificates", "curl", "openssl", "iptables", env=environment)
     if succeeds("docker", "compose", "version"):
-        print("A Docker már fent van.")
+        print("Docker is already installed.")
         return
     system = os_release()
     source = f"https://download.docker.com/linux/{system['ID']}"
@@ -222,7 +226,7 @@ def install_docker():
 
 
 class Portainer:
-    """A Portainer API-ja. Csak a saját gépen beszélünk vele, ezért elég az önaláírt tanúsítvány."""
+    """The Portainer API. It is used only from the same machine, so the self-signed certificate is enough."""
 
     def __init__(self, password, setup_token):
         self.password = password
@@ -249,7 +253,7 @@ class Portainer:
         if missing_ok and reply.status == 404:
             return None
         if reply.status >= 300:
-            raise Failure(f"A Portainer hibát jelzett ({method} {path}, {reply.status}): {text[:800]}")
+            raise Failure(f"Portainer reported an error ({method} {path}, {reply.status}): {text[:800]}")
         return json.loads(text) if text else {}
 
     def wait(self):
@@ -259,7 +263,7 @@ class Portainer:
                 return
             except (OSError, http.client.HTTPException, Failure):
                 time.sleep(1)
-        raise Failure("A Portainer nem indult el. Napló: docker logs portainer-portainer-1")
+        raise Failure("Portainer did not start. Log: docker logs portainer-portainer-1")
 
     def login(self):
         account = {"username": "admin", "password": self.password}
@@ -268,8 +272,8 @@ class Portainer:
         try:
             self.jwt = self.call("POST", "/auth", account)["jwt"]
         except Failure:
-            raise Failure("Nem tudok belépni a Portainerbe. Ha ott megváltoztattad az admin jelszavát, "
-                          f"írd be az újat ide: {SETTINGS} (portainer).") from None
+            raise Failure("Signing in to Portainer failed. If you changed the admin password there, "
+                          f"write the new one here: {SETTINGS} (portainer).") from None
 
     def environment_id(self):
         for item in self.call("GET", "/endpoints"):
@@ -294,19 +298,19 @@ class Portainer:
         self.wait_for_stack(stack["Id"])
 
     def wait_for_stack(self, number):
-        """A Portainer a háttérben indítja a stacket, ezért a válasza után még várni kell."""
+        """Portainer starts the stack in the background, so its answer is not the end of it."""
         for _ in range(900):
             stack = self.call("GET", f"/stacks/{number}")
             if stack["Status"] == STACK_ACTIVE:
                 return
             if stack["Status"] == STACK_ERROR:
                 history = stack.get("DeploymentStatus") or [{}]
-                raise Failure(f"A Portainer nem tudta elindítani a stacket: {history[-1].get('Message', '')[:800]}")
+                raise Failure(f"Portainer could not start the stack: {history[-1].get('Message', '')[:800]}")
             time.sleep(2)
-        raise Failure("A stack fél óra alatt sem indult el. Nézd meg a Portainerben.")
+        raise Failure("The stack did not start within half an hour. Look at it in Portainer.")
 
 
-# --- Telepítés ------------------------------------------------------------------
+# --- Installation ---------------------------------------------------------------
 
 
 def load_settings():
@@ -329,15 +333,15 @@ def copy_program():
 
 
 def prepare_database(settings):
-    """Az AI-hoz (MCP) külön felhasználó kell, amely az adatbázis szerint is csak olvashat."""
+    """The AI (MCP) gets its own user, which the database itself allows only to read."""
     container = f"{STACK}-postgres-1"
     for _ in range(90):
         if succeeds("docker", "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "homeserver"):
             break
         time.sleep(1)
     else:
-        raise Failure(f"A PostgreSQL nem indult el. Napló: docker logs {container}")
-    # A jelszó a bemeneten megy át, így nem látszik a folyamatok között. Csak betű, szám, - és _ van benne.
+        raise Failure(f"PostgreSQL did not start. Log: docker logs {container}")
+    # The password goes through the input, so it does not show in the process list. It has only letters, numbers, - and _.
     run("docker", "exec", "-i", container, "psql", "-v", "ON_ERROR_STOP=1", "-q", "-U", "homeserver", input=f"""
 DO $$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'home_server_mcp') THEN
@@ -348,7 +352,7 @@ ALTER ROLE home_server_mcp PASSWORD '{settings["mcp"]}';
 ALTER ROLE home_server_mcp SET default_transaction_read_only = on;
 GRANT pg_read_all_data, pg_read_all_stats TO home_server_mcp;
 """)
-    # Az első induláskor ez a felhasználó még nem létezett.
+    # At the first start this user did not exist yet.
     run("docker", "restart", f"{STACK}-mcp-1")
 
 
@@ -362,27 +366,27 @@ def local_address():
             probe.connect(("192.0.2.1", 9))
             return probe.getsockname()[0]
         except OSError:
-            return "ismeretlen"
+            return "unknown"
 
 
 def make_token():
-    output = run("/usr/bin/python3", "-I", str(PROGRAM_DIR / f"{GATEWAY}.py"), "uj-token")
+    output = run("/usr/bin/python3", "-I", str(PROGRAM_DIR / GATEWAY_SCRIPT), "new-token")
     return re.search(r"^hs1_[\w-]+$", output, re.MULTILINE).group()
 
 
 def show_connection(token):
-    print("\nAz asztali alkalmazásban, a Beállításokban ezt a kettőt add meg:\n")
-    print(f"  IP-cím:  {local_address()}")
-    print(f"  Token:   {token}\n")
-    print("A token olyan, mint egy jelszó, és csak most látható. Újat ezzel kérhetsz: sudo home-server uj-token")
+    print("\nEnter these two in the Settings of the desktop app:\n")
+    print(f"  IP address:  {local_address()}")
+    print(f"  Token:       {token}\n")
+    print("The token is like a password, and it is shown only now. Get a new one with: sudo home-server new-token")
 
 
 def install():
-    step("A gép ellenőrzése")
+    step("Checking the machine")
     found = problems()
     if found:
-        raise Failure("\n".join(found) + "\nNem változtattam semmin.")
-    print("Rendben.")
+        raise Failure("\n".join(found) + "\nNothing was changed.")
+    print("OK.")
 
     step("Docker")
     install_docker()
@@ -399,7 +403,7 @@ def install():
     portainer.wait()
     portainer.login()
 
-    step("PostgreSQL, MinIO és MCP (a letöltés eltarthat néhány percig)")
+    step("PostgreSQL, MinIO and MCP (the download can take a few minutes)")
     portainer.deploy(STACK, STACK_TEXT, {
         "POSTGRES_PASSWORD": settings["postgres"],
         "MINIO_PASSWORD": settings["minio"],
@@ -407,43 +411,50 @@ def install():
     })
     prepare_database(settings)
 
-    step("Átjáró az asztali alkalmazáshoz")
-    component(f"{GATEWAY}.py", "telepites")
+    step("Gateway for the desktop app")
+    component(GATEWAY_SCRIPT, "install")
     check_services()
 
-    step("Node.js projektek futtatója")
+    step("Node.js project runner")
     try:
-        component("home-server-projektek.py", "telepites")
+        component(PROJECTS_SCRIPT, "install")
     except Failure as problem:
-        # Enélkül is használható a szerver, a parancs újra futtatható.
-        print(f"Ez most nem sikerült, de a többi működik. Később futtasd újra: sudo home-server telepites\n{problem}")
+        # The server works without it, and the command can be run again.
+        print(f"This part failed, but the rest works. Run it again later: sudo home-server install\n{problem}")
 
     first = not json.loads(GATEWAY_CONFIG.read_text())["token_sha256"]
-    print("\nKész, a szerver fut.")
+    print("\nDone, the server is running.")
     if first:
         show_connection(make_token())
     else:
-        print("A korábbi token változatlanul érvényes.")
-    print(f"\nPortainer: https://{local_address()}:{PORTAINER_PORT} (belépés: sudo home-server jelszavak)")
+        print("The earlier token still works.")
+    print(f"\nPortainer: https://{local_address()}:{PORTAINER_PORT} (login: sudo home-server passwords)")
 
 
 def check_services():
-    """Az átjárón és minden kötelező szolgáltatáson végigmegy, és csak akkor enged tovább, ha mind fut."""
+    """Goes through the gateway and every required service, and passes only when all of them run."""
     services = json.loads(GATEWAY_CONFIG.read_text())["services"]
-    waiting = {"Átjáró": GATEWAY_PORT, **{SERVICE_NAMES[name]: services[name]["port"]
-                                         for name in ("postgres", "minio", "mcp")}}
+    waiting = {"Gateway": GATEWAY_PORT, **{SERVICE_NAMES[name]: services[name]["port"]
+                                          for name in ("postgres", "minio", "mcp")}}
     for _ in range(60):
         waiting = {label: port for label, port in waiting.items() if port_is_free(port)}
         if not waiting:
             return
         time.sleep(1)
-    raise Failure(f"Nem indult el: {', '.join(waiting)}. Napló: sudo journalctl -u {GATEWAY} -n 50, "
-                  "illetve a Portainerben a konténereknél.")
+    raise Failure(f"Did not start: {', '.join(waiting)}. Log: sudo journalctl -u {GATEWAY} -n 50, "
+                  "or the containers in Portainer.")
 
 
 def need_install():
     if not SETTINGS.exists() or not GATEWAY_CONFIG.exists():
-        raise Failure("A szerver még nincs telepítve: sudo home-server telepites")
+        raise Failure("The server is not installed yet: sudo home-server install")
+
+
+def check():
+    found = problems()
+    if found:
+        raise Failure("\n".join(found))
+    print("Everything is ready for the installation.")
 
 
 def new_token():
@@ -463,25 +474,25 @@ def status():
     need_install()
     services = json.loads(GATEWAY_CONFIG.read_text())["services"]
     active = succeeds("systemctl", "is-active", GATEWAY)
-    print(f"{'Átjáró':<20}{'fut' if active else 'NEM FUT'}")
-    print(f"{'Portainer':<20}{'NEM FUT' if port_is_free(PORTAINER_PORT) else 'fut'}")
+    print(f"{'Gateway':<20}{'running' if active else 'NOT RUNNING'}")
+    print(f"{'Portainer':<20}{'NOT RUNNING' if port_is_free(PORTAINER_PORT) else 'running'}")
     for name, label in SERVICE_NAMES.items():
         if name in services:
-            print(f"{label:<20}{'NEM FUT' if port_is_free(services[name]['port']) else 'fut'}")
+            print(f"{label:<20}{'NOT RUNNING' if port_is_free(services[name]['port']) else 'running'}")
         else:
-            print(f"{label:<20}nincs telepítve")
+            print(f"{label:<20}not installed")
 
 
 def torrent():
     need_install()
-    component("home-server-torrent.py", "telepites")
-    print("A torrent kliens fut. Az alkalmazásban kapcsolódj újra.")
+    component(TORRENT_SCRIPT, "install")
+    print("The torrent client is running. Reconnect in the app.")
 
 
 def uninstall():
     need_install()
-    for name in ("home-server-torrent.py", "home-server-projektek.py", f"{GATEWAY}.py"):
-        component(name, "eltavolitas")
+    for name in (TORRENT_SCRIPT, PROJECTS_SCRIPT, GATEWAY_SCRIPT):
+        component(name, "uninstall")
     for project in (STACK, "portainer"):
         ids = run("docker", "ps", "-aq", "--filter", f"label=com.docker.compose.project={project}").split()
         if ids:
@@ -489,19 +500,21 @@ def uninstall():
             run("docker", "rm", *ids)
     COMMAND.unlink(missing_ok=True)
     shutil.rmtree(PROGRAM_DIR, ignore_errors=True)
-    print(f"A szerver leállt. Megmaradtak: {ROOT}, /srv/projektek, /srv/torrent, {SETTINGS} és a Docker.")
-    print("Új telepítés után a régi adatok újra elérhetők, de új token kell.")
+    print(f"The server is stopped. Kept: {ROOT}, /srv/projektek, /srv/torrent, {SETTINGS} and Docker.")
+    print("After a new installation the old data is available again, but a new token is needed.")
 
 
 def main():
-    actions = {"telepites": install, "allapot": status, "uj-token": new_token,
-               "jelszavak": passwords, "torrent": torrent, "eltavolitas": uninstall}
+    actions = {"check": check, "install": install, "status": status, "new-token": new_token,
+               "passwords": passwords, "torrent": torrent, "uninstall": uninstall}
     parser = argparse.ArgumentParser(prog="home-server", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("parancs", choices=actions)
-    command = parser.parse_args().parancs
+    # The old Hungarian command names keep working.
+    parser.add_argument("command", choices=actions, metavar="COMMAND", type=lambda name: ALIASES.get(name, name),
+                        help=", ".join(actions))
+    command = parser.parse_args().command
     if os.geteuid() != 0:
-        sys.exit("Rendszergazdai jog kell hozzá: sudo.")
+        sys.exit("This needs administrator rights: run it with sudo.")
     try:
         actions[command]()
     except Failure as problem:

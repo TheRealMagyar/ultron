@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Egyetlen fájlba csomagolja a szerver verziót: dist/home-server-telepito.sh"""
+"""Packs the server version into a single file: dist/home-server-install.sh"""
 
 import base64
 import gzip
@@ -8,49 +8,49 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUTPUT = ROOT / "dist" / "home-server-telepito.sh"
+OUTPUT = ROOT / "dist" / "home-server-install.sh"
 
-# A csomagban lévő név, és hogy melyik fájlból készül.
+# The name in the package, and the file it is made from.
 FILES = {
-    "home-server.py": "szerver/home-server.py",
-    "home-server-atjaro.py": "pi/home-server-atjaro-filmek.py",
-    "home-server-projektek.py": "pi/home-server-projektek.py",
-    "home-server-projektek.js": "pi/home-server-projektek.js",
+    "home-server.py": "server/home-server.py",
+    "home-server-gateway.py": "pi/home-server-gateway.py",
+    "home-server-projects.py": "pi/home-server-projects.py",
+    "home-server-projects.js": "pi/home-server-projects.js",
     "home-server-torrent.py": "pi/home-server-torrent.py",
 }
 
 SCRIPT = """#!/usr/bin/env bash
-# Home Server, szerver verzió. Használat a szervergépen:
-#   sudo bash home-server-telepito.sh
+# Home Server, server version. Usage on the server machine:
+#   sudo bash home-server-install.sh
 set -euo pipefail
 
-csomag() {
-  base64 -d <<'CSOMAG'
+package() {
+  base64 -d <<'PACKAGE'
 @PAYLOAD@
-CSOMAG
+PACKAGE
 }
 
-telepites() {
+install_server() {
   if [[ $EUID -ne 0 ]]; then
-    echo "Rendszergazdaként futtasd: sudo bash home-server-telepito.sh" >&2
+    echo "Run it as administrator: sudo bash home-server-install.sh" >&2
     exit 1
   fi
   if ! command -v apt-get >/dev/null; then
-    echo "Debian, Ubuntu vagy 64 bites Raspberry Pi OS kell hozzá." >&2
+    echo "Debian, Ubuntu or 64-bit Raspberry Pi OS is needed." >&2
     exit 1
   fi
   if ! command -v python3 >/dev/null; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 >/dev/null
   fi
-  MUNKA=$(mktemp -d)
-  trap 'rm -rf "$MUNKA"' EXIT
-  csomag | tar -xz -C "$MUNKA"
-  python3 -I "$MUNKA/home-server.py" telepites </dev/null
+  WORK=$(mktemp -d)
+  trap 'rm -rf "$WORK"' EXIT
+  package | tar -xz -C "$WORK"
+  python3 -I "$WORK/home-server.py" install </dev/null
 }
 
-# A végén hívjuk, így félig letöltött fájl nem kezd el telepíteni.
-telepites
+# Called at the end, so a half-downloaded file does not start installing.
+install_server
 """
 
 
@@ -58,7 +58,7 @@ def main():
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w") as tar:
         for name, source in FILES.items():
-            # Windowson a Git átírhatja a sorvégeket, a szerveren viszont LF kell.
+            # Git may change line endings on Windows, but the server needs LF.
             content = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
             entry = tarfile.TarInfo(name)
             entry.size = len(content)
@@ -67,7 +67,7 @@ def main():
     payload = base64.encodebytes(gzip.compress(archive.getvalue(), mtime=0)).decode().strip()
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_bytes(SCRIPT.replace("@PAYLOAD@", payload).encode())
-    print(f"Kész: {OUTPUT} ({OUTPUT.stat().st_size // 1024} KB)")
+    print(f"Done: {OUTPUT} ({OUTPUT.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
