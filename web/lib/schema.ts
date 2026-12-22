@@ -71,7 +71,18 @@ CREATE TABLE IF NOT EXISTS settings (
 INSERT INTO ranks (name, admin, download, upload, delete, torrents)
 SELECT * FROM (VALUES
   ('Admin', true, true, true, true, true),
-  ('Feltöltő', false, true, true, false, true),
-  ('Letöltő', false, true, false, false, true)
+  ('Uploader', false, true, true, false, true),
+  ('Downloader', false, true, false, false, true)
 ) AS initial WHERE NOT EXISTS (SELECT FROM ranks);
+
+-- Az első változat magyar rangnevei egyszer kapnak angol nevet. Utána az admin bárhogy átnevezheti őket.
+DO $$ BEGIN
+  INSERT INTO settings VALUES ('english-ranks', 'true') ON CONFLICT DO NOTHING;
+  IF FOUND THEN
+    UPDATE ranks SET name = 'Uploader'
+      WHERE name = 'Feltöltő' AND NOT EXISTS (SELECT FROM ranks WHERE name = 'Uploader');
+    UPDATE ranks SET name = 'Downloader'
+      WHERE name = 'Letöltő' AND NOT EXISTS (SELECT FROM ranks WHERE name = 'Downloader');
+  END IF;
+END $$;
 `;

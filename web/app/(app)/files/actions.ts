@@ -23,6 +23,6 @@ export async function deleteFile(bucket: string, path: string): Promise<Result> 
   }
   // Ha később azonos nevű fájl kerül ide, az ne legyen magától megosztva.
   await query("DELETE FROM shares WHERE kind = 'file' AND bucket = $1 AND path = $2", [bucket, path]);
-  revalidatePath('/fajlok');
+  revalidatePath('/files');
   return {};
 }

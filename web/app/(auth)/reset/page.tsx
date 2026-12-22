@@ -14,7 +14,7 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
         <label className="field"><span>{t('Új jelszó')}</span><input type="password" name="password" autoComplete="new-password" minLength={10} required /></label>
         <label className="field"><span>{t('Új jelszó még egyszer')}</span><input type="password" name="again" autoComplete="new-password" required /></label>
       </ActionForm>
-      <nav className="auth-links"><Link href="/elfelejtett">{t('Új link kérése')}</Link></nav>
+      <nav className="auth-links"><Link href="/forgot">{t('Új link kérése')}</Link></nav>
     </>
   );
 }

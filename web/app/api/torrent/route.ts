@@ -7,7 +7,7 @@ import { listTorrents, torrentFilePath, TorrentsUnavailable } from '@/lib/torren
 export async function GET(request: Request) {
   const values = new URL(request.url).searchParams;
   const hash = values.get('hash') ?? '';
-  const index = values.get('fajl') ?? '';
+  const index = values.get('file') ?? '';
   const user = await currentUser();
   if (!user || !/^\d{1,9}$/.test(index)) return notFound();
   const access = await accessOf(user);

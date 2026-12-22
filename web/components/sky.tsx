@@ -16,8 +16,8 @@ const SURFACES = {
 } as const;
 
 const FRAME_MS = 33;
-// Kis kijelzőn, jellemzően telefonon, nem töltjük le a több megás képeket.
-const GLOBE_MIN_WIDTH = 800;
+// Videokártya nélkül a gömb lassan rajzolódik ki, ezért másodpercenként egyszer lép.
+const SLOW_FRAME_MS = 1000;
 
 type Star = { x: number; y: number; size: number; color: string; alpha: number; speed: number; phase: number };
 
@@ -136,7 +136,7 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
       paint(performance.now());
     };
     const tick = (now: number) => {
-      if (!still.matches && now - lastFrame >= FRAME_MS - 4) {
+      if (!still.matches && now - lastFrame >= (globe?.slow ? SLOW_FRAME_MS : FRAME_MS - 4)) {
         lastFrame = now;
         paint(now);
       }
@@ -157,17 +157,15 @@ export function Sky({ theme, planet }: { theme: 'dark' | 'extra'; planet: Planet
     window.addEventListener('resize', resized);
     still.addEventListener('change', build);
     ball.addEventListener('webglcontextlost', lost);
-    if (window.innerWidth >= GLOBE_MIN_WIDTH) {
-      createGlobe(ball, planet)
-        .then((created) => {
-          if (closed) created?.destroy();
-          else if (created) {
-            globe = created;
-            build();
-          }
-        })
-        .catch((error: unknown) => console.error('A bolygó képe nem tölthető be:', error));
-    }
+    createGlobe(ball, planet)
+      .then((created) => {
+        if (closed) created?.destroy();
+        else if (created) {
+          globe = created;
+          build();
+        }
+      })
+      .catch((error: unknown) => console.error('A bolygó képe nem tölthető be:', error));
     return () => {
       closed = true;
       cancelAnimationFrame(frame);

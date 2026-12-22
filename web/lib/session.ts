@@ -53,12 +53,12 @@ export const currentUser = cache(async (): Promise<User | null> => {
 });
 
 export async function requireUser(): Promise<User> {
-  return await currentUser() ?? redirect('/belepes');
+  return await currentUser() ?? redirect('/login');
 }
 
 export async function requireAdmin(): Promise<User> {
   const user = await requireUser();
-  if (!user.rank.admin) redirect('/fajlok');
+  if (!user.rank.admin) redirect('/files');
   return user;
 }
 

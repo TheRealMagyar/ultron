@@ -11,10 +11,10 @@ if (process.env.SETTINGS_FILE) {
   Object.assign(process.env, JSON.parse(readFileSync(process.env.SETTINGS_FILE, 'utf8')));
 }
 
-const isUpload = (request) => request.method === 'PUT' && request.url.startsWith('/api/fajl?');
+const isUpload = (request) => request.method === 'PUT' && request.url.startsWith('/api/upload?');
 
-// Egy lassan küldött kérés ne foglalhassa sokáig a memóriát. A feltöltés viszont órákig is
-// tarthat, ezért ott csak az számít, hogy érkezik-e még adat.
+// Egy lassan küldött kérés ne foglalhassa sokáig a memóriát. Egy feltöltött darab viszont
+// lassú neten percekig is jöhet, ezért ott csak az számít, hogy érkezik-e még adat.
 function limitTime(request) {
   const { socket } = request;
   const seconds = isUpload(request) ? UPLOAD_IDLE_SECONDS : REQUEST_SECONDS;

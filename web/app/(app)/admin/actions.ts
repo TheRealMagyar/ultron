@@ -237,7 +237,7 @@ export async function createInvite(_previous: Result<NewInvite>, form: FormData)
     throw error;
   }
   refresh();
-  return { data: { code, link: `${await siteUrl()}/regisztracio?kod=${code}` } };
+  return { data: { code, link: `${await siteUrl()}/register?code=${code}` } };
 }
 
 export async function revokeInvite(_previous: Result, form: FormData): Promise<Result> {

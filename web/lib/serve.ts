@@ -13,7 +13,7 @@ type Source = {
 };
 
 /** Ami nincs, és amihez nincs joga, ugyanezt a választ kapja, így nem derül ki, mi létezik. */
-export const notFound = () => new Response('Nincs ilyen fájl.', {
+export const notFound = () => new Response('File not found.', {
   status: 404,
   headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
 });
@@ -26,7 +26,7 @@ function disposition(kind: 'inline' | 'attachment', name: string) {
 }
 
 export async function serve(request: Request, { name, size, etag, modified, open }: Source): Promise<Response> {
-  const viewType = new URL(request.url).searchParams.has('nezet') ? viewableType(name) : null;
+  const viewType = new URL(request.url).searchParams.has('view') ? viewableType(name) : null;
   const tag = `"${etag.replace(/[^\w-]/g, '')}"`;
   const headers = new Headers({
     'Content-Type': viewType ?? (mime.lookup(name) || 'application/octet-stream'),

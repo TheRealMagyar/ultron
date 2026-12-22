@@ -7,17 +7,17 @@ import { useT } from './language';
 type Tab = { href: string; icon: IconName; label: string };
 
 const TABS: Tab[] = [
-  { href: '/fajlok', icon: 'folder', label: 'Fájlok' },
-  { href: '/torrentek', icon: 'torrent', label: 'Torrentek' },
-  { href: '/fiok', icon: 'user', label: 'Fiókom' },
+  { href: '/files', icon: 'folder', label: 'Fájlok' },
+  { href: '/torrents', icon: 'torrent', label: 'Torrentek' },
+  { href: '/account', icon: 'user', label: 'Fiókom' },
 ];
 
 const ADMIN_TABS: Tab[] = [
-  { href: '/admin/megosztasok', icon: 'share', label: 'Megosztások' },
-  { href: '/admin/felhasznalok', icon: 'user', label: 'Felhasználók' },
-  { href: '/admin/rangok', icon: 'rank', label: 'Rangok' },
-  { href: '/admin/meghivok', icon: 'key', label: 'Meghívók' },
-  { href: '/admin/beallitasok', icon: 'settings', label: 'Beállítások' },
+  { href: '/admin/shares', icon: 'share', label: 'Megosztások' },
+  { href: '/admin/users', icon: 'user', label: 'Felhasználók' },
+  { href: '/admin/ranks', icon: 'rank', label: 'Rangok' },
+  { href: '/admin/invites', icon: 'key', label: 'Meghívók' },
+  { href: '/admin/settings', icon: 'settings', label: 'Beállítások' },
 ];
 
 export function Sidebar({ admin }: { admin: boolean }) {

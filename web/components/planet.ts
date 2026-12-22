@@ -8,7 +8,7 @@ const UNIFORMS = ['map', 'clouds', 'center', 'radius', 'air', 'pole', 'turn', 'c
 
 export type PlanetName = keyof typeof PLANETS;
 export type Horizon = { x: number; y: number; radius: number };
-export type Globe = { render: (seconds: number, horizon: Horizon, brightness: number) => void; destroy: () => void };
+export type Globe = { render: (seconds: number, horizon: Horizon, brightness: number) => void; slow: boolean; destroy: () => void };
 
 const VERTEX = `#version 300 es
 in vec2 corner;
@@ -63,7 +63,11 @@ void main() {
   color = vec4(mix(air * halo, body, inside), max(inside, halo));
 }`;
 
-async function loadImage(name: string) {
+// Telefonon a kisebb kép is éles, és töredéke a letöltendő adat.
+const SMALL_SCREEN = 800;
+
+async function loadImage(image: string) {
+  const name = window.innerWidth < SMALL_SCREEN ? `${image}-small` : image;
   const reply = await fetch(`/planets/${name}.jpg`);
   if (!reply.ok) throw new Error(`/planets/${name}.jpg: ${reply.status}`);
   return createImageBitmap(await reply.blob());
@@ -93,9 +97,16 @@ function createTexture(gl: WebGL2RenderingContext, unit: number, image: ImageBit
   if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
 }
 
-/** A forgó gömb, vagy null, ha nincs hozzá elég gyors videokártya. */
+/** A forgó gömb, vagy null, ha a böngésző nem tudja kirajzolni. A slow jelzi, ha nincs videokártya hozzá. */
 export async function createGlobe(canvas: HTMLCanvasElement, name: PlanetName): Promise<Globe | null> {
-  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  const options = { antialias: false, powerPreference: 'low-power' } as const;
+  let slow = false;
+  let context = canvas.getContext('webgl2', { ...options, failIfMajorPerformanceCaveat: true }) as WebGL2RenderingContext | null;
+  if (!context) {
+    context = canvas.getContext('webgl2', options) as WebGL2RenderingContext | null;
+    slow = true;
+  }
+  const gl = context;
   const program = gl && createProgram(gl);
   if (!gl || !program) return null;
   const { map, clouds, air, pole, start, gain } = PLANETS[name];
@@ -122,8 +133,9 @@ export async function createGlobe(canvas: HTMLCanvasElement, name: PlanetName): 
   gl.uniform1f(uniforms.cloudiness, clouds ? 0.85 : 0);
 
   return {
+    slow,
     render(seconds, { x, y, radius }, brightness) {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+      const ratio = slow ? 0.5 : Math.min(window.devicePixelRatio || 1, 1.5);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) {

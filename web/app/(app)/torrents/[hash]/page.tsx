@@ -37,7 +37,7 @@ export default async function TorrentPage({ params }: { params: Promise<{ hash: 
         <h1>{found === 'unavailable' ? t('Torrentek') : found.torrent.name}</h1>
         {access.rank.admin && found !== 'unavailable' && <ShareButton target={{ kind: 'torrent', hash }} title={found.torrent.name} />}
       </header>
-      <nav className="crumbs" aria-label={t('Hol vagy')}><Link href="/torrentek">{t('Torrentek')}</Link></nav>
+      <nav className="crumbs" aria-label={t('Hol vagy')}><Link href="/torrents">{t('Torrentek')}</Link></nav>
       {found === 'unavailable' && <p className="empty">{t('A torrent kliens most nem érhető el. Próbáld újra később.')}</p>}
       {found !== 'unavailable' && (
         <ul className="rows">

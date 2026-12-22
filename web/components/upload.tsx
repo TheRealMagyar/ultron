@@ -1,12 +1,15 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type DragEvent } from 'react';
-import { fileLink } from '@/lib/links';
+import { PART_SIZE, uploadLink } from '@/lib/links';
 import { Icon } from './icon';
 import { useT } from './language';
 
 type Item = { id: number; file: File; sent: number; state: 'waiting' | 'sending' | 'done' | 'failed'; note: string };
 
+type Reply = { status: number; id?: string; path?: string; error?: string };
+
+const ATTEMPTS = 4;
 const ERRORS: Record<string, string> = {
   name: 'Ez a fájlnév nem használható.',
   space: 'Nincs elég szabad hely a szerveren.',
@@ -23,37 +26,80 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
   const queue = useRef<Item[]>([]);
   const running = useRef(false);
   const request = useRef<XMLHttpRequest>(null);
+  const stopped = useRef(false);
+  const current = useRef('');
   const nextId = useRef(0);
 
   const change = (id: number, values: Partial<Item>) => setItems((list) => list.map((item) => (item.id === id ? { ...item, ...values } : item)));
 
+  // A keepalive miatt a lap bezárásakor is elmegy, így a szerveren nem marad félbehagyott feltöltés.
+  function abandon() {
+    if (current.current) void fetch(uploadLink({ id: current.current }), { method: 'DELETE', keepalive: true }).catch(() => {});
+    current.current = '';
+  }
+
   // fetch helyett XHR, mert csak ez jelzi, mennyi ment már fel.
-  const send = (item: Item) => new Promise<Partial<Item>>((resolve) => {
-    const xhr = new XMLHttpRequest();
-    request.current = xhr;
-    const failed = (note: string) => resolve({ state: 'failed', note: t(note) });
-    xhr.upload.onprogress = (event) => change(item.id, { sent: event.loaded });
-    xhr.onerror = () => failed('Megszakadt a kapcsolat a szerverrel.');
-    xhr.onabort = () => failed('Megszakítva.');
-    xhr.onload = () => {
-      let reply: { path?: string; error?: string } = {};
-      try {
-        reply = JSON.parse(xhr.responseText);
-      } catch {
-        // A hibaoldal nem JSON.
-      }
-      if (xhr.status !== 201 || !reply.path) {
-        failed(xhr.status === 404 ? 'Ide nem tölthetsz fel.' : ERRORS[reply.error ?? ''] ?? 'A feltöltés nem sikerült.');
-        return;
-      }
-      const saved = reply.path.slice(folder.length);
-      const renamed = saved !== item.file.name.normalize('NFC');
-      resolve({ state: 'done', sent: item.file.size, note: renamed ? t('Már volt ilyen nevű, ezért ez lett a neve: {name}', { name: saved }) : t('Kész') });
+  const call = (method: string, values: Record<string, string>, body?: Blob, onSent?: (sent: number) => void) => (
+    new Promise<Reply>((resolve) => {
+      const xhr = new XMLHttpRequest();
+      request.current = xhr;
+      if (onSent) xhr.upload.onprogress = (event) => onSent(event.loaded);
+      xhr.onloadend = () => {
+        let reply: Partial<Reply> = {};
+        try {
+          reply = JSON.parse(xhr.responseText);
+        } catch {
+          // A hibaoldal nem JSON.
+        }
+        resolve({ ...reply, status: xhr.status });
+      };
+      xhr.open(method, uploadLink(values));
+      xhr.send(body);
+    })
+  );
+
+  // Hálózati vagy szerverhibánál a darab újra próbálható, elutasításnál nincs értelme.
+  async function sendPart(id: string, part: number, item: Item): Promise<Reply> {
+    const start = (part - 1) * PART_SIZE;
+    const body = item.file.slice(start, start + PART_SIZE);
+    for (let attempt = 1; ; attempt += 1) {
+      const reply = await call('PUT', { id, part: String(part) }, body, (sent) => change(item.id, { sent: start + sent }));
+      const isTemporary = reply.status === 0 || reply.status === 429 || reply.status >= 500 || reply.error === 'interrupted';
+      if (stopped.current || !isTemporary || attempt === ATTEMPTS) return reply;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
+      if (stopped.current) return reply;
+    }
+  }
+
+  async function send(item: Item): Promise<Partial<Item>> {
+    stopped.current = false;
+    const failed = (reply: Reply): Partial<Item> => {
+      if (stopped.current) return { state: 'failed', note: t('Megszakítva.') };
+      if (reply.status === 0) return { state: 'failed', note: t('Megszakadt a kapcsolat a szerverrel.') };
+      const text = reply.status === 404 ? 'Ide nem tölthetsz fel.' : ERRORS[reply.error ?? ''] ?? 'A feltöltés nem sikerült.';
+      return { state: 'failed', note: t(text) };
     };
-    xhr.open('PUT', fileLink(bucket, folder + item.file.name));
-    xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-    xhr.send(item.file);
-  });
+
+    const started = await call('POST', { bucket, path: folder + item.file.name, size: String(item.file.size) });
+    const { id } = started;
+    if (!id) return failed(started);
+    current.current = id;
+    const parts = Math.max(1, Math.ceil(item.file.size / PART_SIZE));
+    let reply = started;
+    for (let part = 1; part <= parts && !stopped.current; part += 1) {
+      reply = await sendPart(id, part, item);
+      if (reply.status !== 200) break;
+    }
+    if (!stopped.current && reply.status === 200) reply = await call('PATCH', { id });
+    if (stopped.current || reply.status !== 200 || !reply.path) {
+      abandon();
+      return failed(reply);
+    }
+    current.current = '';
+    const saved = reply.path.slice(folder.length);
+    const renamed = saved !== item.file.name.normalize('NFC');
+    return { state: 'done', sent: item.file.size, note: renamed ? t('Már volt ilyen nevű, ezért ez lett a neve: {name}', { name: saved }) : t('Kész') };
+  }
 
   async function add(files: File[]) {
     const added = files.map((file): Item => {
@@ -74,6 +120,7 @@ export function Upload({ bucket, folder }: { bucket: string; folder: string }) {
 
   function cancel(item: Item) {
     if (item.state === 'sending') {
+      stopped.current = true;
       request.current?.abort();
       return;
     }

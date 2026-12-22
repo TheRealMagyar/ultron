@@ -55,7 +55,7 @@ export async function login(_previous: Result, form: FormData): Promise<Result> 
   loginsByNameAndAddress.clear(ownKey);
   loginsByName.clear(key);
   await startSession(user.id);
-  redirect('/fajlok');
+  redirect('/files');
 }
 
 export async function signUp(_previous: Result, form: FormData): Promise<Result> {
@@ -83,7 +83,7 @@ export async function signUp(_previous: Result, form: FormData): Promise<Result>
     throw error;
   }
   await startSession(userId);
-  redirect('/fajlok');
+  redirect('/files');
 }
 
 async function mailReset(name: string) {
@@ -127,5 +127,5 @@ export async function choosePassword(_previous: Result, form: FormData): Promise
     if (error instanceof Busy) return { error: t(BUSY) };
     throw error;
   }
-  redirect('/belepes?uj=1');
+  redirect('/login?new=1');
 }

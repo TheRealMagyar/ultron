@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
-import { deleteFile } from '@/app/(app)/fajlok/actions';
+import { deleteFile } from '@/app/(app)/files/actions';
 import { Icon } from './icon';
 import { useT } from './language';
 

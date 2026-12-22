@@ -8,7 +8,7 @@ export async function createResetLink(userId: number): Promise<string> {
   const token = newToken();
   await query('DELETE FROM resets WHERE expires_at < now()');
   await query("INSERT INTO resets (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')", [hashToken(token), userId]);
-  return `${(await siteUrl()).replace(/\/+$/, '')}/uj-jelszo?token=${token}`;
+  return `${(await siteUrl()).replace(/\/+$/, '')}/reset?token=${token}`;
 }
 
 /** Hamis, ha a link már nem érvényes. Sikernél a felhasználó mindenhonnan kijelentkezik. */

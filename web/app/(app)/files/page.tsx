@@ -27,12 +27,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FilesPage({ searchParams }: Props) {
   const access = await accessOf(await requireUser());
   const values = await searchParams;
-  const bucket = single(values.tarolo);
+  const bucket = single(values.bucket);
   if (!bucket) return <Buckets access={access} />;
 
-  const folder = single(values.mappa);
+  const folder = single(values.folder);
   if ((folder && !folder.endsWith('/')) || hasDots(folder) || !canSee(access, bucket, folder)) notFound();
-  const pages = Math.max(1, Math.min(1000, Math.trunc(Number(single(values.oldal))) || 1));
+  const pages = Math.max(1, Math.min(1000, Math.trunc(Number(single(values.page))) || 1));
   return <Folder access={access} bucket={bucket} folder={folder} pages={pages} />;
 }
 
@@ -85,7 +85,7 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
         )}
       </header>
       <nav className="crumbs" aria-label={t('Hol vagy')}>
-        <Link href="/fajlok">{t('Fájlok')}</Link>
+        <Link href="/files">{t('Fájlok')}</Link>
         <Link href={folderLink(bucket)}>{bucket}</Link>
         {parts.map((part, index) => {
           const path = `${parts.slice(0, index + 1).join('/')}/`;
@@ -125,7 +125,7 @@ async function Folder({ access, bucket, folder, pages }: { access: Access; bucke
         </ul>
       )}
       {shown.length < entries.length && (
-        <Link className="btn" scroll={false} href={`${folderLink(bucket, folder)}&oldal=${pages + 1}`}>
+        <Link className="btn" scroll={false} href={`${folderLink(bucket, folder)}&page=${pages + 1}`}>
           {t('Több ({count} van még)', { count: entries.length - shown.length })}
         </Link>
       )}

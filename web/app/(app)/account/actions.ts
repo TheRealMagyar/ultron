@@ -79,5 +79,5 @@ export async function saveLook(_previous: Result, form: FormData): Promise<Resul
 
 export async function signOut() {
   await endSession();
-  redirect('/belepes');
+  redirect('/login');
 }
