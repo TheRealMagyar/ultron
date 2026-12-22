@@ -1,0 +1,45 @@
+# Desktop app
+
+## Windows
+
+Run the `.exe` file. The installer is not signed, so Windows may show a warning: choose **More info → Run anyway**.
+
+## macOS
+
+Choose `arm64` for a Mac with Apple silicon (M1 or newer) and `x64` for an Intel Mac. Open the `.dmg` file and drag
+Home Server to Applications.
+
+The app is not notarized by Apple, so macOS refuses to open it the first time. Go to **System Settings → Privacy &
+Security**, find the message about Home Server and click **Open Anyway**.
+
+## Linux
+
+On Debian or Ubuntu, install the package:
+
+```bash
+sudo apt install ./Home-Server-<version>-linux-amd64.deb
+```
+
+On other systems, use the AppImage:
+
+```bash
+chmod +x Home-Server-<version>-linux-x86_64.AppImage
+./Home-Server-<version>-linux-x86_64.AppImage
+```
+
+The AppImage cannot add the database to the Claude desktop app, because it has no fixed place on the disk. Without a
+keyring, such as GNOME Keyring, the app does not save the token, and asks for it at each start.
+
+## Connecting
+
+1. Open **Settings** and enter the **IP address** of the server and the **token**. The installer prints both. For a new token, run `sudo home-server new-token` on the server.
+2. Click **Save and connect**.
+
+The operating system encrypts the saved token.
+
+On the same page you can also:
+
+- switch between Hungarian and English, because the app starts in Hungarian,
+- turn on two-factor sign-in, so that the token alone is not enough,
+- create the admin account of the website, or change its name and password,
+- choose the look of the app.
