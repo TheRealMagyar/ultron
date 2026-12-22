@@ -483,6 +483,30 @@
             </form>
           </section>
 
+          <section aria-labelledby="web-admin-title">
+            <h3 id="web-admin-title">A weboldal admin fiókja</h3>
+            <form id="web-admin-form" class="card settings-card connection-form" autocomplete="off" novalidate>
+              <label>
+                Felhasználónév
+                <input id="web-admin-name" type="text" maxlength="32" spellcheck="false" />
+              </label>
+              <label>
+                Új jelszó
+                <input id="web-admin-password" type="password" maxlength="200" autocomplete="new-password" />
+              </label>
+              <label>
+                Új jelszó még egyszer
+                <input id="web-admin-again" type="password" maxlength="200" autocomplete="new-password" />
+              </label>
+              <p class="hint">Ezzel lépsz be a weboldalra. A jelszó legalább 10 karakter, és ez az alkalmazás nem jegyzi meg.</p>
+              <p id="web-admin-error" class="error hidden" role="alert"></p>
+              <div class="settings-footer">
+                <p id="web-admin-notice" class="hint hidden" role="status"></p>
+                <button type="submit" id="web-admin-submit" class="btn primary" disabled>Mentés</button>
+              </div>
+            </form>
+          </section>
+
           <section id="pi-details" class="hidden" aria-labelledby="pi-details-title">
             <h3 id="pi-details-title">Szerver állapota</h3>
             <div class="card settings-card">
@@ -873,6 +897,7 @@
     <script src="projects.js"></script>
     <script src="db-browser.js"></script>
     <script src="ask.js"></script>
+    <script src="web-admin.js"></script>
     <script src="renderer.js"></script>
   </body>
 </html>

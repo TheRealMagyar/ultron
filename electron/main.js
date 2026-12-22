@@ -13,6 +13,7 @@ const projects = require('./projects');
 const projectIpc = require('./project-ipc');
 const dbBrowser = require('./db-browser');
 const player = require('./player');
+const webAdmin = require('./web-admin');
 const ask = require('./ask');
 const mcp = require('./mcp');
 
@@ -123,6 +124,7 @@ projectIpc.register();
 dbBrowser.register();
 player.register();
 ask.register();
+webAdmin.register();
 
 let activeUpload = null;
 

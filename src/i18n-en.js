@@ -214,6 +214,28 @@ i18n.add({
     'The server uses its own certificate, so the app cannot verify it by itself. Your password has not been sent yet. Accept it only if the fingerprint matches the one shown on the server.',
   'A régi tanúsítvány törölve. Kapcsolódj újra, és ellenőrizd az új ujjlenyomatát.': 'The old certificate was removed. Connect again and check the new fingerprint.',
 
+  // A weboldal admin fiókja
+  'A weboldal admin fiókja': 'Website admin account',
+  'Felhasználónév': 'Username',
+  'Új jelszó': 'New password',
+  'Új jelszó még egyszer': 'New password again',
+  'Ezzel lépsz be a weboldalra. A jelszó legalább 10 karakter, és ez az alkalmazás nem jegyzi meg.': 'You sign in to the website with this. The password needs at least 10 characters, and this app does not remember it.',
+  'Üresen marad a régi': 'Leave empty to keep it',
+  'Admin létrehozása': 'Create admin',
+  'Az adatbázishoz kapcsolódás után állítható be.': 'Can be set after connecting to the database.',
+  'Kész az admin fiók, most már beléphetsz vele a weboldalon.': 'The admin account is ready, you can now sign in on the website.',
+  'Mentve. A weboldalon mindenhol újra be kell lépned.': 'Saved. You need to sign in to the website again everywhere.',
+  'A weboldal még nincs telepítve a szerverre.': 'The website is not installed on the server yet.',
+  'Ez a felhasználónév már foglalt.': 'This username is already taken.',
+  'A felhasználónév 3–32 karakter: betű, szám, pont, kötőjel vagy aláhúzás, betűvel vagy számmal kezdve.': 'The username is 3–32 characters: letters, digits, dots, hyphens or underscores, starting with a letter or digit.',
+  'A jelszó legalább 10 karakter legyen.': 'The password must have at least 10 characters.',
+  'A jelszó legfeljebb 200 karakter lehet.': 'The password can have at most 200 characters.',
+  'A jelszóban ne legyen benne a felhasználónév.': 'The password must not contain the username.',
+  'Ez a jelszó túl könnyen kitalálható.': 'This password is too easy to guess.',
+  'A két jelszó nem egyezik.': 'The two passwords do not match.',
+  'Adj meg egy jelszót is.': 'Enter a password too.',
+  'A weboldalon nincs admin rang.': 'The website has no admin rank.',
+
   // A főfolyamat üzenetei
   'Hibás formátum.': 'Invalid format.',
   'Ismeretlen szolgáltatás.': 'Unknown service.',

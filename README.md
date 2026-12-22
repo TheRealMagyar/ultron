@@ -76,9 +76,11 @@ Frissítés: futtasd le ugyanígy az újabb `home-server-telepito.sh` fájlt. Az
 
 A tokent a Windows titkosítva tárolja, legközelebb nem kell beírni.
 
+Ha a weboldal is telepítve van, az admin fiókját szintén a **Beállítások** oldalon hozhatod létre, és később ott adhatsz neki új nevet vagy jelszót.
+
 ## Biztonság
 
-- A token olyan, mint egy jelszó. Aki ismeri, eléri a fájljaidat és az adatbázisodat, és programot futtathat a szerveren a projektek elkülönített részében. Ne küldd el senkinek.
+- A token olyan, mint egy jelszó. Aki ismeri, eléri a fájljaidat és az adatbázisodat, átírhatja a weboldal admin jelszavát, és programot futtathat a szerveren a projektek elkülönített részében. Ne küldd el senkinek.
 - Ha kiszivárgott, kérj újat. Az átjáró kiadja az alkalmazásnak a MinIO és a PostgreSQL jelszavát is, ezért új token után ezek a régi token birtokosánál maradhatnak. Kívülről viszont az átjáró nélkül nem használhatók.
 - Saját domainnel otthonon kívülről is elérhető, nyitott port nélkül, Cloudflare Tunnelen át: `pi/home-server-domain.py`. Az alkalmazás címén a Cloudflare a token mellett e-mailes kódot is kér.
 - A szerveren két port nyílik meg a hálózat felé: a 8443 (átjáró) és a 9443 (Portainer). A többi szolgáltatás csak a szerveren belül érhető el.

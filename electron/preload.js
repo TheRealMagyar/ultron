@@ -99,6 +99,10 @@ contextBridge.exposeInMainWorld('api', {
     forgetCertificate: (host, port) => ipcRenderer.invoke('db:forgetCertificate', { host, port }),
     listTables: () => ipcRenderer.invoke('db:listTables'),
   },
+  webAdmin: {
+    get: () => ipcRenderer.invoke('webAdmin:get'),
+    save: (values) => ipcRenderer.invoke('webAdmin:save', values),
+  },
   dbBrowser: Object.fromEntries(DB_BROWSER_CALLS.map((name) => (
     [name, (request) => ipcRenderer.invoke(`dbBrowser:${name}`, request)]
   ))),

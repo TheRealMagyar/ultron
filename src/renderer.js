@@ -155,6 +155,7 @@ function setPgConnected(isConnected, detail = '') {
   els.pgStatusDot.classList.toggle('online', isConnected);
   els.pgStatusDot.classList.toggle('offline', !isConnected);
   dbBrowser.setConnected(isConnected);
+  webAdmin.setConnection(isConnected);
   setMessage(els.pgStatusTitle, isConnected ? 'Kapcsolódva' : 'Nincs kapcsolat');
   setMessage(els.pgStatusDetail, detail || (isConnected
     ? 'Az adatbázis elérhető.'

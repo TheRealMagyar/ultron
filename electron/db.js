@@ -1,4 +1,4 @@
-const { Pool } = require('pg');
+const { Client, Pool } = require('pg');
 const net = require('net');
 const tls = require('tls');
 
@@ -172,6 +172,22 @@ async function disconnect() {
   return { ok: true, disconnected: true };
 }
 
+/** Ugyanazon a szerveren egy másik adatbázissal dolgozik, a mostani belépéssel. */
+async function withDatabase(database, work) {
+  if (!pool) {
+    throw new Error('Nincs aktív adatbázis-kapcsolat.');
+  }
+  const { host, port, user, password, ssl } = pool.options;
+  const client = new Client({ host, port, user, password, ssl, database, connectionTimeoutMillis: TIMEOUT_MS });
+  client.on('error', () => {});
+  try {
+    await client.connect();
+    return await work(client);
+  } finally {
+    await client.end().catch(() => {});
+  }
+}
+
 async function query(sql, params = []) {
   if (!pool) {
     throw new Error('Nincs aktív adatbázis-kapcsolat.');
@@ -216,5 +232,6 @@ module.exports = {
   connect,
   disconnect,
   query,
+  withDatabase,
   listTables,
 };
