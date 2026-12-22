@@ -47,7 +47,7 @@ Details: [Server](docs/server.md).
 
 | System | File |
 | --- | --- |
-| Windows 10 or 11 | `Home-Server-<version>-win-x64.exe` |
+| Windows 10 or 11 | `Home-Server-Setup-<version>.exe` |
 | macOS, Apple silicon | `Home-Server-<version>-mac-arm64.dmg` |
 | macOS, Intel | `Home-Server-<version>-mac-x64.dmg` |
 | Debian, Ubuntu | `Home-Server-<version>-linux-amd64.deb` |

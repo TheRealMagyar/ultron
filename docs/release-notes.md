@@ -7,7 +7,7 @@ First version of Home Server.
 
 | System | File |
 | --- | --- |
-| Windows 10 or 11 | `win-x64.exe` |
+| Windows 10 or 11 | `Home-Server-Setup-1.0.0.exe` |
 | macOS, Apple silicon | `mac-arm64.dmg` |
 | macOS, Intel | `mac-x64.dmg` |
 | Debian, Ubuntu | `linux-amd64.deb` |
