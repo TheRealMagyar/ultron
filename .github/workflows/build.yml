@@ -100,10 +100,13 @@ jobs:
         with:
           name: server
           path: dist
-      # The torrent client needs 35 GB. It is left out of the test if there is less.
+      # The torrent client needs 35 GB after the other services are in place, which take about 6 GB.
+      # It is left out of the test if there is less.
       - name: Free some space
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/share/swift /opt/hostedtoolcache \
+            /opt/microsoft /opt/google /usr/local/share/powershell /usr/local/share/boost
+          docker image prune -af > /dev/null
           df -h /
       # A container with its own systemd and Docker stands in for a freshly installed machine.
       - name: Start a fresh machine
@@ -125,7 +128,7 @@ jobs:
           free=$(docker exec machine df --output=avail -BG /srv | tail -1 | tr -dc 0-9)
           echo "$free GB free"
           options=()
-          if (( free < 38 )); then options=(--without-torrent); fi
+          if (( free < 43 )); then options=(--without-torrent); fi
           docker exec machine bash /repo/test/server-install.sh /repo/dist/home-server-install.sh "${options[@]}"
 
   release:
