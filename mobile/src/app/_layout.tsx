@@ -37,10 +37,10 @@ export default function RootLayout() {
     >
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.sky } }}>
-        <Stack.Protected guard={!session}>
+        <Stack.Protected guard={!session} redirectTo="/files">
           <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!!session}>
+        <Stack.Protected guard={!!session} redirectTo="/sign-in">
           <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
           <Stack.Screen name="pictures" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="player" options={{ presentation: 'fullScreenModal' }} />
