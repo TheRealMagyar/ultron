@@ -65,6 +65,81 @@ jobs:
           retention-days: 7
           path: screenshot.png
 
+  phone:
+    if: ${{ !inputs.server_only }}
+    name: Phone app (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KEY: ${{ secrets.ANDROID_KEY }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      # Android accepts an update only with the same signature, so a release needs the key that belongs to this repository.
+      - name: Look for the signing key
+        if: inputs.release != 'none'
+        run: |
+          [ -n "$KEY" ] && [ -n "$KEY_PASSWORD" ] || {
+            echo "::error::The secrets ANDROID_KEY and ANDROID_KEY_PASSWORD are missing. See docs/development.md, Releases."; exit 1; }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: mobile
+      - run: npx expo prebuild --platform android
+        working-directory: mobile
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: mobile/android
+      # The build signs with a test key that everyone has. It is replaced here.
+      - name: Sign
+        run: |
+          mkdir -p dist
+          built=mobile/android/app/build/outputs/apk/release/app-release.apk
+          version=$(node -p "require('./package.json').version")
+          if [ -z "$KEY" ]; then
+            cp "$built" "dist/Ultron-$version-android-TEST-KEY.apk"
+            echo "::warning::There is no signing key, so this file is only for testing."
+            exit 0
+          fi
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          base64 -d <<< "$KEY" > "$RUNNER_TEMP/key.p12"
+          "$signer" sign --ks "$RUNNER_TEMP/key.p12" --ks-type PKCS12 --ks-pass env:KEY_PASSWORD \
+            --out "dist/Ultron-$version-android.apk" "$built"
+          rm "$RUNNER_TEMP/key.p12"
+          "$signer" verify --print-certs "dist/Ultron-$version-android.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: app-android, path: dist/*.apk, retention-days: 7, if-no-files-found: error }
+
+  # Apple lets an app onto an iPhone only with the signature of the person who installs it, so this file has none.
+  iphone:
+    if: ${{ !inputs.server_only }}
+    name: Phone app (iPhone)
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npx expo prebuild --platform ios
+        working-directory: mobile
+      - name: Build
+        working-directory: mobile
+        run: |
+          xcodebuild -workspace ios/Ultron.xcworkspace -scheme Ultron -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -40; tail -40 build.log; exit 1; }
+      - name: Pack
+        run: |
+          mkdir -p dist pack/Payload
+          cp -R mobile/build/Build/Products/Release-iphoneos/Ultron.app pack/Payload/
+          (cd pack && zip -qry "../dist/Ultron-$(node -p "require('../package.json').version")-ios-unsigned.ipa" Payload)
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with: { name: app-iphone, path: dist/*.ipa, retention-days: 7, if-no-files-found: error }
+
   server:
     name: Server package
     runs-on: ubuntu-latest
@@ -139,7 +214,7 @@ jobs:
   release:
     name: Release (${{ inputs.release }})
     if: inputs.release != 'none' && !inputs.server_only
-    needs: [app, server, server-install]
+    needs: [app, phone, iphone, server, server-install]
     runs-on: ubuntu-latest
     permissions:
       contents: write

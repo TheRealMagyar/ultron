@@ -12,7 +12,8 @@
 For the installation, the file home-server-web.tgz must be in the same folder.
 
 The users and their rights go into the existing PostgreSQL, into a separate database with a
-separate user. The other databases and the home_db containers are not touched. The gateway
+separate user. The other databases and the home_db containers are not touched. A second user,
+home_server_reader, can read the tables of every database, for the queries of the phone app. The gateway
 (home-server-gateway) must be installed first.
 """
 
@@ -46,6 +47,7 @@ OLD_CODE = ROOT / "kod.regi"
 TORRENT = Path("/srv/torrent")
 
 DATABASE = "home_server_web"
+READER = "home_server_reader"
 PORT = 8088
 ALIASES = {"ellenorzes": "check", "telepites": "install", "allapot": "status", "admin-kulcs": "admin-key",
            "jelszo": "password", "eltavolitas": "uninstall"}
@@ -161,8 +163,8 @@ def psql(container, database, script, **variables):
                *options, "-U", user, "-d", database, input=script).strip()
 
 
-def prepare_database(container, password):
-    # The password has only letters, numbers, - and _ in it.
+def prepare_database(container, password, reader_password):
+    # The passwords have only letters, numbers, - and _ in it.
     main = gateway_services()["postgres"]["login"]["database"]
     psql(container, main, f"""
 DO $$ BEGIN
@@ -171,6 +173,17 @@ DO $$ BEGIN
   END IF;
 END $$;
 ALTER ROLE {DATABASE} LOGIN PASSWORD '{password}';
+""")
+    # Queries typed by hand in the phone app run as this user, which can read the tables and nothing else.
+    psql(container, main, f"""
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{READER}') THEN
+    CREATE ROLE {READER};
+  END IF;
+END $$;
+ALTER ROLE {READER} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 5 PASSWORD '{reader_password}';
+ALTER ROLE {READER} SET default_transaction_read_only = on;
+GRANT pg_read_all_data TO {READER};
 """)
     if not psql(container, main, f"SELECT 1 FROM pg_database WHERE datname = '{DATABASE}';"):
         psql(container, main, f"CREATE DATABASE {DATABASE} OWNER {DATABASE};")
@@ -250,6 +263,21 @@ def make_settings(args, services, torrents):
         "MINIO_USER": minio["login"]["user"],
         "MINIO_PASSWORD": minio["login"]["password"],
     }
+    # The website opens these only for an admin with two-factor sign-in, in the phone app.
+    settings |= {
+        "POSTGRES_HOST": postgres["host"],
+        "POSTGRES_PORT": str(postgres["port"]),
+        "POSTGRES_USER": postgres["login"]["user"],
+        "POSTGRES_PASSWORD": postgres["login"]["password"],
+        "POSTGRES_READER": READER,
+        "POSTGRES_READER_PASSWORD": previous.get("POSTGRES_READER_PASSWORD") or secrets.token_urlsafe(32),
+    }
+    if "projects" in services:
+        projects = services["projects"]
+        settings |= {
+            "PROJECTS_URL": f"http://{projects['host']}:{projects['port']}",
+            "PROJECTS_PASSWORD": projects["login"]["password"],
+        }
     if torrents:
         torrent = services["torrent"]
         settings |= {
@@ -304,7 +332,7 @@ def install(args):
     unpack()
     previous = (COMPOSE.read_text(), SETTINGS.read_text()) if COMPOSE.exists() and CODE.exists() else None
     settings = make_settings(args, services, torrents)
-    prepare_database(args.postgres_container, settings["DATABASE_PASSWORD"])
+    prepare_database(args.postgres_container, settings["DATABASE_PASSWORD"], settings["POSTGRES_READER_PASSWORD"])
 
     if previous:
         compose("down")

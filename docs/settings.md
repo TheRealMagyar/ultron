@@ -148,6 +148,9 @@ An installed website reads them from `/srv/home-server-web/beallitasok.json`. Fo
 | `SITE_URL` | no | the address until you set one on the settings page, by default `http://localhost:3000` |
 | `TORRENT_URL` | no | address of qBittorrent. Without it, the website has no torrents. |
 | `TORRENT_USER`, `TORRENT_PASSWORD`, `TORRENT_FOLDER` | with `TORRENT_URL` | login of qBittorrent, and the folder of the downloads |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | no | main login of PostgreSQL, for the databases in the phone app. Without it, they stay closed there. |
+| `POSTGRES_READER`, `POSTGRES_READER_PASSWORD` | with `POSTGRES_USER` | login for queries typed on the phone, a user that can only read |
+| `PROJECTS_URL`, `PROJECTS_PASSWORD` | no | the project runner, for the projects in the phone app |
 
 ### Where the settings are
 

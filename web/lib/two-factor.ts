@@ -81,25 +81,18 @@ export async function checkCode(userId: number, typed: string): Promise<boolean>
   return used.length > 0;
 }
 
-/** The password was right: remembers it for a few minutes, until the code arrives. */
-export async function startLogin(userId: number, passwordHash: string) {
+/** The password was right: remembers it for a few minutes, until the code arrives. Returns the token of this sign-in. */
+export async function startLogin(userId: number, passwordHash: string): Promise<string> {
   const token = newToken();
   await query('DELETE FROM logins WHERE expires_at < now()');
   await query(`INSERT INTO logins (token_hash, user_id, password_hash, expires_at) VALUES ($1, $2, $3, now() + interval '${MINUTES} minutes')`, [
     hashToken(token), userId, passwordHash,
   ]);
-  (await cookies()).set(COOKIE, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: (await headers()).get('x-forwarded-proto') === 'https',
-    path: '/login',
-    maxAge: MINUTES * 60,
-  });
+  return token;
 }
 
 /** Whose code is awaited, or null. A password changed in the meantime ends the sign-in. */
-export async function pendingLogin(): Promise<number | null> {
-  const token = (await cookies()).get(COOKIE)?.value;
+export async function pendingLogin(token: string): Promise<number | null> {
   if (!token) return null;
   const [login] = await query<{ id: number }>(
     `SELECT u.id FROM logins l JOIN users u ON u.id = l.user_id AND u.password_hash = l.password_hash
@@ -110,14 +103,28 @@ export async function pendingLogin(): Promise<number | null> {
 }
 
 /** Counts a try before the code is checked, so that parallel requests cannot get more of them. */
-export async function countTry(): Promise<boolean> {
-  const token = (await cookies()).get(COOKIE)?.value ?? '';
+export async function countTry(token: string): Promise<boolean> {
   const rows = await query(`UPDATE logins SET tries = tries + 1 WHERE token_hash = $1 AND tries < ${MAX_TRIES} RETURNING user_id`, [hashToken(token)]);
   return rows.length > 0;
 }
 
-export async function endLogin() {
-  const store = await cookies();
-  await query('DELETE FROM logins WHERE token_hash = $1', [hashToken(store.get(COOKIE)?.value ?? '')]);
-  store.set(COOKIE, '', { path: '/login', maxAge: 0 });
+export async function endLogin(token: string) {
+  await query('DELETE FROM logins WHERE token_hash = $1', [hashToken(token)]);
+}
+
+// In the browser the token of the sign-in is in a cookie. The phone app keeps it in memory.
+export const loginCookie = async () => (await cookies()).get(COOKIE)?.value ?? '';
+
+export async function setLoginCookie(token: string) {
+  (await cookies()).set(COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: (await headers()).get('x-forwarded-proto') === 'https',
+    path: '/login',
+    maxAge: MINUTES * 60,
+  });
+}
+
+export async function clearLoginCookie() {
+  (await cookies()).set(COOKIE, '', { path: '/login', maxAge: 0 });
 }

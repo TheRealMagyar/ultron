@@ -8,7 +8,10 @@ const TIMEOUT = 10_000;
 // The client sees this folder in its own container.
 const CLIENT_FOLDER = '/downloads';
 
-export type Torrent = { hash: string; name: string; size: number; progress: number; ratio: number; savePath: string };
+export type Torrent = {
+  hash: string; name: string; size: number; progress: number; ratio: number; savePath: string;
+  isStopped: boolean; downloadSpeed: number; uploadSpeed: number;
+};
 export type TorrentFile = { index: number; name: string; size: number; ready: boolean };
 
 export class TorrentsUnavailable extends Error {}
@@ -26,37 +29,75 @@ async function login(settings: NonNullable<typeof env.torrent>) {
   if (!cookie) throw new Error('The torrent client refused the sign-in.');
 }
 
-async function ask<Result>(route: string): Promise<Result> {
+async function send(route: string, body?: BodyInit): Promise<Response> {
   const settings = env.torrent;
   if (!settings) throw new TorrentsUnavailable();
-  const send = () => fetch(`${settings.url}/api/v2/${route}`, {
+  const attempt = () => fetch(`${settings.url}/api/v2/${route}`, {
+    method: body ? 'POST' : 'GET',
+    body,
     headers: { Cookie: cookie, Referer: settings.url },
     cache: 'no-store',
     signal: AbortSignal.timeout(TIMEOUT),
   });
   try {
     if (!cookie) await login(settings);
-    let reply = await send();
+    let reply = await attempt();
     if (reply.status === 401 || reply.status === 403) {
       await login(settings);
-      reply = await send();
+      reply = await attempt();
     }
-    if (!reply.ok) throw new Error(`Torrent client: ${reply.status}`);
-    return await reply.json() as Result;
+    // 409: it has this torrent already.
+    if (!reply.ok && reply.status !== 409) throw new Error(`Torrent client: ${reply.status}`);
+    return reply;
   } catch (error) {
     console.error('Torrents:', (error as Error).message);
     throw new TorrentsUnavailable();
   }
 }
 
+const ask = async <Result>(route: string) => await (await send(route)).json() as Result;
+
 export const torrentsInstalled = () => env.torrent !== null;
+
+type ClientTorrent = {
+  hash: string; name: string; size: number; progress: number; ratio: number; save_path: string; state: string; dlspeed: number; upspeed: number;
+};
 
 export async function listTorrents(access: Access): Promise<Torrent[]> {
   if (!canSeeTorrents(access)) return [];
-  const list = await ask<(Omit<Torrent, 'savePath'> & { save_path: string })[]>('torrents/info?sort=added_on&reverse=true');
+  const list = await ask<ClientTorrent[]>('torrents/info?sort=added_on&reverse=true');
   return list
     .filter((torrent) => torrentRights(access, torrent.hash).see)
-    .map(({ hash, name, size, progress, ratio, save_path: savePath }) => ({ hash, name, size, progress, ratio, savePath }));
+    .map(({ hash, name, size, progress, ratio, save_path: savePath, state, dlspeed, upspeed }) => ({
+      hash, name, size, progress, ratio, savePath,
+      // Version 4 of the client says paused, version 5 says stopped.
+      isStopped: /^(stopped|paused)/.test(state ?? ''),
+      downloadSpeed: dlspeed ?? 0,
+      uploadSpeed: upspeed ?? 0,
+    }));
+}
+
+/** Only magnet links: from another address the client itself would download, also from inside the home network. */
+export const isMagnet = (link: string) => link.length <= 10_000 && !/\s/.test(link)
+  && /^magnet:\?(.*&)?xt=urn:(btih|btmh):[0-9a-z]+(&|$)/i.test(link);
+
+// Every .torrent file is a bencode dictionary, so it starts with the letter "d".
+const isTorrentFile = (data: Uint8Array) => data[0] === 0x64;
+
+/** A magnet link or the content of a .torrent file. False if the client did not take it, mostly because it has it already. */
+export async function addTorrent(source: string | Uint8Array<ArrayBuffer>): Promise<boolean> {
+  if (typeof source === 'string' ? !isMagnet(source) : !isTorrentFile(source)) return false;
+  const form = new FormData();
+  if (typeof source === 'string') form.set('urls', source);
+  else form.set('torrents', new Blob([source], { type: 'application/x-bittorrent' }), 'new.torrent');
+  const reply = await send('torrents/add', form);
+  return reply.ok && (await reply.text()).trim() !== 'Fails.';
+}
+
+export const TORRENT_CHANGES = ['start', 'stop', 'delete'] as const;
+
+export async function changeTorrent(hash: string, change: typeof TORRENT_CHANGES[number]) {
+  await send(`torrents/${change}`, new URLSearchParams({ hashes: hash, ...(change === 'delete' && { deleteFiles: 'true' }) }));
 }
 
 export async function torrentFiles(hash: string): Promise<TorrentFile[]> {

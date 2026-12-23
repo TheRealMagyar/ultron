@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { after } from 'next/server';
 import { record } from '@/lib/activity';
-import { Busy, checkPassword } from '@/lib/crypto';
+import { Busy } from '@/lib/crypto';
 import { isDuplicate, query } from '@/lib/db';
 import { Limiter } from '@/lib/limit';
 import { clientAddress } from '@/lib/address';
@@ -12,17 +12,12 @@ import { BadCode, register } from '@/lib/register';
 import { createResetLink, resetPassword } from '@/lib/resets';
 import { text, type Result } from '@/lib/result';
 import { startSession } from '@/lib/session';
-import { checkCode, countTry, endLogin, pendingLogin, startLogin } from '@/lib/two-factor';
 import { sendMail } from '@/lib/settings';
+import { nameOf, signIn, signInWithCode, type SignInError } from '@/lib/sign-in';
+import { clearLoginCookie, loginCookie, setLoginCookie } from '@/lib/two-factor';
 import { cleanEmail, cleanUsername, passwordProblem } from '@/lib/validate';
 
 const MINUTE = 60_000;
-// The strict limit is per address, so a stranger's attempts do not lock out the owner of the account.
-const loginsByNameAndAddress = new Limiter(10, 15 * MINUTE);
-const loginsByAddress = new Limiter(60, 15 * MINUTE);
-const loginsByName = new Limiter(200, 15 * MINUTE);
-// Only someone who knows the password gets as far as the code, so a strict limit cannot lock out the owner by a stranger.
-const codesByUser = new Limiter(30, 60 * MINUTE);
 const codesByAddress = new Limiter(30, 15 * MINUTE);
 const resetsByUser = new Limiter(3, 60 * MINUTE);
 const resetsByAddress = new Limiter(10, 60 * MINUTE);
@@ -33,69 +28,33 @@ const BUSY = 'The server is busy. Try again a little later.';
 // Spaces in the password are kept.
 const secret = (form: FormData, name: string) => String(form.get(name) ?? '');
 
-export async function login(_previous: Result, form: FormData): Promise<Result> {
-  const t = await getT();
-  const name = text(form, 'username').normalize('NFC').slice(0, 100);
-  const password = secret(form, 'password').slice(0, 200);
-  const address = await clientAddress();
-  if (!loginsByAddress.allow(address)) {
-    await record('login.blocked');
-    return { error: t(TOO_MANY) };
-  }
+const SIGN_IN_ERRORS: Record<SignInError, string> = {
+  wrong: 'Wrong username or password.',
+  'too-many': TOO_MANY,
+  busy: BUSY,
+  'wrong-code': 'This code is wrong or has expired. Wait for the next one and try again.',
+  expired: 'This code is wrong or has expired. Wait for the next one and try again.',
+};
 
-  const [user] = await query<{ id: number; username: string; password_hash: string; disabled: boolean; two_factor: boolean }>(
-    'SELECT id, username, password_hash, disabled, totp_secret IS NOT NULL AS two_factor FROM users WHERE lower(username) = lower($1)',
-    [name],
-  );
-  // The id is the key, because several spellings can match the same name.
-  const key = user ? String(user.id) : name.toLowerCase();
-  const ownKey = `${key} ${address}`;
-  if (!loginsByNameAndAddress.allow(ownKey) || !loginsByName.allow(key)) {
-    await record('login.blocked', { user });
-    return { error: t(TOO_MANY) };
-  }
-  try {
-    if (!await checkPassword(password, user?.password_hash ?? null) || !user || user.disabled) {
-      // The typed name is not kept if nobody has it, because people sometimes type their password there.
-      await record('login.failed', { user });
-      return { error: t('Wrong username or password.') };
-    }
-  } catch (error) {
-    if (error instanceof Busy) return { error: t(BUSY) };
-    throw error;
-  }
-  loginsByNameAndAddress.clear(ownKey);
-  loginsByName.clear(key);
-  if (user.two_factor) {
-    await startLogin(user.id, user.password_hash);
+export async function login(_previous: Result, form: FormData): Promise<Result> {
+  const result = await signIn(text(form, 'username'), secret(form, 'password'));
+  if ('error' in result) return { error: (await getT())(SIGN_IN_ERRORS[result.error]) };
+  if ('login' in result) {
+    await setLoginCookie(result.login);
     redirect('/login/code');
   }
-  await startSession(user.id);
-  await record('login.ok', { user });
+  await startSession(result.userId);
   redirect('/files');
 }
 
-async function nameOf(id: number) {
-  return (await query<{ id: number; username: string }>('SELECT id, username FROM users WHERE id = $1', [id]))[0];
-}
-
 export async function enterCode(_previous: Result, form: FormData): Promise<Result> {
-  const t = await getT();
-  const userId = await pendingLogin();
-  if (!userId) redirect('/login');
-  const user = await nameOf(userId);
-  if (!codesByUser.allow(String(userId)) || !await countTry()) {
-    await record('login.blocked', { user });
-    return { error: t(TOO_MANY) };
+  const result = await signInWithCode(await loginCookie(), text(form, 'code'));
+  if ('error' in result) {
+    if (result.error === 'expired') redirect('/login');
+    return { error: (await getT())(SIGN_IN_ERRORS[result.error]) };
   }
-  if (!await checkCode(userId, text(form, 'code').slice(0, 40))) {
-    await record('login.wrong-code', { user });
-    return { error: t('This code is wrong or has expired. Wait for the next one and try again.') };
-  }
-  codesByUser.clear(String(userId));
-  await endLogin();
-  await startSession(userId);
-  await record('login.ok', { user });
+  await clearLoginCookie();
+  await startSession(result.userId);
   redirect('/files');
 }
 

@@ -1,0 +1,19 @@
+# Uploads a picture from the photo library. Run it after tour.yaml, which signs in.
+appId: hu.homeserver.ultron
+---
+- launchApp
+- extendedWaitUntil:
+    visible: photos
+    timeout: 20000
+- tapOn: photos
+- tapOn: Upload
+- tapOn: Pictures and videos
+- waitForAnimationToEnd
+- takeScreenshot: 10-picker
+- tapOn:
+    point: 17%,55%
+- tapOn:
+    text: Add|Done
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 11-uploaded

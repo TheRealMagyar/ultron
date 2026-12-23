@@ -1,0 +1,171 @@
+# On every change of the phone app: builds it and goes through its screens on an iPhone simulator, against a server with made-up files.
+# Nothing is published. The files of the run hold the pictures and an unsigned Android app.
+name: Phone app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  check:
+    name: Types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      app: ${{ steps.app.outputs.cache-primary-key }}
+      is-built: ${{ steps.app.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      # The build takes a quarter of an hour, so it is kept for runs that change only the tests.
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
+          key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/app.json', 'mobile/package-lock.json') }}
+          lookup-only: true
+
+  ios:
+    name: iOS build
+    needs: check
+    if: needs.check.outputs.is-built != 'true'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Ultron.xcworkspace -scheme Ultron -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -40; tail -40 build.log; exit 1; }
+      # Kept at once, so that a failure in the later steps does not cost another build.
+      - uses: actions/cache/save@v4
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
+          key: ${{ needs.check.outputs.app }}
+      - name: Size of the app
+        run: du -sh build/Build/Products/Release-iphonesimulator/Ultron.app
+
+  # On another machine: the ones with Xcode 27 are rare, and they were too slow with a simulator.
+  screens:
+    name: iPhone simulator
+    needs: [check, ios]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.ios.result != 'failure' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
+          key: ${{ needs.check.outputs.app }}
+          fail-on-cache-miss: true
+      - name: Get Maestro
+        timeout-minutes: 5
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download -R mobile-dev-inc/Maestro -p maestro.zip -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+          echo MAESTRO_CLI_NO_ANALYTICS=1 >> "$GITHUB_ENV"
+          echo MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 >> "$GITHUB_ENV"
+      - name: Start a simulator
+        timeout-minutes: 12
+        run: |
+          device=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro (' | grep -oE '[0-9A-F-]{36}')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl addmedia "$device" test/media/blue-hour.jpg test/media/clip.mp4
+          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
+      - name: Start the made-up server
+        run: |
+          mkdir -p shots
+          nohup node test/server.mjs > shots/server.log 2>&1 &
+          curl -sf --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8088/api/app || { cat shots/server.log; exit 1; }
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
+      # Without Maestro too, there is a picture and a sign that the app starts.
+      - name: Start the app
+        run: |
+          xcrun simctl launch "$DEVICE" hu.homeserver.ultron
+          sleep 12; xcrun simctl io "$DEVICE" screenshot shots/00-start.png
+      - name: Go through the screens
+        timeout-minutes: 12
+        run: |
+          cd shots
+          nohup xcrun simctl io "$DEVICE" recordVideo --codec h264 tour.mov > recorder.log 2>&1 & echo $! > recorder.pid
+          maestro --device "$DEVICE" test ../.maestro/tour.yaml --debug-output debug < /dev/null
+      - name: Finish the recording
+        if: always()
+        timeout-minutes: 2
+        run: |
+          kill -INT "$(cat shots/recorder.pid)" || true
+          sleep 6; xcrun simctl io "$DEVICE" screenshot shots/end.png
+          ps -Ao rss,%cpu,comm | grep 'Ultron.app/Ultron' | grep -v grep | tee shots/usage.txt || true
+      - name: Upload a picture
+        timeout-minutes: 6
+        continue-on-error: true
+        run: |
+          cd shots
+          maestro --device "$DEVICE" test ../.maestro/upload.yaml --debug-output debug < /dev/null
+          grep UPLOADED server.log
+      - name: Use of memory at rest
+        if: always()
+        timeout-minutes: 2
+        run: |
+          xcrun simctl terminate "$DEVICE" hu.homeserver.ultron || true
+          xcrun simctl launch "$DEVICE" hu.homeserver.ultron; sleep 20
+          ps -Ao rss,%cpu,comm | grep 'Ultron.app/Ultron' | grep -v grep | tee -a shots/usage.txt
+      # Small copies in the log too, for tools that can read the log but not the files of the run.
+      - name: Small copies
+        if: always()
+        timeout-minutes: 4
+        run: |
+          cd shots; mkdir -p small
+          for picture in *.png; do sips -s format jpeg -s formatOptions 75 -Z 1500 "$picture" --out "small/${picture%.png}.jpg" > /dev/null || true; done
+          avconvert --preset Preset960x540 --source tour.mov --output small/tour.mp4 || true
+          for file in small/* server.log usage.txt; do
+            [ -f "$file" ] && { echo "::group::copy $(basename "$file")"; base64 -i "$file" -b 4000; echo "::endgroup::"; }
+          done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-pictures, path: mobile/shots, retention-days: 7 }
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: android-app, path: mobile/android/app/build/outputs/apk/release/*.apk, retention-days: 7, if-no-files-found: error }

@@ -19,6 +19,21 @@ export const env = {
       secretKey: required('MINIO_PASSWORD'),
     };
   },
+  // The two below are only for an admin with two-factor sign-in, in the phone app. Without the settings they stay closed.
+  get databases() {
+    if (!process.env.POSTGRES_USER) return null;
+    return {
+      host: required('POSTGRES_HOST'),
+      port: Number(process.env.POSTGRES_PORT) || 5432,
+      main: { user: process.env.POSTGRES_USER, password: required('POSTGRES_PASSWORD') },
+      // For the queries typed by hand. This user can only read, and has no other rights on the server.
+      reader: { user: required('POSTGRES_READER'), password: required('POSTGRES_READER_PASSWORD') },
+    };
+  },
+  get projects() {
+    if (!process.env.PROJECTS_URL) return null;
+    return { url: process.env.PROJECTS_URL, password: required('PROJECTS_PASSWORD') };
+  },
   // The site also works without a torrent client.
   get torrent() {
     if (!process.env.TORRENT_URL) return null;

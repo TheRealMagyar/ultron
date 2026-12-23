@@ -63,6 +63,24 @@ export function read(bucket: string, path: string, start: number, length: number
   return client().getPartialObject(bucket, path, start, length);
 }
 
+/** False if there is one with this name already. */
+export async function createBucket(name: string): Promise<boolean> {
+  if (await client().bucketExists(name)) return false;
+  await client().makeBucket(name);
+  return true;
+}
+
+/** Only an empty bucket: MinIO itself refuses the others, so no file can be lost. */
+export async function removeBucket(name: string): Promise<boolean> {
+  try {
+    await client().removeBucket(name);
+    return true;
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === 'BucketNotEmpty') return false;
+    throw error;
+  }
+}
+
 export async function remove(bucket: string, path: string) {
   await client().removeObject(bucket, path);
 }

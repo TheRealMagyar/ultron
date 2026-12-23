@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { getT } from '@/lib/look';
-import { pendingLogin } from '@/lib/two-factor';
+import { loginCookie, pendingLogin } from '@/lib/two-factor';
 import { enterCode } from '../../actions';
 
 export default async function CodePage() {
-  if (!await pendingLogin()) redirect('/login');
+  if (!await pendingLogin(await loginCookie())) redirect('/login');
   const t = await getT();
   return (
     <>

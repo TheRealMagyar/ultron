@@ -1,0 +1,31 @@
+// The databases and the projects of the server, in the phone app.
+const texts: Record<string, string> = {
+  'This row was changed or deleted in the meantime. Refresh the list and try again.': 'Ezt a sort közben módosították vagy törölték. Frissítsd a listát, és próbáld újra.',
+  'One of the values is too long for its column.': 'Az egyik érték túl hosszú ehhez az oszlophoz.',
+  'One of the numbers is too large or too small for its column.': 'Az egyik szám túl nagy vagy túl kicsi ehhez az oszlophoz.',
+  'One of the dates or times cannot be understood.': 'Az egyik dátum vagy idő nem értelmezhető.',
+  'One of the values does not fit the type of its column.': 'Az egyik érték nem illik az oszlop típusához.',
+  'This column has to be filled in.': 'Ezt az oszlopot kötelező kitölteni.',
+  'A link from another table does not allow this change.': 'Egy másik tábla kapcsolata nem engedi ezt a módosítást.',
+  'There is a row with this value already, and it cannot be there twice.': 'Ilyen értékű sor már van, és itt nem lehet kettő.',
+  'The value breaks a rule of the table.': 'Az érték nem felel meg a tábla szabályának.',
+  'Only queries that read can be run here.': 'Itt csak olvasó lekérdezés futtatható.',
+  'This is not allowed here.': 'Itt ez nem engedélyezett.',
+  'The SQL is not written correctly.': 'Hibás az SQL írásmódja.',
+  'There is no such column.': 'Nincs ilyen oszlop.',
+  'This database no longer exists.': 'Ez az adatbázis már nem létezik.',
+  'There is no such table.': 'Nincs ilyen tábla.',
+  'Something else is using the table now. Try again a little later.': 'A táblát most más használja. Próbáld újra kicsit később.',
+  'It took too long, so it was stopped.': 'Túl sokáig tartott, ezért leállt.',
+  'The database refused this.': 'Az adatbázis ezt visszautasította.',
+  'The database cannot be reached right now.': 'Az adatbázis most nem érhető el.',
+  'The databases are not set up for the website.': 'A weboldalon nincsenek beállítva az adatbázisok.',
+  'This database belongs to the server itself.': 'Ez az adatbázis a szerver sajátja.',
+  'The server is busy. Try again a little later.': 'A szerver elfoglalt. Próbáld újra kicsit később.',
+  'The project runner is not set up for the website.': 'A weboldalon nincs beállítva a projektfuttató.',
+  'The project runner cannot be reached right now.': 'A projektfuttató most nem érhető el.',
+  'The Pi is working on this project right now. Try again a little later.': 'Ezen a projekten éppen dolgozik a Pi. Próbáld újra kicsit később.',
+  'This project is no longer on the server.': 'Ez a projekt már nincs a szerveren.',
+};
+
+export default texts;
