@@ -1,6 +1,7 @@
 // A short, readable name from the User-Agent. The visitor can send anything there,
 // so the result only ever holds words from these lists.
 const PROGRAMS: [RegExp, string][] = [
+  [/^ultronapp\//i, 'Ultron app'],
   [/discordbot/i, 'Discord'],
   [/telegrambot/i, 'Telegram'],
   [/whatsapp/i, 'WhatsApp'],

@@ -11,12 +11,17 @@ const DAYS = 30;
 
 export type User = { id: number; username: string; email: string | null; rank: Rank };
 
-export async function startSession(userId: number) {
+/** Makes a session and returns its token. The phone app keeps the token itself, the browser gets it in a cookie. */
+export async function createSession(userId: number): Promise<string> {
   const token = newToken();
   await query('DELETE FROM sessions WHERE expires_at < now()');
   await query(`INSERT INTO sessions VALUES ($1, $2, now() + interval '${DAYS} days')`, [hashToken(token), userId]);
   await query('UPDATE users SET last_login = now() WHERE id = $1', [userId]);
-  (await cookies()).set(COOKIE, token, {
+  return token;
+}
+
+export async function startSession(userId: number) {
+  (await cookies()).set(COOKIE, await createSession(userId), {
     httpOnly: true,
     sameSite: 'lax',
     // Behind a domain the proxy reports HTTPS. On the home network, by IP address, it is still HTTP.
@@ -26,22 +31,28 @@ export async function startSession(userId: number) {
   });
 }
 
+/** The phone app sends its token in this header, which another website cannot make a browser send. */
+export async function appToken(): Promise<string | null> {
+  return /^Bearer ([\w-]{43})$/.exec((await headers()).get('authorization') ?? '')?.[1] ?? null;
+}
+
+const currentToken = async () => await appToken() ?? (await cookies()).get(COOKIE)?.value;
+
 export async function endSession() {
-  const store = await cookies();
-  const token = store.get(COOKIE)?.value;
+  const token = await currentToken();
   if (token) await query('DELETE FROM sessions WHERE token_hash = $1', [hashToken(token)]);
-  store.delete(COOKIE);
+  (await cookies()).delete(COOKIE);
 }
 
 /** The password has changed: every other session and pending password link becomes invalid. */
 export async function endOtherSessions(userId: number) {
-  const token = (await cookies()).get(COOKIE)?.value ?? '';
+  const token = await currentToken() ?? '';
   await query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, hashToken(token)]);
   await query('DELETE FROM resets WHERE user_id = $1', [userId]);
 }
 
 export const currentUser = cache(async (): Promise<User | null> => {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const token = await currentToken();
   if (!token) return null;
   const [user] = await query<User>(
     `SELECT u.id, u.username, u.email, to_jsonb(r) AS rank
