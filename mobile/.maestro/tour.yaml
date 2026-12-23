@@ -15,11 +15,10 @@ appId: hu.homeserver.ultron
     text: Continue
     optional: true
 - inputText: localhost
-- tapOn:
-    id: username
+# The next key goes on to the next field, because the keyboard covers the last one.
+- pressKey: Enter
 - inputText: Dana
-- tapOn:
-    id: password
+- pressKey: Enter
 - inputText: made-up-password
 - pressKey: Enter
 - extendedWaitUntil:
