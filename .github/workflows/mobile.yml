@@ -105,7 +105,7 @@ jobs:
         run: |
           mkdir -p shots
           nohup node test/server.mjs > shots/server.log 2>&1 &
-          sleep 2; curl -sf http://localhost:8088/api/app
+          curl -sf --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:8088/api/app || { cat shots/server.log; exit 1; }
           xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
       # Without Maestro too, there is a picture and a sign that the app starts.
       - name: Start the app
@@ -139,6 +139,17 @@ jobs:
           xcrun simctl terminate "$DEVICE" hu.homeserver.ultron || true
           xcrun simctl launch "$DEVICE" hu.homeserver.ultron; sleep 20
           ps -Ao rss,%cpu,comm | grep 'Ultron.app/Ultron' | grep -v grep | tee -a shots/usage.txt
+      # Small copies in the log too, for tools that can read the log but not the files of the run.
+      - name: Small copies
+        if: always()
+        timeout-minutes: 4
+        run: |
+          cd shots; mkdir -p small
+          for picture in *.png; do sips -s format jpeg -s formatOptions 75 -Z 1500 "$picture" --out "small/${picture%.png}.jpg" > /dev/null || true; done
+          avconvert --preset Preset960x540 --source tour.mov --output small/tour.mp4 || true
+          for file in small/* server.log usage.txt; do
+            [ -f "$file" ] && { echo "::group::copy $(basename "$file")"; base64 -i "$file" -b 4000; echo "::endgroup::"; }
+          done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios-pictures, path: mobile/shots, retention-days: 7 }
