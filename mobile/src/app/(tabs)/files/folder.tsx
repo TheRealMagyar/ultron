@@ -1,15 +1,16 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, View } from 'react-native';
 import type { IconName } from '@/components/icon';
 import { Menu } from '@/components/menu';
 import type { MenuItem } from '@/components/menu-types';
-import { ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
+import { IconButton, ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
 import { UploadButton } from '@/components/upload-button';
 import { deleteFile, filePath, listFolder, messageOf, type Entry, type FileEntry } from '@/lib/api';
 import { formatDate, formatSize, useLanguage, useT } from '@/lib/i18n';
 import { kindOf } from '@/lib/kinds';
 import { openFile, type Openable } from '@/lib/open';
+import { setNewestFirst, useNewestFirst } from '@/lib/order';
 import { useSession } from '@/lib/session';
 import { useColors } from '@/lib/theme';
 import { download, useUploaded } from '@/lib/transfers';
@@ -45,7 +46,19 @@ export default function FolderScreen() {
   const t = useT();
   const colors = useColors();
   const session = useSession();
-  const { data, error, pulling, pull, reload, change } = useLoad(`${bucket}/${folder}`, () => listFolder(bucket, folder));
+  const newest = useNewestFirst();
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  // The server is asked only when the typing pauses.
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(typed.trim()), typed ? 350 : 0);
+    return () => clearTimeout(timer);
+  }, [typed]);
+  const arrangement = { search, newest };
+  const { data, isCurrent, error, pulling, pull, reload, change } = useLoad(
+    `${bucket}/${folder}\n${search}\n${newest}`,
+    () => listFolder(bucket, folder, arrangement),
+  );
   const [chosen, setChosen] = useState<FileEntry | null>(null);
   const loadingMore = useRef(false);
   const entries = data?.entries;
@@ -69,10 +82,10 @@ export default function FolderScreen() {
   }, [bucket, entries]);
 
   async function loadMore() {
-    if (!data || data.entries.length >= data.total || loadingMore.current) return;
+    if (!data || !isCurrent || data.entries.length >= data.total || loadingMore.current) return;
     loadingMore.current = true;
     try {
-      const next = await listFolder(bucket, folder, data.entries.length);
+      const next = await listFolder(bucket, folder, arrangement, data.entries.length);
       // Something may have been added or deleted since the previous page.
       const known = new Set(data.entries.map(keyOf));
       const added = next.entries.filter((entry) => !known.has(entry.path));
@@ -117,11 +130,33 @@ export default function FolderScreen() {
       <Stack.Screen
         options={{
           title: folder ? folder.split('/').at(-2) : bucket,
-          headerRight: data?.upload ? () => <UploadButton bucket={bucket} folder={folder} /> : undefined,
+          headerRight: () => (
+            <View style={{ flexDirection: 'row' }}>
+              <IconButton
+                icon="sort"
+                label={newest ? t('Order by name') : t('Newest first')}
+                color={newest ? colors.accent : colors.muted}
+                onPress={() => setNewestFirst(!newest)}
+              />
+              {data?.upload && <UploadButton bucket={bucket} folder={folder} />}
+            </View>
+          ),
+          headerSearchBarOptions: {
+            placeholder: t('Search in this folder'),
+            cancelButtonText: t('Cancel'),
+            autoCapitalize: 'none',
+            hideWhenScrolling: true,
+            onChangeText: ({ nativeEvent }) => setTyped(nativeEvent.text),
+            onCancelButtonPress: () => setTyped(''),
+            textColor: colors.text,
+            tintColor: colors.accent,
+          },
         }}
       />
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
         data={entries}
         keyExtractor={keyOf}
         getItemLayout={layoutOf}
@@ -132,7 +167,7 @@ export default function FolderScreen() {
         onEndReached={loadMore}
         onEndReachedThreshold={1}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={pull} tintColor={colors.accent} />}
-        ListEmptyComponent={<ListMessage error={error} isLoading={!data} text={t('This folder is empty.')} onRetry={pull} />}
+        ListEmptyComponent={<ListMessage error={error} isLoading={!data} text={search ? t('Nothing has this name here.') : t('This folder is empty.')} onRetry={pull} />}
         ListFooterComponent={data && data.entries.length < data.total ? <ActivityIndicator color={colors.accent} style={{ padding: 20 }} /> : undefined}
       />
       {chosen && <Menu title={chosen.name} items={actions.filter((item) => !!item)} onClose={() => setChosen(null)} />}

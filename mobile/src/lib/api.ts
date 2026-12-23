@@ -126,8 +126,9 @@ export async function refreshUser() {
 }
 
 export const listBuckets = () => call<{ buckets: string[] }>('GET', '/api/app/files');
-export const listFolder = (bucket: string, folder: string, from = 0) => (
-  call<FolderPage>('GET', '/api/app/files', { bucket, folder, from })
+export type Arrangement = { search: string; newest: boolean };
+export const listFolder = (bucket: string, folder: string, { search, newest }: Arrangement, from = 0) => (
+  call<FolderPage>('GET', '/api/app/files', { bucket, folder, from, q: search, sort: newest ? 'new' : undefined })
 );
 export const deleteFile = (bucket: string, path: string) => call('DELETE', '/api/app/files', { bucket, path });
 export const listTorrents = () => call<{ torrents: Torrent[] }>('GET', '/api/app/torrents');

@@ -23,7 +23,7 @@ const TYPES = { jpg: 'image/jpeg', mp4: 'video/mp4', txt: 'text/plain', heic: 'i
 const uploads = new Map();
 let link = null;
 
-function list(bucket, folder, from) {
+function list(bucket, folder, from, search, newest) {
   const found = new Map();
   for (const [name, { size }] of files) {
     if (!name.startsWith(`${bucket}/${folder}`)) continue;
@@ -33,7 +33,7 @@ function list(bucket, folder, from) {
       ? { type: 'folder', name: first, path: `${folder}${first}/` }
       : { type: 'file', name: first, path: folder + rest, size, modified: '2026-12-01T10:00:00Z', download: true, delete: true });
   }
-  const entries = [...found.values()].sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'folder' ? -1 : 1));
+  const entries = [...found.values()].filter(({ name }) => name.toLowerCase().includes(search.toLowerCase())).sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) * (newest ? -1 : 1) : a.type === 'folder' ? -1 : 1));
   return { upload: true, total: entries.length, entries: entries.slice(from, from + 200) };
 }
 
@@ -79,7 +79,7 @@ http.createServer(async (request, response) => {
   if (route === 'GET /api/app/session') return reply({ user });
   if (route === 'DELETE /api/app/session') return reply({});
   if (route === 'GET /api/app/files') {
-    return reply(get('bucket') ? list(get('bucket'), get('folder'), Number(get('from'))) : { buckets: ['documents', 'films', 'photos'] });
+    return reply(get('bucket') ? list(get('bucket'), get('folder'), Number(get('from')), get('q'), get('sort') === 'new') : { buckets: ['documents', 'films', 'photos'] });
   }
   if (route === 'DELETE /api/app/files') return files.delete(place) ? reply({}) : reply({ error: 'missing' }, 404);
   if (route === 'GET /api/app/torrents') {

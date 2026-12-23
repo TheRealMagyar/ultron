@@ -27,6 +27,20 @@ appId: hu.homeserver.ultron
     visible: evening.jpg.*
     timeout: 10000
 - takeScreenshot: 03-folder
+- tapOn: Newest first
+- swipe:
+    direction: DOWN
+- tapOn: Search in this folder
+- inputText: ice
+- extendedWaitUntil:
+    notVisible: evening.jpg.*
+    timeout: 10000
+- takeScreenshot: 03-search
+- tapOn: Cancel
+- extendedWaitUntil:
+    visible: evening.jpg.*
+    timeout: 10000
+- tapOn: Order by name
 - tapOn: evening.jpg.*
 - waitForAnimationToEnd
 - takeScreenshot: 04-picture
