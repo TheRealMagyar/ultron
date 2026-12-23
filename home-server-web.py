@@ -250,6 +250,19 @@ def make_settings(args, services, torrents):
         "MINIO_USER": minio["login"]["user"],
         "MINIO_PASSWORD": minio["login"]["password"],
     }
+    # The website opens these only for an admin with two-factor sign-in, in the phone app.
+    settings |= {
+        "POSTGRES_HOST": postgres["host"],
+        "POSTGRES_PORT": str(postgres["port"]),
+        "POSTGRES_USER": postgres["login"]["user"],
+        "POSTGRES_PASSWORD": postgres["login"]["password"],
+    }
+    if "projects" in services:
+        projects = services["projects"]
+        settings |= {
+            "PROJECTS_URL": f"http://{projects['host']}:{projects['port']}",
+            "PROJECTS_PASSWORD": projects["login"]["password"],
+        }
     if torrents:
         torrent = services["torrent"]
         settings |= {
