@@ -17,7 +17,9 @@ defaults:
 
 jobs:
   ios:
-    name: iOS
+    name: iOS build
+    outputs:
+      app: ${{ steps.app.outputs.cache-primary-key }}
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -51,15 +53,24 @@ jobs:
           key: ${{ steps.app.outputs.cache-primary-key }}
       - name: Size of the app
         run: du -sh build/Build/Products/Release-iphonesimulator/Ultron.app
-      - name: Start a simulator
-        run: |
-          device=$(xcrun simctl list devices available | grep -m1 'iPhone 18 Pro (' | grep -oE '[0-9A-F-]{36}')
-          echo "DEVICE=$device" >> "$GITHUB_ENV"
-          xcrun simctl boot "$device"
-          xcrun simctl bootstatus "$device"
-          xcrun simctl addmedia "$device" test/media/blue-hour.jpg test/media/clip.mp4
-          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
+
+  # On another machine: the ones with Xcode 27 are rare, and they were too slow with a simulator.
+  screens:
+    name: iPhone simulator
+    needs: ios
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache/restore@v4
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
+          key: ${{ needs.ios.outputs.app }}
+          fail-on-cache-miss: true
       - name: Get Maestro
+        timeout-minutes: 5
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           gh release download -R mobile-dev-inc/Maestro -p maestro.zip -D "$RUNNER_TEMP"
@@ -68,6 +79,15 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
           echo MAESTRO_CLI_NO_ANALYTICS=1 >> "$GITHUB_ENV"
           echo MAESTRO_DRIVER_STARTUP_TIMEOUT=240000 >> "$GITHUB_ENV"
+      - name: Start a simulator
+        timeout-minutes: 12
+        run: |
+          device=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro (' | grep -oE '[0-9A-F-]{36}')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl addmedia "$device" test/media/blue-hour.jpg test/media/clip.mp4
+          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
       - name: Start the made-up server
         run: |
           mkdir -p shots
