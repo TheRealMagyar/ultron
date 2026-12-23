@@ -16,14 +16,14 @@ defaults:
     working-directory: mobile
 
 jobs:
-  ios:
-    name: iOS build
+  check:
+    name: Types and tests
+    # The kept app is only found from the same kind of machine.
+    runs-on: macos-26
+    timeout-minutes: 10
     outputs:
       app: ${{ steps.app.outputs.cache-primary-key }}
-    runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      is-built: ${{ steps.app.outputs.cache-hit }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,10 +36,23 @@ jobs:
         with:
           path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
           key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/app.json', 'mobile/package-lock.json') }}
-      - if: steps.app.outputs.cache-hit != 'true'
-        run: npx expo prebuild --platform ios
+          lookup-only: true
+
+  ios:
+    name: iOS build
+    needs: check
+    if: needs.check.outputs.is-built != 'true'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
       - name: Build
-        if: steps.app.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           xcodebuild -workspace ios/Ultron.xcworkspace -scheme Ultron -configuration Release -sdk iphonesimulator \
@@ -47,17 +60,17 @@ jobs:
             > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -40; tail -40 build.log; exit 1; }
       # Kept at once, so that a failure in the later steps does not cost another build.
       - uses: actions/cache/save@v4
-        if: steps.app.outputs.cache-hit != 'true'
         with:
           path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
-          key: ${{ steps.app.outputs.cache-primary-key }}
+          key: ${{ needs.check.outputs.app }}
       - name: Size of the app
         run: du -sh build/Build/Products/Release-iphonesimulator/Ultron.app
 
   # On another machine: the ones with Xcode 27 are rare, and they were too slow with a simulator.
   screens:
     name: iPhone simulator
-    needs: ios
+    needs: [check, ios]
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.ios.result != 'failure' }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -67,7 +80,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
-          key: ${{ needs.ios.outputs.app }}
+          key: ${{ needs.check.outputs.app }}
           fail-on-cache-miss: true
       - name: Get Maestro
         timeout-minutes: 5
