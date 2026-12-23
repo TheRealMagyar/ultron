@@ -21,11 +21,25 @@ appId: hu.homeserver.ultron
 - pressKey: Enter
 - inputText: made-up-password
 - pressKey: Enter
+# The system offers to save the password, over the whole screen. It is not always in what Maestro sees, so then by its place.
 - extendedWaitUntil:
-    visible: photos
+    visible: Not Now
+    timeout: 15000
+    optional: true
+- tapOn:
+    text: Not Now
+    optional: true
+- runFlow:
+    when:
+      notVisible: photos.*
+    commands:
+      - tapOn:
+          point: 32%,63%
+- extendedWaitUntil:
+    visible: photos.*
     timeout: 20000
 - takeScreenshot: 02-files
-- tapOn: photos
+- tapOn: photos.*
 - extendedWaitUntil:
     visible: blue-hour.jpg.*
     timeout: 10000
@@ -42,7 +56,7 @@ appId: hu.homeserver.ultron
     notVisible: blue-hour.jpg.*
     timeout: 10000
 - takeScreenshot: 03-search
-- tapOn: Cancel
+- tapOn: Cancel|[Cc]lose
 - extendedWaitUntil:
     visible: blue-hour.jpg.*
     timeout: 10000
@@ -94,4 +108,3 @@ appId: hu.homeserver.ultron
 - tapOn: Sam.*
 - waitForAnimationToEnd
 - takeScreenshot: 12-user-menu
-- tapOn: Cancel
