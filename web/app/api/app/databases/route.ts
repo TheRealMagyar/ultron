@@ -1,11 +1,13 @@
 import { record } from '@/lib/activity';
 import { forProtectedAdmin, readBody, refuse, reply } from '@/lib/app-api';
-import { changeRow, listDatabases, listTables, readPage, readRow, runQuery, type RowKey, type Table } from '@/lib/databases';
+import { changeRow, isOwnSchema, listDatabases, listTables, readPage, readRow, runQuery, type RowKey, type Table } from '@/lib/databases';
 
 // The databases for the phone app: looking at tables, changing single rows, and queries that only read.
 const MAX_BODY = 1024 ** 2;
 const isName = (value: unknown): value is string => typeof value === 'string' && value !== '' && value.length <= 100 && !value.includes('\0');
-const tableOf = ({ schema, table }: Record<string, unknown>): Table | null => (isName(schema) && isName(table) ? { schema, name: table } : null);
+const tableOf = ({ schema, table }: Record<string, unknown>): Table | null => (
+  isName(schema) && isOwnSchema(schema) && isName(table) ? { schema, name: table } : null
+);
 
 function keyOf(value: unknown): RowKey | null {
   if (!Array.isArray(value) || value.length !== 3) return null;
@@ -25,6 +27,7 @@ export const GET = (request: Request) => forProtectedAdmin(async () => {
   const values = Object.fromEntries(new URL(request.url).searchParams);
   if (!isName(values.database)) return reply({ databases: await listDatabases() });
   const table = tableOf(values);
+  if (!table && values.table) return refuse(404, 'missing');
   if (!table) return reply({ tables: await listTables(values.database) });
   const from = /^\d{1,9}$/.test(values.from ?? '') ? Number(values.from) : 0;
   return reply(await readPage(values.database, table, { search: (values.q ?? '').slice(0, 200), from }));

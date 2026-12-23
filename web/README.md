@@ -43,7 +43,7 @@ Set the public https address on the Settings page first, because the links use i
 
 ## Two-factor sign-in
 
-Everyone can turn it on for themselves on the **My account** page, with Google Authenticator or a similar app. The databases and the projects open in the phone app only for an admin who has it turned on. A new password does not turn it off. Someone who lost their phone can sign in with a recovery code. Without those, another admin can turn it off on the Users page, or on the server:
+Everyone can turn it on for themselves on the **My account** page, with Google Authenticator or a similar app. The databases and the projects open in the phone app only for an admin who has it turned on. Queries typed there run as the PostgreSQL user `home_server_reader`, which cannot change anything. It can read every table, and with that also the hashed passwords of the PostgreSQL users. A new password does not turn it off. Someone who lost their phone can sign in with a recovery code. Without those, another admin can turn it off on the Users page, or on the server:
 
 ```bash
 sudo home-server-web two-factor-off NAME

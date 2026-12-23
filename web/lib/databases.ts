@@ -4,7 +4,7 @@ import { env } from './env';
 import { Explained } from './explained';
 import { firstWord, isReading } from './sql';
 
-// The databases of the server for the phone app, with the login of the main user. The rules are those of the desktop app:
+// The databases of the server for the phone app, with the login of the main user, except for queries typed by hand. The rules are those of the desktop app:
 // a row is found by its place and version, so a row that changed meanwhile is never overwritten. The databases of the
 // server's own parts cannot be opened here, because one of them holds the users of this website.
 const SYSTEM = ['postgres', 'home_server_web'];
@@ -50,11 +50,18 @@ function explain(error: unknown): never {
 
 let open = 0;
 
-/** One connection and one transaction for each request, so nothing stays open on the server. */
-async function transaction<Result>(database: string, isReadOnly: boolean, work: (client: Client) => Promise<Result>): Promise<Result> {
+/** Every part of the server has its own database. The app does not show them, and they cannot be opened by name either. */
+function checkDatabase(database: string) {
   if (!env.databases) throw new Explained('The databases are not set up for the website.');
   if (SYSTEM.includes(database)) throw new Explained('This database belongs to the server itself.');
-  return connected(env.databases, database, async (client) => {
+}
+
+/** One connection and one transaction for each request, so nothing stays open on the server. */
+async function transaction<Result>(
+  database: string, isReadOnly: boolean, work: (client: Client) => Promise<Result>, login: 'main' | 'reader' = 'main',
+): Promise<Result> {
+  checkDatabase(database);
+  return connected(login, database, async (client) => {
     await client.query(isReadOnly ? 'BEGIN READ ONLY' : 'BEGIN');
     const result = await work(client);
     await client.query('COMMIT');
@@ -62,11 +69,13 @@ async function transaction<Result>(database: string, isReadOnly: boolean, work: 
   });
 }
 
-async function connected<Result>(login: NonNullable<typeof env.databases>, database: string, work: (client: Client) => Promise<Result>) {
+async function connected<Result>(login: 'main' | 'reader', database: string, work: (client: Client) => Promise<Result>) {
+  if (!env.databases) throw new Explained('The databases are not set up for the website.');
   if (open >= MAX_CONNECTIONS) throw new Explained('The server is busy. Try again a little later.');
   open += 1;
+  const { host, port } = env.databases;
   const client = new Client({
-    ...login, database, connectionTimeoutMillis: TIMEOUT, statement_timeout: STATEMENT_TIMEOUT, lock_timeout: 5_000,
+    host, port, ...env.databases[login], database, connectionTimeoutMillis: TIMEOUT, statement_timeout: STATEMENT_TIMEOUT, lock_timeout: 5_000,
     application_name: 'Ultron phone app',
   });
   client.on('error', () => {});
@@ -85,8 +94,7 @@ async function connected<Result>(login: NonNullable<typeof env.databases>, datab
 export type Database = { name: string; bytes: number };
 
 export async function listDatabases(): Promise<Database[]> {
-  if (!env.databases) throw new Explained('The databases are not set up for the website.');
-  return connected(env.databases, 'postgres', async (client) => (await client.query<Database>(
+  return connected('main', 'postgres', async (client) => (await client.query<Database>(
     `SELECT datname AS name, pg_database_size(oid)::float8 AS bytes FROM pg_database
      WHERE datallowconn AND NOT datistemplate AND datname <> ALL ($1) ORDER BY datname`,
     [SYSTEM],
@@ -94,6 +102,9 @@ export async function listDatabases(): Promise<Database[]> {
 }
 
 export type Table = { schema: string; name: string };
+/** The catalogs of PostgreSQL hold the password hashes of every user, so only the tables of the person can be opened. */
+export const isOwnSchema = (schema: string) => schema !== 'information_schema' && !schema.startsWith('pg_');
+
 const tableSql = ({ schema, name }: Table) => `${escapeIdentifier(schema)}.${escapeIdentifier(name)}`;
 
 /** The number of rows is the estimate of the server, because counting a big table is slow. -1: not known yet. */
@@ -198,13 +209,13 @@ export const changeRow = (database: string, table: Table, change: RowChange) => 
 const single = (text: string) => ({ text, rowMode: 'array', queryMode: 'extended' }) as QueryArrayConfig;
 
 /**
- * A query typed by hand can only read. The extended protocol accepts a single statement, so the text cannot end the
- * read-only transaction. The role is one more guard: functions that open files or run programs refuse it.
+ * A query typed by hand can only read. It runs with a login of its own that has no other right, because the main user
+ * could take back any limit from inside the query. The extended protocol accepts a single statement.
  */
-export const runQuery = (database: string, sql: string) => {
+export async function runQuery(database: string, sql: string) {
   if (!isReading(sql)) throw new Explained('Only queries that read can be run here.');
+  await letReaderIn(database);
   return transaction(database, true, async (client) => {
-    await client.query('SET LOCAL ROLE pg_read_all_data');
     // A cursor brings only the first rows, so a big table does not fill the memory. SHOW and EXPLAIN are always short.
     const isShort = ['show', 'explain'].includes(firstWord(sql));
     if (!isShort) await client.query(single(`DECLARE found NO SCROLL CURSOR FOR ${sql}`));
@@ -214,8 +225,18 @@ export const runQuery = (database: string, sql: string) => {
       hasMore: result.rows.length > RESULT_ROWS,
       rows: result.rows.slice(0, RESULT_ROWS).map((row) => row.map(asText)),
     };
+  }, 'reader');
+}
+
+/** A database made for one application lets nobody else in by default. */
+async function letReaderIn(database: string) {
+  checkDatabase(database);
+  const reader = env.databases!.reader.user;
+  await connected('main', 'postgres', async (client) => {
+    const { rows } = await client.query<{ allowed: boolean }>('SELECT has_database_privilege($1, $2, $3) AS allowed', [reader, database, 'CONNECT']);
+    if (!rows[0]!.allowed) await client.query(`GRANT CONNECT ON DATABASE ${escapeIdentifier(database)} TO ${escapeIdentifier(reader)}`);
   });
-};
+}
 
 function asText(value: unknown): Cell {
   if (value === null || value === undefined) return null;

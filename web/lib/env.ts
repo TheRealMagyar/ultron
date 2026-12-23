@@ -25,8 +25,9 @@ export const env = {
     return {
       host: required('POSTGRES_HOST'),
       port: Number(process.env.POSTGRES_PORT) || 5432,
-      user: process.env.POSTGRES_USER,
-      password: required('POSTGRES_PASSWORD'),
+      main: { user: process.env.POSTGRES_USER, password: required('POSTGRES_PASSWORD') },
+      // For the queries typed by hand. This user can only read, and has no other rights on the server.
+      reader: { user: required('POSTGRES_READER'), password: required('POSTGRES_READER_PASSWORD') },
     };
   },
   get projects() {
