@@ -1,4 +1,4 @@
-import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import { readStored, store } from './storage';
 import { createStore } from './store';
 
@@ -41,4 +41,7 @@ export const TINTS = {
   folder: '#74e4ff', storage: '#74e4ff', image: '#ff8cc6', video: '#ffb27c', audio: '#b99cff', file: '#8fb1ff', torrent: '#5fe6a8',
 };
 
-export const FONT = { medium: 'ChakraPetch_500Medium', bold: 'ChakraPetch_600SemiBold' };
+// iOS knows a font by the name inside it, Android and the browser by the name of its file.
+export const FONT = Platform.OS === 'ios'
+  ? { medium: 'ChakraPetch-Medium', bold: 'ChakraPetch-SemiBold' }
+  : { medium: 'ChakraPetch_500Medium', bold: 'ChakraPetch_600SemiBold' };

@@ -98,6 +98,7 @@ jobs:
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
+          xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl addmedia "$device" test/media/blue-hour.jpg test/media/clip.mp4
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
       - name: Start the made-up server
