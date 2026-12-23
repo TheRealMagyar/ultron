@@ -1,6 +1,6 @@
 // A stand-in for the website with made-up files, for trying the app: node test/server.mjs
 // It checks the token and the parts of an upload, like the real one.
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { createReadStream, readdirSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
@@ -13,8 +13,7 @@ const stored = (name) => ({ size: statSync(path.join(MEDIA, name)).size, file: p
 const text = Buffer.from('Made-up notes.\n');
 
 const files = new Map([
-  ['photos/evening.jpg', stored('evening.jpg')],
-  ['photos/ice.jpg', stored('ice.jpg')],
+  ...readdirSync(MEDIA).filter((name) => name.endsWith('.jpg')).map((name) => [`photos/${name}`, stored(name)]),
   ['films/clip.mp4', stored('clip.mp4')],
   ['documents/notes.txt', { size: text.length, data: text }],
   ...Array.from({ length: 450 }, (_, index) => [`documents/archive/scan-${String(index).padStart(4, '0')}.txt`, { size: text.length, data: text }]),
@@ -96,6 +95,9 @@ http.createServer(async (request, response) => {
     return reply({ url: link?.url ?? null, exists: link !== null, expiresAt: link?.expiresAt ?? null, isPublic: true });
   }
   if (url.pathname === '/api/file' && files.has(place)) return sendFile(request, response, { ...files.get(place), name: place });
+  if (route === 'GET /api/app/thumb') {
+    return files.get(place)?.file ? sendFile(request, response, { ...files.get(place), name: place }) : reply({ error: 'missing' }, 404);
+  }
   if (url.pathname === '/api/torrent') return sendFile(request, response, { ...files.get('films/clip.mp4'), name: 'clip.mp4' });
   if (url.pathname === '/api/upload') {
     if (request.method === 'POST') {
@@ -122,4 +124,4 @@ http.createServer(async (request, response) => {
     return reply({});
   }
   return reply({ error: 'missing' }, 404);
-}).listen(8088, () => console.log(`Ready: http://localhost:8088, Dana / made-up-password, ${readFileSync(path.join(MEDIA, 'ice.jpg')).length} byte test picture`));
+}).listen(8088, () => console.log('Ready: http://localhost:8088, Dana / made-up-password'));

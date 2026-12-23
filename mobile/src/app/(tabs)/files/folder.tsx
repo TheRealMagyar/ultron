@@ -1,37 +1,50 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, RefreshControl, View } from 'react-native';
-import type { IconName } from '@/components/icon';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
+import { Icon } from '@/components/icon';
 import { Menu } from '@/components/menu';
 import type { MenuItem } from '@/components/menu-types';
-import { IconButton, ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
+import { Sky } from '@/components/sky';
+import { Badge, IconButton, ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
 import { UploadButton } from '@/components/upload-button';
-import { deleteFile, filePath, listFolder, messageOf, type Entry, type FileEntry } from '@/lib/api';
-import { formatDate, formatSize, useLanguage, useT } from '@/lib/i18n';
-import { kindOf } from '@/lib/kinds';
+import { deleteFile, filePath, listFolder, messageOf, thumbPath, type Entry, type FileEntry } from '@/lib/api';
+import { countOf, formatDate, formatSize, useLanguage, useT } from '@/lib/i18n';
+import { hasThumbnail, kindOf } from '@/lib/kinds';
 import { openFile, type Openable } from '@/lib/open';
-import { setNewestFirst, useNewestFirst } from '@/lib/order';
+import { asPictures, newestFirst } from '@/lib/order';
 import { useSession } from '@/lib/session';
-import { useColors } from '@/lib/theme';
+import { FONT, themed, useColors } from '@/lib/theme';
 import { download, useUploaded } from '@/lib/transfers';
 import { useLoad } from '@/lib/use-load';
 
-const iconOf = (name: string): IconName => {
+const TOOLS_HEIGHT = 52;
+const EDGE = 14;
+const GAP = 10;
+const NAME_HEIGHT = 30;
+
+const iconOf = (name: string) => {
   const kind = kindOf(name, Platform.OS);
   return kind === 'other' ? 'file' : kind;
 };
 
-const layoutOf = (_: unknown, index: number) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index });
+const layoutOf = (_: unknown, index: number) => ({ length: ROW_HEIGHT, offset: TOOLS_HEIGHT + ROW_HEIGHT * index, index });
 const keyOf = (entry: Entry) => entry.path;
 
+type EntryProps = { bucket: string; entry: Entry; onOpen: (entry: Entry) => void; onMore: (entry: FileEntry) => void };
+
+const pictureOf = (bucket: string, entry: FileEntry) => (entry.download && hasThumbnail(entry.name) ? thumbPath(bucket, entry) : undefined);
+
 // Memoised, so that loading more does not draw the rows again that are already there.
-const EntryRow = memo(function EntryRow({ entry, onOpen, onMore }: { entry: Entry; onOpen: (entry: Entry) => void; onMore: (entry: FileEntry) => void }) {
+const EntryRow = memo(function EntryRow({ bucket, entry, onOpen, onMore, isFirst, isLast }: EntryProps & { isFirst: boolean; isLast: boolean }) {
   const t = useT();
   useLanguage();
-  if (entry.type === 'folder') return <Row icon="folder" title={entry.name} chevron onPress={() => onOpen(entry)} />;
+  const edges = { isFirst, isLast };
+  if (entry.type === 'folder') return <Row {...edges} icon="folder" title={entry.name} chevron onPress={() => onOpen(entry)} />;
   return (
     <Row
+      {...edges}
       icon={iconOf(entry.name)}
+      picture={pictureOf(bucket, entry)}
       title={entry.name}
       note={[formatSize(entry.size), entry.modified && formatDate(entry.modified)].filter(Boolean).join(' · ')}
       onPress={entry.download ? () => onOpen(entry) : undefined}
@@ -41,12 +54,34 @@ const EntryRow = memo(function EntryRow({ entry, onOpen, onMore }: { entry: Entr
   );
 });
 
+const EntryTile = memo(function EntryTile({ bucket, entry, onOpen, onMore, side }: EntryProps & { side: number }) {
+  const styles = useStyles();
+  const isFolder = entry.type === 'folder';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={entry.name}
+      onPress={isFolder || entry.download ? () => onOpen(entry) : undefined}
+      onLongPress={!isFolder && (entry.download || entry.delete) ? () => onMore(entry) : undefined}
+      style={({ pressed }) => ({ width: side, height: side + NAME_HEIGHT, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Badge icon={isFolder ? 'folder' : iconOf(entry.name)} size={side} picture={isFolder ? undefined : pictureOf(bucket, entry)} />
+      <Text style={styles.tileName} numberOfLines={1} ellipsizeMode="middle" maxFontSizeMultiplier={1.15}>{entry.name}</Text>
+    </Pressable>
+  );
+});
+
 export default function FolderScreen() {
   const { bucket = '', folder = '' } = useLocalSearchParams<{ bucket: string; folder?: string }>();
+  const styles = useStyles();
   const t = useT();
   const colors = useColors();
+  const { width } = useWindowDimensions();
   const session = useSession();
-  const newest = useNewestFirst();
+  const newest = newestFirst.use();
+  const isGrid = asPictures.use();
+  const columns = isGrid ? Math.max(3, Math.floor(width / 170)) : 1;
+  const side = Math.floor((width - 2 * EDGE - (columns - 1) * GAP) / columns);
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   // The server is asked only when the typing pauses.
@@ -62,6 +97,7 @@ export default function FolderScreen() {
   const [chosen, setChosen] = useState<FileEntry | null>(null);
   const loadingMore = useRef(false);
   const entries = data?.entries;
+  const count = entries?.length ?? 0;
 
   const uploaded = useUploaded();
   const seen = useRef(uploaded.count);
@@ -130,17 +166,7 @@ export default function FolderScreen() {
       <Stack.Screen
         options={{
           title: folder ? folder.split('/').at(-2) : bucket,
-          headerRight: () => (
-            <View style={{ flexDirection: 'row' }}>
-              <IconButton
-                icon="sort"
-                label={newest ? t('Order by name') : t('Newest first')}
-                color={newest ? colors.accent : colors.muted}
-                onPress={() => setNewestFirst(!newest)}
-              />
-              {data?.upload && <UploadButton bucket={bucket} folder={folder} />}
-            </View>
-          ),
+          headerRight: data?.upload ? () => <UploadButton bucket={bucket} folder={folder} /> : undefined,
           headerSearchBarOptions: {
             placeholder: t('Search in this folder'),
             cancelButtonText: t('Cancel'),
@@ -154,13 +180,42 @@ export default function FolderScreen() {
         }}
       />
       <FlatList
+        // The number of columns can only change with a new list.
+        key={columns}
+        numColumns={columns}
+        columnWrapperStyle={isGrid ? { gap: GAP, paddingHorizontal: EDGE, marginBottom: GAP } : undefined}
+        removeClippedSubviews={false}
         contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         data={entries}
         keyExtractor={keyOf}
-        getItemLayout={layoutOf}
-        renderItem={({ item }) => <EntryRow entry={item} onOpen={open} onMore={setChosen} />}
+        getItemLayout={isGrid ? undefined : layoutOf}
+        ListHeaderComponent={(
+          <>
+            <Sky />
+            <View style={styles.tools}>
+              <Text style={styles.count}>{data ? countOf(t, data.total) : ''}</Text>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => newestFirst.set(!newest)} style={styles.order}>
+                <Icon name="sort" color={colors.accent} size={18} />
+                <Text style={styles.orderText}>{newest ? t('Newest first') : t('By name')}</Text>
+              </Pressable>
+              <IconButton
+                icon={isGrid ? 'list' : 'grid'}
+                label={isGrid ? t('Show as a list') : t('Show as pictures')}
+                onPress={() => asPictures.set(!isGrid)}
+              />
+            </View>
+          </>
+        )}
+        renderItem={({ item, index }) => (isGrid
+          ? <EntryTile bucket={bucket} entry={item} onOpen={open} onMore={setChosen} side={side} />
+          : (
+            <EntryRow
+              bucket={bucket} entry={item} onOpen={open} onMore={setChosen}
+              isFirst={index === 0} isLast={index === count - 1}
+            />
+          ))}
         initialNumToRender={14}
         maxToRenderPerBatch={14}
         windowSize={7}
@@ -174,3 +229,11 @@ export default function FolderScreen() {
     </>
   );
 }
+
+const useStyles = themed((colors) => ({
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 6, height: TOOLS_HEIGHT, paddingLeft: 24, paddingRight: 16 },
+  count: { flex: 1, color: colors.muted, fontSize: 14 },
+  order: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 10 },
+  orderText: { color: colors.accent, fontFamily: FONT.medium, fontSize: 15 },
+  tileName: { height: NAME_HEIGHT, paddingTop: 6, color: colors.text, fontSize: 12.5, textAlign: 'center' },
+}));

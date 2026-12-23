@@ -1,12 +1,17 @@
 import { readStored, store } from './storage';
 import { createStore } from './store';
 
-/** Whether folders show the newest file first. It stays set for every folder. */
-const newestFirst = createStore(readStored<boolean>('newest-first') ?? false);
-
-export const useNewestFirst = newestFirst.use;
-
-export function setNewestFirst(next: boolean) {
-  store('newest-first', next);
-  newestFirst.set(next);
+/** A choice about how folders are shown. It stays for every folder. */
+function choice(name: string) {
+  const chosen = createStore(readStored<boolean>(name) ?? false);
+  return {
+    use: chosen.use,
+    set(next: boolean) {
+      store(name, next);
+      chosen.set(next);
+    },
+  };
 }
+
+export const newestFirst = choice('newest-first');
+export const asPictures = choice('as-pictures');

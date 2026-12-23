@@ -28,6 +28,8 @@ export const useT = () => translators[language.use()];
 /** Outside of components, for messages made at that moment. */
 export const t: Translate = (text, values) => translators[language.get()](text, values);
 
+export const countOf = (translate: Translate, count: number) => (count === 1 ? translate('1 item') : translate('{count} items', { count }));
+
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 export function formatSize(bytes: number): string {

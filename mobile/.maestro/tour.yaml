@@ -24,24 +24,26 @@ appId: hu.homeserver.ultron
 - takeScreenshot: 02-files
 - tapOn: photos
 - extendedWaitUntil:
-    visible: evening.jpg.*
+    visible: blue-hour.jpg.*
     timeout: 10000
 - takeScreenshot: 03-folder
-- tapOn: Newest first
+- tapOn: Show as pictures
+- waitForAnimationToEnd
+- takeScreenshot: 03-pictures
+- tapOn: Show as a list
 - swipe:
     direction: DOWN
 - tapOn: Search in this folder
-- inputText: ice
+- inputText: north
 - extendedWaitUntil:
-    notVisible: evening.jpg.*
+    notVisible: blue-hour.jpg.*
     timeout: 10000
 - takeScreenshot: 03-search
 - tapOn: Cancel
 - extendedWaitUntil:
-    visible: evening.jpg.*
+    visible: blue-hour.jpg.*
     timeout: 10000
-- tapOn: Order by name
-- tapOn: evening.jpg.*
+- tapOn: blue-hour.jpg.*
 - waitForAnimationToEnd
 - takeScreenshot: 04-picture
 - swipe:
@@ -49,7 +51,7 @@ appId: hu.homeserver.ultron
 - waitForAnimationToEnd
 - takeScreenshot: 05-next-picture
 - tapOn: Close
-- tapOn: "More: ice.jpg"
+- tapOn: "More: northern-lights.jpg"
 - waitForAnimationToEnd
 - takeScreenshot: 06-menu
 - tapOn: Public link

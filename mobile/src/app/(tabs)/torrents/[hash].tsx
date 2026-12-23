@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Platform, RefreshControl } from 'react-native';
+import { FlatList, Platform, RefreshControl, View } from 'react-native';
 import { Menu } from '@/components/menu';
+import { Sky } from '@/components/sky';
 import { ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
 import { torrentFiles, torrentPath, type TorrentFile } from '@/lib/api';
 import { formatSize, useT } from '@/lib/i18n';
@@ -11,11 +12,14 @@ import { useColors } from '@/lib/theme';
 import { download } from '@/lib/transfers';
 import { useLoad } from '@/lib/use-load';
 
+const HEAD = 12;
+
 export default function TorrentScreen() {
   const { hash = '', name = '' } = useLocalSearchParams<{ hash: string; name?: string }>();
   const t = useT();
   const colors = useColors();
   const { data, error, pulling, pull } = useLoad(`torrent ${hash}`, () => torrentFiles(hash));
+  const count = data?.files.length ?? 0;
   const [chosen, setChosen] = useState<TorrentFile | null>(null);
 
   function open(file: TorrentFile) {
@@ -37,11 +41,15 @@ export default function TorrentScreen() {
         contentInsetAdjustmentBehavior="automatic"
         data={data?.files}
         keyExtractor={({ index }) => String(index)}
-        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
-        renderItem={({ item }) => {
+        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: HEAD + ROW_HEIGHT * index, index })}
+        ListHeaderComponent={<><Sky /><View style={{ height: HEAD }} /></>}
+        removeClippedSubviews={false}
+        renderItem={({ item, index }) => {
           const kind = kindOf(item.name, Platform.OS);
           return (
             <Row
+              isFirst={index === 0}
+              isLast={index === count - 1}
               icon={kind === 'other' ? 'file' : kind}
               title={baseName(item.name)}
               note={item.ready ? formatSize(item.size) : `${formatSize(item.size)} · ${t('Not finished yet')}`}

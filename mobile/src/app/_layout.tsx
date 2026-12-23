@@ -3,6 +3,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { refreshUser } from '@/lib/api';
+import '@/lib/fonts';
 import { useSession } from '@/lib/session';
 import { useColors } from '@/lib/theme';
 import { cancelAll, cleanUp } from '@/lib/transfers';

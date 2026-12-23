@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Panel } from '@/components/panel';
 import { Button } from '@/components/ui';
 import { cleanAddress } from '@/lib/address';
 import { ApiError, checkServer, messageOf, sendCode, signIn } from '@/lib/api';
@@ -91,7 +92,8 @@ export default function SignInScreen() {
         >
           <Image source={require('../../assets/splash.png')} style={styles.logo} accessible={false} />
           <Text style={styles.title} accessibilityRole="header">Ultron</Text>
-          <View style={styles.form}>
+          <Text style={styles.motto}>{t('Your own cloud')}</Text>
+          <Panel style={styles.form}>
             {pending ? (
               <>
                 <Text style={styles.hint}>
@@ -124,7 +126,7 @@ export default function SignInScreen() {
               disabled={pending ? !code.trim() : !address.trim() || !username.trim() || !password}
             />
             {pending && <Button title={t('Back')} onPress={back} />}
-          </View>
+          </Panel>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -135,13 +137,14 @@ const useStyles = themed((colors) => ({
   screen: { flex: 1 },
   earth: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 0 },
   page: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24 },
-  logo: { width: 92, height: 92 },
-  title: { color: colors.text, fontFamily: FONT.bold, fontSize: 34, marginTop: 6, marginBottom: 26 },
-  form: { width: '100%', maxWidth: 420, gap: 15 },
+  logo: { width: 124, height: 124 },
+  title: { color: colors.text, fontFamily: FONT.bold, fontSize: 44, letterSpacing: 1, marginTop: 4 },
+  motto: { color: colors.muted, fontSize: 16, marginBottom: 28 },
+  form: { width: '100%', maxWidth: 440, gap: 16 },
   field: { gap: 6 },
-  label: { color: colors.muted, fontFamily: FONT.medium, fontSize: 14 },
+  label: { color: colors.text, fontFamily: FONT.medium, fontSize: 14 },
   input: {
-    height: 50, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 6,
+    height: 50, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 14,
     backgroundColor: colors.field, color: colors.text, fontSize: 17,
   },
   hint: { color: colors.muted, fontSize: 15, lineHeight: 21 },

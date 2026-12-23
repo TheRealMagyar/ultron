@@ -1,8 +1,9 @@
 import { router, Stack } from 'expo-router';
 import { FlatList, RefreshControl } from 'react-native';
+import { Sky, Title, TITLE_HEIGHT } from '@/components/sky';
 import { ListMessage, Row, ROW_HEIGHT } from '@/components/ui';
 import { listTorrents } from '@/lib/api';
-import { formatSize, useT } from '@/lib/i18n';
+import { countOf, formatSize, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useColors } from '@/lib/theme';
 import { useLoad } from '@/lib/use-load';
@@ -17,16 +18,21 @@ export default function TorrentsScreen() {
   const { data, error, pulling, pull } = useLoad('torrents', listTorrents, ({ torrents }) => (
     torrents.some(({ progress }) => progress < 1) ? REFRESH_MS : null
   ));
+  const count = data?.torrents.length ?? 0;
   return (
     <>
-      <Stack.Screen options={{ title: t('Torrents') }} />
+      <Stack.Screen options={{ title: '' }} />
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         data={data?.torrents}
         keyExtractor={({ hash }) => hash}
-        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
-        renderItem={({ item }) => (
+        getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: TITLE_HEIGHT + ROW_HEIGHT * index, index })}
+        ListHeaderComponent={<><Sky /><Title text={t('Torrents')} note={data ? countOf(t, count) : undefined} /></>}
+        removeClippedSubviews={false}
+        renderItem={({ item, index }) => (
           <Row
+            isFirst={index === 0}
+            isLast={index === count - 1}
             icon="torrent"
             title={item.name}
             chevron

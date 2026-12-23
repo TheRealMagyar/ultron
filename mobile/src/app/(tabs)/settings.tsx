@@ -1,6 +1,8 @@
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
+import { Planet } from '@/components/planet';
+import { Sky, Title } from '@/components/sky';
 import { Button } from '@/components/ui';
 import { signOut } from '@/lib/api';
 import { setLanguage, useLanguage, useT } from '@/lib/i18n';
@@ -51,32 +53,36 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.page, { paddingTop: top + 14 }]}>
-      <Text style={styles.title} accessibilityRole="header">{t('Settings')}</Text>
+    <ScrollView contentContainerStyle={[styles.page, { paddingTop: top }]}>
+      <Sky />
+      <Title text={t('Settings')} />
       <View style={styles.section}>
         <Text style={styles.heading} accessibilityRole="header">{t('Account')}</Text>
         <View style={[styles.card, styles.account]}>
-          <Text style={styles.name}>{session.user.username}</Text>
-          <Text style={styles.note}>{session.user.rank}</Text>
-          <Text style={styles.note}>{session.server.replace(/^https?:\/\//, '')}</Text>
+          <Planet name={session.user.username} size={76} />
+          <View style={styles.who}>
+            <Text style={styles.name}>{session.user.username}</Text>
+            <Text style={styles.note}>{session.user.rank}</Text>
+            <Text style={styles.note} numberOfLines={1}>{session.server.replace(/^https?:\/\//, '')}</Text>
+          </View>
         </View>
       </View>
       <Choice title={t('Appearance')} value={theme} onChange={setTheme} options={[['extra', t('Extra dark')], ['dark', t('Dark')]]} />
       <Choice title={t('Language')} value={language} onChange={setLanguage} options={[['hu', 'Magyar'], ['en', 'English']]} />
-      <Button title={t('Sign out')} icon="logout" kind="danger" onPress={leave} />
+      <View style={styles.section}><Button title={t('Sign out')} icon="logout" kind="danger" onPress={leave} /></View>
     </ScrollView>
   );
 }
 
 const useStyles = themed((colors) => ({
-  page: { padding: 16, gap: 24, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  title: { color: colors.text, fontFamily: FONT.bold, fontSize: 28 },
-  section: { gap: 9 },
-  heading: { color: colors.muted, fontFamily: FONT.medium, fontSize: 14 },
-  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel, overflow: 'hidden' },
-  account: { padding: 16, gap: 3 },
+  page: { paddingBottom: 24, gap: 24 },
+  section: { gap: 9, marginHorizontal: 14 },
+  heading: { color: colors.muted, fontFamily: FONT.medium, fontSize: 14, marginLeft: 10 },
+  card: { borderRadius: 20, backgroundColor: colors.solid, overflow: 'hidden' },
+  account: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  who: { flex: 1, gap: 2 },
   name: { color: colors.text, fontFamily: FONT.bold, fontSize: 20 },
   note: { color: colors.muted, fontSize: 14 },
-  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 50, paddingHorizontal: 16 },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, paddingHorizontal: 16 },
   optionText: { color: colors.text, fontSize: 16 },
 }));

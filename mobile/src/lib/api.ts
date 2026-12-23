@@ -141,6 +141,8 @@ export const stopLink = (bucket: string, path: string) => call<LinkState>('DELET
 
 /** Where a file is on the server: its path on the website, without the address. */
 export const filePath = (bucket: string, path: string) => `/api/file?${queryOf({ bucket, path })}`;
+/** A small square version of a picture. A changed picture has another address, so the phone keeps the old one no longer than needed. */
+export const thumbPath = (bucket: string, { path, modified }: FileEntry) => `/api/app/thumb?${queryOf({ bucket, path, v: modified ?? undefined })}`;
 export const torrentPath = (hash: string, file: number) => `/api/torrent?${queryOf({ hash, file })}`;
 
 /** An address with the headers that pictures, films and downloads need. */

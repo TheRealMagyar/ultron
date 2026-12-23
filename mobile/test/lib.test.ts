@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { planetOf } from '../src/lib/planets.ts';
 import { cleanAddress, isHomeAddress } from '../src/lib/address.ts';
 import { hungarian } from '../src/lib/hu.ts';
 import { kindOf, safeName } from '../src/lib/kinds.ts';
@@ -44,4 +45,10 @@ test('cuts a file into the parts that the server expects', () => {
 test('translations keep the placeholders', () => {
   const names = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
   for (const [english, translated] of Object.entries(hungarian)) assert.deepEqual(names(translated), names(english), english);
+});
+
+test('a bucket always has the same planet, and different buckets do not all look alike', () => {
+  const names = ['documents', 'films', 'photos', 'music', 'backup', 'pictures'];
+  assert.deepEqual(names.map(planetOf), names.map(planetOf));
+  assert.ok(new Set(names.map((name) => planetOf(name).middle)).size >= 3);
 });

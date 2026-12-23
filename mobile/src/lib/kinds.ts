@@ -19,5 +19,8 @@ export function kindOf(name: string, system: string): Kind {
   return 'other';
 }
 
+/** The pictures the website can make a small version of. */
+export const hasThumbnail = (name: string) => /\.(jpe?g|png|webp|gif|avif)$/i.test(name);
+
 /** A name that any file system accepts. */
 export const safeName = (name: string) => baseName(name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(-120) || 'file';

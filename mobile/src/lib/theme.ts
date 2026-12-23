@@ -36,4 +36,9 @@ export function themed<Styles extends Record<string, ViewStyle | TextStyle>>(mak
   };
 }
 
+/** The colour of each kind of thing, from the logo. */
+export const TINTS = {
+  folder: '#74e4ff', storage: '#74e4ff', image: '#ff8cc6', video: '#ffb27c', audio: '#b99cff', file: '#8fb1ff', torrent: '#5fe6a8',
+};
+
 export const FONT = { medium: 'ChakraPetch_500Medium', bold: 'ChakraPetch_600SemiBold' };

@@ -32,8 +32,16 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: npm ci
       - run: npm run typecheck && npm test
-      - run: npx expo prebuild --platform ios
+      # The build takes a quarter of an hour, so it is kept for runs that change only the tests.
+      - uses: actions/cache@v4
+        id: app
+        with:
+          path: mobile/build/Build/Products/Release-iphonesimulator/Ultron.app
+          key: ios-app-${{ hashFiles('mobile/src/**', 'mobile/assets/**', 'mobile/app.json', 'mobile/package-lock.json') }}
+      - if: steps.app.outputs.cache-hit != 'true'
+        run: npx expo prebuild --platform ios
       - name: Build
+        if: steps.app.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
           xcodebuild -workspace ios/Ultron.xcworkspace -scheme Ultron -configuration Release -sdk iphonesimulator \
@@ -47,7 +55,7 @@ jobs:
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
-          xcrun simctl addmedia "$device" test/media/ice.jpg test/media/clip.mp4
+          xcrun simctl addmedia "$device" test/media/blue-hour.jpg test/media/clip.mp4
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
       - name: Get Maestro
         env: { GH_TOKEN: '${{ github.token }}' }
@@ -62,7 +70,10 @@ jobs:
           mkdir -p shots && node test/server.mjs > shots/server.log 2>&1 &
           sleep 2; mkdir -p shots; cd shots
           result=0
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --batteryState charged --batteryLevel 100
+          xcrun simctl io "$DEVICE" recordVideo --codec h264 tour.mov & recorder=$!
           maestro --device "$DEVICE" test ../.maestro/tour.yaml --debug-output debug || result=1
+          kill -INT "$recorder"; wait "$recorder" || true
           usage() { ps -Ao rss,%cpu,comm | grep 'Ultron.app/Ultron' | grep -v grep | awk -v at="$1" '{printf "%s: %.0f MB, %s%% CPU\n", at, $1/1024, $2}' | tee -a usage.txt; }
           usage 'film playing'
           xcrun simctl terminate "$DEVICE" hu.homeserver.ultron; xcrun simctl launch "$DEVICE" hu.homeserver.ultron

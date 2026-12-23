@@ -1,10 +1,12 @@
+import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useT, type Text as Key } from '@/lib/i18n';
-import { FONT, themed, useColors } from '@/lib/theme';
+import { sourceOf } from '@/lib/api';
+import { FONT, themed, TINTS, useColors } from '@/lib/theme';
 import { Icon, type IconName } from './icon';
 
 /** All rows are this high, so a list knows where each one is without measuring it. */
-export const ROW_HEIGHT = 62;
+export const ROW_HEIGHT = 68;
 // Bigger system text still has to fit into a row.
 const MAX_SCALE = 1.25;
 
@@ -41,8 +43,22 @@ export function IconButton({ icon, label, onPress, color }: { icon: IconName; la
   );
 }
 
-export function Row({ icon, title, note, onPress, onMore, moreLabel, progress, chevron = false }: {
-  icon: IconName; title: string; note?: string; onPress?: () => void; onMore?: () => void; moreLabel?: string; progress?: number; chevron?: boolean;
+/** The tinted square in front of a name. A picture covers it once its small version has arrived. */
+export function Badge({ icon, size, picture }: { icon: keyof typeof TINTS; size: number; picture?: string }) {
+  const shape = { width: size, height: size, borderRadius: Math.min(18, size * 0.27) };
+  return (
+    <View style={[shape, { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: `${TINTS[icon]}24` }]}>
+      <Icon name={icon} color={TINTS[icon]} size={size * 0.56} />
+      {picture !== undefined && (
+        <Image source={sourceOf(picture)} style={[shape, { position: 'absolute' }]} contentFit="cover" cachePolicy="disk" recyclingKey={picture} transition={120} accessible={false} />
+      )}
+    </View>
+  );
+}
+
+/** A row of a list. The first and the last one round the card that the rows make together. */
+export function Row({ icon, picture, title, note, onPress, onMore, moreLabel, progress, chevron = false, isFirst = false, isLast = false }: {
+  icon: keyof typeof TINTS; picture?: string; isFirst?: boolean; isLast?: boolean; title: string; note?: string; onPress?: () => void; onMore?: () => void; moreLabel?: string; progress?: number; chevron?: boolean;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -52,9 +68,9 @@ export function Row({ icon, title, note, onPress, onMore, moreLabel, progress, c
       disabled={!onPress && !onMore}
       onPress={onPress}
       onLongPress={onMore}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, isFirst && styles.first, isLast && styles.last, pressed && styles.pressed, !onPress && styles.off]}
     >
-      <Icon name={icon} color={onPress ? colors.accent : colors.muted} size={26} />
+      <Badge icon={icon} size={46} picture={picture} />
       <View style={styles.rowText}>
         <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle" maxFontSizeMultiplier={MAX_SCALE}>{title}</Text>
         {note !== undefined && <Text style={styles.note} numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE}>{note}</Text>}
@@ -62,6 +78,7 @@ export function Row({ icon, title, note, onPress, onMore, moreLabel, progress, c
       </View>
       {onMore && moreLabel && <IconButton icon="more" label={moreLabel} color={colors.muted} onPress={onMore} />}
       {chevron && <Icon name="chevron" color={colors.muted} size={18} />}
+      {!isLast && <View style={styles.divider} />}
     </Pressable>
   );
 }
@@ -88,21 +105,28 @@ export function ListMessage({ error, isLoading, text, onRetry }: { error: Key | 
 
 const useStyles = themed((colors) => ({
   button: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 48, paddingHorizontal: 18,
-    borderWidth: 1, borderColor: colors.line, borderRadius: 6, backgroundColor: colors.panel,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, minHeight: 52, paddingHorizontal: 20,
+    borderWidth: 1, borderColor: colors.line, borderRadius: 16, backgroundColor: colors.panel,
   },
-  primary: { borderColor: colors.accent, backgroundColor: colors.accent },
+  primary: { borderWidth: 0, backgroundColor: colors.accent, experimental_backgroundImage: `linear-gradient(100deg, ${colors.accent}, #8b9dff)` },
   danger: { borderColor: colors.danger },
   faded: { opacity: 0.5 },
   buttonText: { fontFamily: FONT.bold, fontSize: 16, flexShrink: 1 },
   iconButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, height: ROW_HEIGHT, paddingHorizontal: 16 },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: 13, height: ROW_HEIGHT, marginHorizontal: 14, paddingLeft: 11, paddingRight: 8,
+    backgroundColor: colors.solid,
+  },
+  first: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
+  off: { opacity: 0.55 },
+  divider: { position: 'absolute', left: 70, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, opacity: 0.6 },
   rowText: { flex: 1, gap: 3 },
   pressed: { backgroundColor: colors.pressed },
-  title: { color: colors.text, fontSize: 16 },
+  title: { color: colors.text, fontSize: 16, fontWeight: '500' },
   note: { color: colors.muted, fontSize: 13 },
-  track: { height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.line, marginTop: 2 },
-  bar: { height: 3, backgroundColor: colors.accent },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.line, marginTop: 2 },
+  bar: { height: 4, borderRadius: 2, backgroundColor: colors.accent },
   message: { alignItems: 'center', gap: 18, paddingHorizontal: 32, paddingTop: 72 },
   messageText: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
 }));

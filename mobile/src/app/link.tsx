@@ -97,13 +97,13 @@ export default function LinkScreen() {
 const useStyles = themed((colors) => ({
   page: { padding: 20, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: colors.text, fontFamily: FONT.bold, fontSize: 24 },
+  title: { color: colors.text, fontFamily: FONT.bold, fontSize: 28 },
   note: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   error: { color: colors.danger, fontSize: 15 },
-  card: { gap: 8, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 8, backgroundColor: colors.panel },
+  card: { gap: 8, padding: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.panel },
   url: { color: colors.text, fontSize: 15 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  choice: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 6 },
+  choice: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 21 },
   chosen: { borderColor: colors.accent, backgroundColor: colors.tint },
   choiceText: { color: colors.text, fontFamily: FONT.medium, fontSize: 15 },
 }));
