@@ -1,11 +1,10 @@
-# Builds the phone app and goes through its screens on an iPhone simulator, against a server with made-up files.
+# On every change of the phone app: builds it and goes through its screens on an iPhone simulator, against a server with made-up files.
 # Nothing is published. The files of the run hold the pictures and an unsigned Android app.
 name: Phone app
 
 on:
   workflow_dispatch:
-  push:
-    branches: [telefonos-app]
+  pull_request:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
 
 permissions:

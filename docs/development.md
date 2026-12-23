@@ -14,6 +14,7 @@ npm start
 | `electron/` | background process of the app: connections, uploads, playback |
 | `src/` | interface of the app (HTML, CSS, JavaScript) |
 | `web/` | the website (Next.js, TypeScript) |
+| `mobile/` | the phone app (React Native, Expo), see its [README](../mobile/README.md) |
 | `pi/` | the parts that run on the server, each with its own installer |
 | `server/` | the installer that sets up all of them, and the script that packs it |
 | `test/` | launch test of the packaged app, backup test, installation test of the server |
@@ -60,7 +61,26 @@ token or files into them.
 
 1. Set the new version in `package.json` (`npm version <version> --no-git-tag-version`), and describe the changes in
    `docs/release-notes.md`.
-2. Open **Actions → Build → Run workflow**, and choose **published** or **draft** under **Release**. A draft is visible
+2. Make sure that the key of the Android app is there, see below. It has to be done only once.
+3. Open **Actions → Build → Run workflow**, and choose **published** or **draft** under **Release**. A draft is visible
    only to people with write access, until someone publishes it.
 
 The release is made only if every build and test passes. It holds the apps, the server installer and `SHA256SUMS.txt`.
+The phone app gets the same version number as the desktop app.
+
+### The key of the Android app
+
+Android installs a newer version over the old one only if both were signed with the same key. Make it once, on a Mac or Linux:
+
+```bash
+bash mobile/make-android-key.sh
+```
+
+Then add two secrets to the repository, under **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Name | Value |
+| --- | --- |
+| `ANDROID_KEY` | the content of `~/ultron-android-key/ultron-android.p12.txt` |
+| `ANDROID_KEY_PASSWORD` | the content of `~/ultron-android-key/password.txt` |
+
+Keep a copy of the folder. If the key is lost, everyone has to remove the app before installing a newer one.

@@ -27,6 +27,7 @@ address and the token that the installer prints, and invite others to the websit
 | **Torrents** | Download to the server and seed from it. |
 | **Converter** | Cut a video and turn it into a GIF, WebP or MP4, or convert pictures between formats. It runs on your own computer, on the website in the browser. |
 | **Ask** | Ask questions about your database with Claude or another AI. The AI can only read. |
+| **Phone app** | Your files, films and torrents on Android and iPhone. Admins can manage users, sharing, databases and projects too. |
 | **Website** | Invited users, ranks, sharing for each folder and file, and public links that expire. |
 | **Backup** | Daily copies of the files and databases on your computer, and restoring them. |
 | **Status** | Temperature, load, storage and supply voltage of the server. |
@@ -72,11 +73,15 @@ At the end it prints the **IP address** and the **token** for the app.
 | macOS, Intel | `Ultron-<version>-mac-x64.dmg` |
 | Debian, Ubuntu | `Ultron-<version>-linux-amd64.deb` |
 | Other Linux | `Ultron-<version>-linux-x86_64.AppImage` |
+| Android phone | `Ultron-<version>-android.apk` |
+| iPhone | needs a few more steps, see [Phone app](docs/phone-app.md) |
 
 The installers are not signed, so Windows and macOS warn you the first time. [Desktop app](docs/desktop-app.md) shows
 what to do then.
 
 **3. Connect.** In the app, open **Settings**, enter the IP address and the token, and click **Save and connect**.
+
+The [phone app](docs/phone-app.md) signs in to the website with a username and a password, not with the token.
 
 ## Architecture
 
@@ -84,6 +89,7 @@ what to do then.
 flowchart LR
   app["Desktop app"] -- "TLS, token" --> gateway
   browser["Browser"] --> website
+  phone["Phone app"] --> website
   subgraph server["Server"]
     gateway["Gateway :8443"]
     website["Website :8088"]
@@ -94,7 +100,7 @@ flowchart LR
     projects["Project runner"]
     torrent["qBittorrent"]
     gateway --> minio & postgres & mcp & projects & torrent
-    website --> minio & postgres & torrent
+    website --> minio & postgres & torrent & projects
     mcp --> postgres
   end
 ```
@@ -112,6 +118,7 @@ The gateway is the only way in for the app. MinIO, PostgreSQL and the other serv
 | [Troubleshooting](docs/troubleshooting.md) | Common problems and what to do |
 | [Server](docs/server.md) | Requirements, installation, commands, updates, where the data is |
 | [Desktop app](docs/desktop-app.md) | Installation on each system, connecting, limits |
+| [Phone app](docs/phone-app.md) | Installation on Android and iPhone, signing in, what it can do |
 | [Backup](docs/backup.md) | What is saved, where it goes, restoring after a fault |
 | [Website](web/README.md) | Users, invites, public links, two-factor sign-in |
 | [Security](docs/security.md) | What protects the server and what to watch out for |
