@@ -37,20 +37,25 @@ const MESSAGES: Record<string, Text> = {
   'bucket-name': 'A name can have 3–63 lowercase letters, numbers and dashes.',
   'bucket-exists': 'There is a bucket with this name already.',
   'bucket-not-empty': 'Only an empty bucket can be deleted.',
+  'two-factor': 'This opens only if two-factor sign-in is on for your account. You can turn it on at My account on the website.',
   torrent: 'This torrent could not be added. It may be on the server already.',
   torrents: 'The torrent client is not available right now. Try again later.',
 };
 
 export class ApiError extends Error {
   readonly code: string;
+  /** Set when the website already gave the text for the person, in the language of the app. */
+  readonly text?: string;
 
-  constructor(code: string) {
+  constructor(code: string, text?: string) {
     super(code);
+    this.text = text;
     this.code = code;
   }
 }
 
 export function messageOf(error: unknown): Text {
+  if (error instanceof ApiError && error.text) return error.text as Text;
   return MESSAGES[error instanceof ApiError ? error.code : ''] ?? 'Something went wrong. Try again.';
 }
 
@@ -66,7 +71,7 @@ async function send<Data>(server: string, token: string | null, method: string, 
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT);
   let status: number;
-  let data: ({ error?: string } & Data) | null;
+  let data: ({ error?: string; message?: string } & Data) | null;
   try {
     const answer = await fetch(`${server}${path}`, {
       method,
@@ -92,6 +97,7 @@ async function send<Data>(server: string, token: string | null, method: string, 
   if (status >= 200 && status < 300 && data) return data;
   // The website itself always says what is missing, so it does not know this address yet.
   if (status === 404 && !data) throw new ApiError('old-server');
+  if (status === 422 && data?.message) throw new ApiError('explained', data.message);
   throw new ApiError(data?.error ?? (status >= 500 ? 'network' : 'unknown'));
 }
 

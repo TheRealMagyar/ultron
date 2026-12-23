@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="share" options={{ presentation: 'modal' }} />
             <Stack.Screen name="invite" options={{ presentation: 'modal' }} />
             <Stack.Screen name="rank" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="row" options={{ presentation: 'modal' }} />
           </Stack.Protected>
         </Stack.Protected>
       </Stack>

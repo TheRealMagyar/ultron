@@ -39,7 +39,7 @@ export function themed<Styles extends Record<string, ViewStyle | TextStyle>>(mak
 /** The colour of each kind of thing, from the logo. */
 export const TINTS = {
   folder: '#74e4ff', storage: '#74e4ff', image: '#ff8cc6', video: '#ffb27c', audio: '#b99cff', file: '#8fb1ff', torrent: '#5fe6a8',
-  user: '#74e4ff', people: '#74e4ff', rank: '#b99cff', key: '#ffd27c', share: '#5fe6a8', link: '#8fb1ff', list: '#ff8cc6', power: '#ff8d97',
+  user: '#74e4ff', people: '#74e4ff', rank: '#b99cff', key: '#ffd27c', share: '#5fe6a8', link: '#8fb1ff', list: '#ff8cc6', power: '#ff8d97', database: '#ffb27c', projects: '#74e4ff',
 };
 
 // iOS knows a font by the name inside it, Android and the browser by the name of its file.

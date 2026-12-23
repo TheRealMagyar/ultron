@@ -17,6 +17,12 @@ export const ACTIONS = {
   'file.deleted': 'Deleted a file',
   'torrent.viewed': 'Opened a torrent file',
   'torrent.downloaded': 'Downloaded a torrent file',
+  'database.inserted': 'Added a row to a table',
+  'database.updated': 'Changed a row of a table',
+  'database.deleted': 'Deleted a row of a table',
+  'project.start': 'Started a project',
+  'project.stop': 'Stopped a project',
+  'project.restart': 'Restarted a project',
   'bucket.created': 'Created a bucket',
   'bucket.deleted': 'Deleted a bucket',
   'torrent.added': 'Added a torrent',
@@ -54,7 +60,7 @@ export const WARNINGS: readonly string[] = ['login.failed', 'login.wrong-code', 
 export const GROUPS = {
   logins: { label: 'Sign-ins and accounts', actions: ['login.', 'logout', 'user.registered', 'password.', 'email.', 'two-factor.'] },
   files: { label: 'Files', actions: ['file.', 'torrent.', 'link.viewed', 'link.downloaded'] },
-  admin: { label: 'Admin changes', actions: ['bucket.', 'link.created', 'link.changed', 'link.removed', 'share.', 'invite.', 'user.', 'rank.', 'settings.'] },
+  admin: { label: 'Admin changes', actions: ['bucket.', 'database.', 'project.', 'link.created', 'link.changed', 'link.removed', 'share.', 'invite.', 'user.', 'rank.', 'settings.'] },
 } as const;
 
 export type Group = keyof typeof GROUPS;

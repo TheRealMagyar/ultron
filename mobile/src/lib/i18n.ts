@@ -20,8 +20,9 @@ export function setLanguage(next: Language) {
   language.set(next);
 }
 
+// Some errors come from the website already translated, so they are not among the texts.
 const translator = (chosen: Language): Translate => (text, values) => (
-  (chosen === 'hu' ? hungarian[text] : text).replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match))
+  (chosen === 'hu' ? hungarian[text] ?? text : text).replace(/\{(\w+)\}/g, (match, name: string) => String(values?.[name] ?? match))
 );
 const translators = { hu: translator('hu'), en: translator('en') };
 

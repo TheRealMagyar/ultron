@@ -19,6 +19,8 @@ const PAGES: { icon: IconName & keyof typeof TINTS; title: Key; href: Href }[] =
   { icon: 'key', title: 'Invites', href: '/manage/invites' },
   { icon: 'share', title: 'Links and sharing', href: '/manage/links' },
   { icon: 'list', title: 'Activity', href: '/manage/activity' },
+  { icon: 'database', title: 'Databases', href: '/manage/databases' },
+  { icon: 'projects', title: 'Projects', href: '/manage/projects' },
 ];
 
 function Meter({ name, text, value }: { name: string; text: string; value: number }) {

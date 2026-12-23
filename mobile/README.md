@@ -11,7 +11,11 @@ The app signs in to the [website](../web/README.md) with the same username, pass
 - open other files, save them to the phone or send them on
 - upload pictures, videos and files, in parts that are sent again if the connection drops
 - delete files, and create, change and stop public links (admins)
+- for admins, the Manage tab: the state of the server, users, ranks, invites, sharing, the activity log, buckets and torrents
+- for admins with two-factor sign-in turned on: the rows of the databases, queries that only read, and starting, stopping and following the projects
 - Hungarian and English, dark and extra dark
+
+Backup, the converter, the connection of Claude, uploading projects and changing the structure of tables stay in the desktop app.
 
 ## Running it on your own iPhone
 

@@ -28,13 +28,13 @@ export function Sheet({ title, note, children }: { title: string; note?: string;
   );
 }
 
-export function Field({ label, ...input }: { label: string } & Pick<TextInputProps, 'value' | 'onChangeText' | 'keyboardType' | 'placeholder' | 'maxLength'>) {
+export function Field({ label, ...input }: { label: string } & Pick<TextInputProps, 'value' | 'onChangeText' | 'keyboardType' | 'placeholder' | 'maxLength' | 'multiline' | 'autoCapitalize' | 'autoCorrect'>) {
   const styles = useStyles();
   const colors = useColors();
   return (
     <View style={styles.part}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput {...input} accessibilityLabel={label} style={styles.input} placeholderTextColor={colors.muted} selectionColor={colors.accent} keyboardAppearance="dark" />
+      <TextInput {...input} accessibilityLabel={label} style={[styles.input, input.multiline && styles.tall]} placeholderTextColor={colors.muted} selectionColor={colors.accent} keyboardAppearance="dark" />
     </View>
   );
 }
@@ -88,6 +88,7 @@ const useStyles = themed((colors) => ({
   part: { gap: 8 },
   label: { color: colors.muted, fontFamily: FONT.medium, fontSize: 14 },
   input: { minHeight: 50, paddingHorizontal: 15, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.field, color: colors.text, fontSize: 16 },
+  tall: { maxHeight: 220, paddingVertical: 13 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   choice: { minHeight: 42, justifyContent: 'center', paddingHorizontal: 15, borderWidth: 1, borderColor: colors.line, borderRadius: 21 },
   chosen: { borderColor: colors.accent, backgroundColor: colors.tint },

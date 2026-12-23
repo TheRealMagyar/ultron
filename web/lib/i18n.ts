@@ -4,12 +4,13 @@ import admin from './hu/admin';
 import auth from './hu/auth';
 import converter from './hu/converter';
 import files from './hu/files';
+import server from './hu/server';
 
 export type Language = 'hu' | 'en';
 export type Values = Record<string, string | number>;
 export type Translate = (text: string, values?: Values) => string;
 
-const hungarian: Record<string, string> = { ...auth, ...files, ...converter, ...admin, ...activity };
+const hungarian: Record<string, string> = { ...auth, ...files, ...converter, ...admin, ...activity, ...server };
 
 export function translator(language: Language): Translate {
   return (text, values) => (language === 'hu' ? hungarian[text] ?? text : text)

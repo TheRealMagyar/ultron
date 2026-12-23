@@ -1,5 +1,8 @@
 import 'server-only';
+import { Explained } from './explained';
+import { getT } from './look';
 import { appToken, currentUser, type User } from './session';
+import { hasTwoFactor } from './two-factor';
 
 // The replies for the phone app (mobile/). Errors are codes, the app has the texts in both languages.
 
@@ -25,6 +28,18 @@ export async function forApp(work: (user: User) => Promise<Response>): Promise<R
 export const forAdmin = (work: (user: User) => Promise<Response>) => forApp((user) => (
   user.rank.admin ? work(user) : Promise.resolve(refuse(404, 'missing'))
 ));
+
+/** For the databases and the projects: an admin whose own sign-in needs a second step. */
+export const forProtectedAdmin = (work: (user: User) => Promise<Response>) => forAdmin(async (user) => {
+  if (!await hasTwoFactor(user.id)) return refuse(403, 'two-factor');
+  try {
+    return await work(user);
+  } catch (error) {
+    if (!(error instanceof Explained)) throw error;
+    const t = await getT();
+    return reply({ message: [t(error.message), error.detail].filter(Boolean).join('\n') }, 422);
+  }
+});
 
 export async function readBody(request: Request, limit = 10_000): Promise<Record<string, unknown>> {
   // Without a length nobody knows how much would come.

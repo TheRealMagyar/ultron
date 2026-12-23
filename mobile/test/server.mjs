@@ -18,6 +18,22 @@ const files = new Map([
   ['documents/notes.txt', { size: text.length, data: text }],
   ...Array.from({ length: 450 }, (_, index) => [`documents/archive/scan-${String(index).padStart(4, '0')}.txt`, { size: text.length, data: text }]),
 ]);
+const later = '2027-01-05T10:00:00Z';
+const VIEWS = {
+  status: { cpu: 12, memory: { total: 8e9, used: 3.1e9 }, storage: { total: 1e12, used: 4.2e11, free: 5.8e11 }, temperature: 52, lowVoltage: false, uptime: 900_000 },
+  people: {
+    users: [{ id: 1, username: 'Dana', email: 'dana@example.com', rankId: 1, disabled: false, twoFactor: true, lastLogin: '2026-12-01T10:00:00Z' }, { id: 2, username: 'Sam', email: null, rankId: 2, disabled: false, twoFactor: false, lastLogin: null }],
+    ranks: [{ id: 1, name: 'Admin', admin: true, download: true, upload: true, delete: true, torrents: true, users: 1, invites: 0 }, { id: 2, name: 'Friend', admin: false, download: true, upload: false, delete: false, torrents: true, users: 1, invites: 1 }],
+    invites: [{ id: 1, note: 'Robin', rank: 'Friend', uses: 0, maxUses: 1, expiresAt: later, expired: false }],
+  },
+  links: { links: [{ id: 1, bucket: 'photos', path: 'blue-hour.jpg', expiresAt: later }], shares: [{ id: 1, kind: 'file', bucket: 'photos', path: '', subject: 'Friend', subjectKind: 'rank', download: true, upload: false, delete: false }] },
+  activity: { older: null, rows: [{ id: '1', at: '2026-12-01T10:00:00Z', text: 'Signed in', isWarning: false, username: 'Dana', address: '192.0.2.10', device: 'Ultron app, iOS', target: null, detail: null }] },
+};
+const projects = [{ id: 'bot', name: 'chat-bot', phase: 'running', reason: null, seconds: 4000, restarts: 0, memory: 6e7 }];
+const plants = {
+  columns: ['id', 'name'].map((name, index) => ({ name, type: index ? 'text' : 'bigint', required: true, hasDefault: !index, readonly: false, primaryKey: !index, options: null })),
+  total: 2, hasMore: false, rows: [{ key: ['1', '(0,1)', '1'], values: ['1', 'Basil'] }, { key: ['1', '(0,2)', '1'], values: ['2', 'Fern'] }],
+};
 const TYPES = { jpg: 'image/jpeg', mp4: 'video/mp4', txt: 'text/plain', heic: 'image/heic', png: 'image/png' };
 const uploads = new Map();
 let link = null;
@@ -85,6 +101,12 @@ http.createServer(async (request, response) => {
     return reply(get('hash')
       ? { files: [{ index: 0, name: 'Trip/clip.mp4', size: files.get('films/clip.mp4').size, ready: true, download: true }, { index: 1, name: 'Trip/later.mp4', size: 9e8, ready: false, download: false }] }
       : { torrents: [{ hash: HASH, name: 'Trip', size: 9e8, progress: 0.63, ratio: 1 }] });
+  }
+  if (route === 'GET /api/app/admin' && VIEWS[get('view')]) return reply(VIEWS[get('view')]);
+  if (route === 'GET /api/app/projects') return reply(get('id') ? { lines: get('after') === '0' ? [{ n: 1, time: Date.now(), kind: 'out', text: 'Ready.' }] : [], reset: false } : { projects });
+  if (route === 'GET /api/app/databases') {
+    if (get('table')) return reply(plants);
+    return reply(get('database') ? { tables: [{ schema: 'public', name: 'plants', rows: 2, bytes: 16384 }] } : { databases: [{ name: 'home', bytes: 8e6 }] });
   }
   if (url.pathname === '/api/app/link') {
     if (request.method === 'DELETE') link = null;

@@ -81,3 +81,18 @@ appId: hu.homeserver.ultron
 - waitForAnimationToEnd:
     timeout: 6000
 - takeScreenshot: 09-film
+- tapOn: Close
+- tapOn: Manage
+- extendedWaitUntil:
+    visible: Users
+    timeout: 10000
+- takeScreenshot: 10-manage
+- tapOn: Users
+- extendedWaitUntil:
+    visible: Sam.*
+    timeout: 10000
+- takeScreenshot: 11-users
+- tapOn: Sam.*
+- waitForAnimationToEnd
+- takeScreenshot: 12-user-menu
+- tapOn: Cancel
