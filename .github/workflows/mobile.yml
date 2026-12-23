@@ -18,8 +18,7 @@ defaults:
 jobs:
   check:
     name: Types and tests
-    # The kept app is only found from the same kind of machine.
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       app: ${{ steps.app.outputs.cache-primary-key }}
