@@ -1,0 +1,63 @@
+# Goes through the app on a simulator, against test/server.mjs: maestro test .maestro/tour.yaml
+appId: hu.homeserver.ultron
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: Address of the website
+    timeout: 60000
+- takeScreenshot: 01-sign-in
+- tapOn:
+    id: address
+- inputText: localhost
+- tapOn:
+    id: username
+- inputText: Dana
+- tapOn:
+    id: password
+- inputText: made-up-password
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: photos
+    timeout: 20000
+- takeScreenshot: 02-files
+- tapOn: photos
+- extendedWaitUntil:
+    visible: evening.jpg.*
+    timeout: 10000
+- takeScreenshot: 03-folder
+- tapOn: evening.jpg.*
+- waitForAnimationToEnd
+- takeScreenshot: 04-picture
+- swipe:
+    direction: LEFT
+- waitForAnimationToEnd
+- takeScreenshot: 05-next-picture
+- tapOn: Close
+- tapOn: "More: ice.jpg"
+- waitForAnimationToEnd
+- takeScreenshot: 06-menu
+- tapOn: Public link
+- extendedWaitUntil:
+    visible: Create a link
+    timeout: 10000
+- tapOn: Create a link
+- extendedWaitUntil:
+    visible: Send the link
+    timeout: 10000
+- takeScreenshot: 07-link
+- tapOn: Close
+- tapOn: Torrents
+- extendedWaitUntil:
+    visible: Trip.*
+    timeout: 10000
+- takeScreenshot: 08-torrents
+- tapOn: Trip.*
+- extendedWaitUntil:
+    visible: clip.mp4.*
+    timeout: 10000
+- tapOn: clip.mp4.*
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 09-film

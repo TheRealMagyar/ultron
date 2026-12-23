@@ -1,0 +1,93 @@
+# Builds the phone app and goes through its screens on an iPhone simulator, against a server with made-up files.
+# Nothing is published. The files of the run hold the pictures and an unsigned Android app.
+name: Phone app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [telefonos-app]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  ios:
+    name: iOS
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck && npm test
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Ultron.xcworkspace -scheme Ultron -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            > build.log 2>&1 || { grep -nE "error:|BUILD FAILED" build.log | head -40; tail -40 build.log; exit 1; }
+      - name: Size of the app
+        run: du -sh build/Build/Products/Release-iphonesimulator/Ultron.app
+      - name: Start a simulator
+        run: |
+          device=$(xcrun simctl list devices available | grep -m1 'iPhone 18 Pro (' | grep -oE '[0-9A-F-]{36}')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl addmedia "$device" test/media/ice.jpg test/media/clip.mp4
+          xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/Ultron.app
+      - name: Get Maestro
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release download -R mobile-dev-inc/Maestro -p maestro.zip -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Go through the screens
+        env: { MAESTRO_CLI_NO_ANALYTICS: '1', MAESTRO_DRIVER_STARTUP_TIMEOUT: '240000' }
+        run: |
+          mkdir -p shots && node test/server.mjs > shots/server.log 2>&1 &
+          sleep 2; mkdir -p shots; cd shots
+          result=0
+          maestro --device "$DEVICE" test ../.maestro/tour.yaml --debug-output debug || result=1
+          usage() { ps -Ao rss,%cpu,comm | grep 'Ultron.app/Ultron' | grep -v grep | awk -v at="$1" '{printf "%s: %.0f MB, %s%% CPU\n", at, $1/1024, $2}' | tee -a usage.txt; }
+          usage 'film playing'
+          xcrun simctl terminate "$DEVICE" hu.homeserver.ultron; xcrun simctl launch "$DEVICE" hu.homeserver.ultron
+          sleep 15; usage 'files screen, idle'
+          maestro --device "$DEVICE" test ../.maestro/upload.yaml --debug-output debug || echo '::warning::The upload test did not finish'
+          xcrun simctl io "$DEVICE" screenshot last.png
+          grep UPLOADED server.log || true
+          exit $result
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-pictures, path: mobile/shots, retention-days: 7 }
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: android-app, path: mobile/android/app/build/outputs/apk/release/*.apk, retention-days: 7, if-no-files-found: error }

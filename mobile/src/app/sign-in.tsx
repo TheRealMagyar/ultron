@@ -98,22 +98,22 @@ export default function SignInScreen() {
                   {t('Enter the 6-digit code from your authenticator app. If you do not have it, enter a recovery code.')}
                 </Text>
                 <Field
-                  key="code" label={t('Code')} value={code} onChangeText={setCode} autoFocus
+                  key="code" testID="code" label={t('Code')} value={code} onChangeText={setCode} autoFocus
                   textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={40} returnKeyType="go" onSubmitEditing={finish}
                 />
               </>
             ) : (
               <>
                 <Field
-                  key="address" label={t('Address of the website')} value={address} onChangeText={setAddress} placeholder="cloud.example.com"
+                  key="address" testID="address" label={t('Address of the website')} value={address} onChangeText={setAddress} placeholder="cloud.example.com"
                   keyboardType="url" textContentType="URL" returnKeyType="next" onSubmitEditing={() => usernameField.current?.focus()}
                 />
                 <Field
-                  key="username" ref={usernameField} label={t('Username')} value={username} onChangeText={setUsername}
+                  key="username" testID="username" ref={usernameField} label={t('Username')} value={username} onChangeText={setUsername}
                   textContentType="username" autoComplete="username" returnKeyType="next" onSubmitEditing={() => passwordField.current?.focus()}
                 />
                 <Field
-                  key="password" ref={passwordField} label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry
+                  key="password" testID="password" ref={passwordField} label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry
                   textContentType="password" autoComplete="current-password" returnKeyType="go" onSubmitEditing={start}
                 />
               </>

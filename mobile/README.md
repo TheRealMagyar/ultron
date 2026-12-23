@@ -34,6 +34,8 @@ For Android, with Android Studio installed: `npx expo run:android --device --var
 | `npm start` | development server |
 | `npm run typecheck` | checks the types |
 | `npm test` | tests of the parts without a screen |
+| `node test/server.mjs` | a stand-in for the website with made-up files |
+| `maestro test .maestro/tour.yaml` | goes through the screens on a simulator, against that server |
 
 The `ios/` and `android/` folders are generated from `app.json`, so they are not in Git and must not be edited.
 
