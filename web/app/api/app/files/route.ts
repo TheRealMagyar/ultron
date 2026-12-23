@@ -1,8 +1,9 @@
-import { canSee, hasDots, rightsFor } from '@/lib/access';
-import { forApp, refuse, reply } from '@/lib/app-api';
+import { canSee, hasDots, isBucketName, rightsFor } from '@/lib/access';
+import { record } from '@/lib/activity';
+import { forAdmin, forApp, refuse, reply } from '@/lib/app-api';
 import { arrange } from '@/lib/arrange';
 import { deleteFileOf } from '@/lib/delete-file';
-import { isMissing, listBuckets, listFolder } from '@/lib/files';
+import { createBucket, isMissing, listBuckets, listFolder, removeBucket } from '@/lib/files';
 import { accessOf } from '@/lib/session';
 
 // A phone gets a long folder in pieces, as the person scrolls.
@@ -35,7 +36,24 @@ export const GET = (request: Request) => forApp(async (user) => {
   }
 });
 
+/** A new bucket, only for admins. */
+export const POST = (request: Request) => forAdmin(async (user) => {
+  const bucket = values(request).get('bucket');
+  if (!isBucketName(bucket)) return refuse(400, 'bucket-name');
+  if (!await createBucket(bucket)) return refuse(409, 'bucket-exists');
+  await record('bucket.created', { user, target: bucket });
+  return reply({});
+});
+
+/** A file, or without a path an empty bucket. */
 export const DELETE = (request: Request) => forApp(async (user) => {
+  const bucket = values(request).get('bucket');
+  if (!values(request).has('path')) {
+    if (!user.rank.admin || !isBucketName(bucket)) return refuse(404, 'missing');
+    if (!await removeBucket(bucket)) return refuse(409, 'bucket-not-empty');
+    await record('bucket.deleted', { user, target: bucket });
+    return reply({});
+  }
   const done = await deleteFileOf(user, values(request).get('bucket') ?? '', values(request).get('path') ?? '');
   return done ? reply({}) : refuse(404, 'missing');
 });

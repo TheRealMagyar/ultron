@@ -21,8 +21,15 @@ export async function forApp(work: (user: User) => Promise<Response>): Promise<R
   }
 }
 
-export async function readBody(request: Request): Promise<Record<string, unknown>> {
-  if (Number(request.headers.get('content-length')) > 10_000) return {};
+/** For everyone else these addresses look as if they did not exist. */
+export const forAdmin = (work: (user: User) => Promise<Response>) => forApp((user) => (
+  user.rank.admin ? work(user) : Promise.resolve(refuse(404, 'missing'))
+));
+
+export async function readBody(request: Request, limit = 10_000): Promise<Record<string, unknown>> {
+  // Without a length nobody knows how much would come.
+  const length = Number(request.headers.get('content-length') ?? Infinity);
+  if (!(length <= limit)) return {};
   const body: unknown = await request.json().catch(() => null);
   return typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
 }
