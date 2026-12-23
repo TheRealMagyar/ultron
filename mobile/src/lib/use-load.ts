@@ -16,6 +16,8 @@ function keep(key: string, data: unknown) {
 }
 
 export const forgetAll = () => kept.clear();
+/** The next screen that shows this asks the server again. */
+export const forget = (key: string) => { kept.delete(key); };
 
 /**
  * Loads data when the screen is shown, unless it did so a moment ago. "key" tells what the data is.

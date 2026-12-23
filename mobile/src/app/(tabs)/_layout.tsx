@@ -27,6 +27,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon src={require('../../../assets/tab-torrents.png')} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t('Torrents')}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="manage" hidden={!session?.user.admin}>
+        <NativeTabs.Trigger.Icon src={require('../../../assets/tab-manage.png')} renderingMode="template" />
+        <NativeTabs.Trigger.Label>{t('Manage')}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon src={require('../../../assets/tab-settings.png')} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t('Settings')}</NativeTabs.Trigger.Label>

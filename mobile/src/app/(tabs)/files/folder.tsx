@@ -30,16 +30,24 @@ const iconOf = (name: string) => {
 const layoutOf = (_: unknown, index: number) => ({ length: ROW_HEIGHT, offset: TOOLS_HEIGHT + ROW_HEIGHT * index, index });
 const keyOf = (entry: Entry) => entry.path;
 
-type EntryProps = { bucket: string; entry: Entry; onOpen: (entry: Entry) => void; onMore: (entry: FileEntry) => void };
+type EntryProps = { bucket: string; entry: Entry; onOpen: (entry: Entry) => void; onMore: (entry: Entry) => void; isAdmin: boolean };
 
 const pictureOf = (bucket: string, entry: FileEntry) => (entry.download && hasThumbnail(entry.name) ? thumbPath(bucket, entry) : undefined);
 
 // Memoised, so that loading more does not draw the rows again that are already there.
-const EntryRow = memo(function EntryRow({ bucket, entry, onOpen, onMore, isFirst, isLast }: EntryProps & { isFirst: boolean; isLast: boolean }) {
+const EntryRow = memo(function EntryRow({ bucket, entry, onOpen, onMore, isAdmin, isFirst, isLast }: EntryProps & { isFirst: boolean; isLast: boolean }) {
   const t = useT();
   useLanguage();
   const edges = { isFirst, isLast };
-  if (entry.type === 'folder') return <Row {...edges} icon="folder" title={entry.name} chevron onPress={() => onOpen(entry)} />;
+  const moreLabel = t('More: {name}', { name: entry.name });
+  if (entry.type === 'folder') {
+    return (
+      <Row
+        {...edges} icon="folder" title={entry.name} chevron={!isAdmin} onPress={() => onOpen(entry)}
+        onMore={isAdmin ? () => onMore(entry) : undefined} moreLabel={moreLabel}
+      />
+    );
+  }
   return (
     <Row
       {...edges}
@@ -49,12 +57,12 @@ const EntryRow = memo(function EntryRow({ bucket, entry, onOpen, onMore, isFirst
       note={[formatSize(entry.size), entry.modified && formatDate(entry.modified)].filter(Boolean).join(' · ')}
       onPress={entry.download ? () => onOpen(entry) : undefined}
       onMore={entry.download || entry.delete ? () => onMore(entry) : undefined}
-      moreLabel={t('More: {name}', { name: entry.name })}
+      moreLabel={moreLabel}
     />
   );
 });
 
-const EntryTile = memo(function EntryTile({ bucket, entry, onOpen, onMore, side }: EntryProps & { side: number }) {
+const EntryTile = memo(function EntryTile({ bucket, entry, onOpen, onMore, isAdmin, side }: EntryProps & { side: number }) {
   const styles = useStyles();
   const isFolder = entry.type === 'folder';
   return (
@@ -62,7 +70,7 @@ const EntryTile = memo(function EntryTile({ bucket, entry, onOpen, onMore, side 
       accessibilityRole="button"
       accessibilityLabel={entry.name}
       onPress={isFolder || entry.download ? () => onOpen(entry) : undefined}
-      onLongPress={!isFolder && (entry.download || entry.delete) ? () => onMore(entry) : undefined}
+      onLongPress={isAdmin || (!isFolder && (entry.download || entry.delete)) ? () => onMore(entry) : undefined}
       style={({ pressed }) => ({ width: side, height: side + NAME_HEIGHT, opacity: pressed ? 0.6 : 1 })}
     >
       <Badge icon={isFolder ? 'folder' : iconOf(entry.name)} size={side} picture={isFolder ? undefined : pictureOf(bucket, entry)} />
@@ -94,7 +102,9 @@ export default function FolderScreen() {
     `${bucket}/${folder}\n${search}\n${newest}`,
     () => listFolder(bucket, folder, arrangement),
   );
-  const [chosen, setChosen] = useState<FileEntry | null>(null);
+  const [chosen, setChosen] = useState<Entry | null>(null);
+  const file = chosen?.type === 'file' ? chosen : null;
+  const isAdmin = session?.user.admin ?? false;
   const loadingMore = useRef(false);
   const entries = data?.entries;
   const count = entries?.length ?? 0;
@@ -145,20 +155,22 @@ export default function FolderScreen() {
     ]);
   }
 
-  const act = (work: (entry: FileEntry) => void) => () => {
-    const entry = chosen!;
+  const act = <Chosen extends Entry>(entry: Chosen | null, work: (entry: Chosen) => void) => () => {
     setChosen(null);
     // iOS shows nothing over a menu that is still closing.
-    setTimeout(() => work(entry), 400);
+    if (entry) setTimeout(() => work(entry), 400);
   };
   const actions: (MenuItem | false | undefined)[] = [
-    chosen?.download && {
-      title: t('Save or send'), icon: 'download', onPress: act((entry) => download(filePath(bucket, entry.path), entry.name, entry.size, 'share')),
+    file?.download && {
+      title: t('Save or send'), icon: 'download', onPress: act(file, (entry) => download(filePath(bucket, entry.path), entry.name, entry.size, 'share')),
     },
-    session?.user.admin && {
-      title: t('Public link'), icon: 'link', onPress: act((entry) => router.push({ pathname: '/link', params: { bucket, path: entry.path } })),
+    isAdmin && !!file && {
+      title: t('Public link'), icon: 'link', onPress: act(file, (entry) => router.push({ pathname: '/link', params: { bucket, path: entry.path } })),
     },
-    chosen?.delete && { title: t('Delete'), icon: 'trash', danger: true, onPress: act(askDelete) },
+    isAdmin && {
+      title: t('Sharing'), icon: 'share', onPress: act(chosen, ({ path, name }) => router.push({ pathname: '/share', params: { bucket, path, name } })),
+    },
+    file?.delete && { title: t('Delete'), icon: 'trash', danger: true, onPress: act(file, askDelete) },
   ];
 
   return (
@@ -209,10 +221,10 @@ export default function FolderScreen() {
           </>
         )}
         renderItem={({ item, index }) => (isGrid
-          ? <EntryTile bucket={bucket} entry={item} onOpen={open} onMore={setChosen} side={side} />
+          ? <EntryTile bucket={bucket} entry={item} onOpen={open} onMore={setChosen} isAdmin={isAdmin} side={side} />
           : (
             <EntryRow
-              bucket={bucket} entry={item} onOpen={open} onMore={setChosen}
+              bucket={bucket} entry={item} onOpen={open} onMore={setChosen} isAdmin={isAdmin}
               isFirst={index === 0} isLast={index === count - 1}
             />
           ))}

@@ -1,7 +1,7 @@
 import { fetch } from 'expo/fetch';
 import { Platform } from 'react-native';
 import { getSession, setSession, type User } from './session';
-import type { Text } from './i18n';
+import { getLanguage, type Text } from './i18n';
 
 // The website answers under /api/app. The files come from the same addresses as in the browser.
 const VERSION = 1;
@@ -14,7 +14,11 @@ export type FileEntry = {
 export type FolderEntry = { type: 'folder'; name: string; path: string };
 export type Entry = FileEntry | FolderEntry;
 export type FolderPage = { upload: boolean; total: number; entries: Entry[] };
-export type Torrent = { hash: string; name: string; size: number; progress: number; ratio: number };
+export type Torrent = {
+  hash: string; name: string; size: number; progress: number; ratio: number;
+  // Missing from the answer of an older website.
+  isStopped?: boolean; downloadSpeed?: number; uploadSpeed?: number;
+};
 export type TorrentFile = { index: number; name: string; size: number; ready: boolean; download: boolean };
 export type LinkState = { url: string | null; exists: boolean; expiresAt: string | null; isPublic: boolean };
 
@@ -29,6 +33,11 @@ const MESSAGES: Record<string, Text> = {
   busy: 'The server is busy. Try again a little later.',
   'signed-out': 'You have been signed out. Sign in again.',
   missing: 'This no longer exists, or it is no longer shared with you.',
+  'old-server': 'The website on the server has to be updated first.',
+  'bucket-name': 'A name can have 3–63 lowercase letters, numbers and dashes.',
+  'bucket-exists': 'There is a bucket with this name already.',
+  'bucket-not-empty': 'Only an empty bucket can be deleted.',
+  torrent: 'This torrent could not be added. It may be on the server already.',
   torrents: 'The torrent client is not available right now. Try again later.',
 };
 
@@ -53,6 +62,7 @@ const queryOf = (values: Values) => Object.entries(values)
   .join('&');
 
 async function send<Data>(server: string, token: string | null, method: string, path: string, body?: unknown): Promise<Data> {
+  const isFile = body instanceof Uint8Array;
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT);
   let status: number;
@@ -66,10 +76,11 @@ async function send<Data>(server: string, token: string | null, method: string, 
       headers: {
         Accept: 'application/json',
         'User-Agent': USER_AGENT,
+        'X-Ultron-Language': getLanguage(),
         ...(token && { Authorization: `Bearer ${token}` }),
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && { 'Content-Type': isFile ? 'application/x-bittorrent' : 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFile ? body as Uint8Array<ArrayBuffer> : JSON.stringify(body),
     });
     status = answer.status;
     data = await answer.json().catch(() => null);
@@ -79,10 +90,12 @@ async function send<Data>(server: string, token: string | null, method: string, 
     clearTimeout(timer);
   }
   if (status >= 200 && status < 300 && data) return data;
+  // The website itself always says what is missing, so it does not know this address yet.
+  if (status === 404 && !data) throw new ApiError('old-server');
   throw new ApiError(data?.error ?? (status >= 500 ? 'network' : 'unknown'));
 }
 
-async function call<Data>(method: string, path: string, values: Values = {}, body?: unknown): Promise<Data> {
+export async function call<Data>(method: string, path: string, values: Values = {}, body?: unknown): Promise<Data> {
   const session = getSession();
   if (!session) throw new ApiError('signed-out');
   const query = queryOf(values);
@@ -138,6 +151,13 @@ export const makeLink = (bucket: string, path: string, lifetime: number | null) 
   call<LinkState>('POST', '/api/app/link', { bucket, path }, { lifetime })
 );
 export const stopLink = (bucket: string, path: string) => call<LinkState>('DELETE', '/api/app/link', { bucket, path });
+
+export const createBucket = (bucket: string) => call('POST', '/api/app/files', { bucket });
+export const deleteBucket = (bucket: string) => call('DELETE', '/api/app/files', { bucket });
+export const addTorrent = (source: string | Uint8Array<ArrayBuffer>) => (
+  call('PUT', '/api/app/torrents', {}, typeof source === 'string' ? { magnet: source } : source)
+);
+export const changeTorrent = (hash: string, change: 'start' | 'stop' | 'delete') => call('POST', '/api/app/torrents', {}, { hash, change });
 
 /** Where a file is on the server: its path on the website, without the address. */
 export const filePath = (bucket: string, path: string) => `/api/file?${queryOf({ bucket, path })}`;

@@ -1,6 +1,6 @@
 import {
   createInvite, deleteRank, deleteUser, endUserTwoFactor, makeResetLink, removePublicLink, removeShare, revokeInvite, saveRank,
-  setUserDisabled, setUserRank,
+  setUserDisabled, setUserEmail, setUserRank,
 } from '@/app/(app)/admin/actions';
 import { listActivity } from '@/lib/activity';
 import { ACTIONS, isGroup, WARNINGS } from '@/lib/activity-names';
@@ -14,7 +14,7 @@ import type { FormAction } from '@/lib/result';
 // The admin pages of the website for the phone app. The changes run the same code as the forms of the website.
 const CHANGES = {
   createInvite, deleteRank, deleteUser, endUserTwoFactor, makeResetLink, removePublicLink, removeShare, revokeInvite, saveRank,
-  setUserDisabled, setUserRank,
+  setUserDisabled, setUserEmail, setUserRank,
 };
 
 async function activity(values: URLSearchParams) {

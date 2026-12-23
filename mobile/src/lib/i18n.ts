@@ -13,6 +13,7 @@ const language = createStore<Language>(
 );
 
 export const useLanguage = language.use;
+export const getLanguage = language.get;
 
 export function setLanguage(next: Language) {
   store('language', next);

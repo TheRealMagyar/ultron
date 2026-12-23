@@ -10,6 +10,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.accent, tabBarStyle: { backgroundColor: colors.sky } }}>
       <Tabs.Screen name="files" options={{ title: t('Files') }} />
       <Tabs.Screen name="torrents" options={{ title: t('Torrents') }} />
+      <Tabs.Screen name="manage" options={{ title: t('Manage') }} />
       <Tabs.Screen name="settings" options={{ title: t('Settings') }} />
     </Tabs>
   );
